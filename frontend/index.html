@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASPICE Workspace</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: #030712;
+    color: #f3f4f6;
+    height: 100vh;
+    overflow: hidden;
+  }
+  main { display: flex; height: 100vh; }
+
+  /* Sidebar */
+  aside {
+    width: 320px;
+    background: #111827;
+    border-right: 1px solid #1f2937;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; }
+  .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.05em; margin: 0; }
+  .label { font-size: 11px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .workspace-box {
+    display: flex; align-items: center; gap: 8px; margin-top: 8px;
+    background: #1f2937; padding: 8px; border-radius: 8px; border: 1px solid #374151;
+  }
+  .workspace-box input {
+    background: transparent; border: none; outline: none; color: #fff;
+    font-size: 14px; font-weight: 500; width: 100%;
+  }
+
+  .process-list { flex: 1; overflow-y: auto; margin-top: 8px; }
+  .process-btn {
+    width: 100%; text-align: left; padding: 8px 12px; border-radius: 6px;
+    font-size: 14px; margin-bottom: 4px; border: none; cursor: pointer;
+    background: transparent; color: #d1d5db; transition: background 0.15s;
+  }
+  .process-btn:hover { background: #1f2937; }
+  .process-btn.active { background: #2563eb; color: #fff; font-weight: 500; }
+
+  .upload-box { margin-top: 16px; padding-top: 16px; border-top: 1px solid #1f2937; }
+  .upload-box input[type="file"] { width: 100%; font-size: 12px; color: #9ca3af; margin-top: 8px; }
+  .upload-btn {
+    width: 100%; margin-top: 8px; padding: 6px; border: none; border-radius: 6px;
+    background: #16a34a; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+    display: none;
+  }
+  .upload-btn:hover { background: #15803d; }
+  #uploadStatus { font-size: 12px; color: #93c5fd; margin-top: 8px; }
+
+  /* Chat section */
+  section { flex: 1; display: flex; flex-direction: column; }
+  header {
+    height: 56px; border-bottom: 1px solid #1f2937; padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(17,24,39,0.5);
+  }
+  .badge { font-size: 12px; padding: 4px 10px; border-radius: 4px; background: rgba(59,130,246,0.2); color: #60a5fa; font-weight: 700; font-family: monospace; }
+  .ws-name { font-size: 14px; color: #9ca3af; }
+  .ws-name strong { color: #fff; }
+
+  #chat { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+  .empty-state { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #6b7280; gap: 12px; }
+  .empty-state h3 { color: #9ca3af; font-weight: 500; margin: 0; }
+  .empty-state p { max-width: 380px; font-size: 14px; margin: 0; }
+
+  .msg-row { display: flex; flex-direction: column; }
+  .msg-row.user { align-items: flex-end; }
+  .msg-row.assistant { align-items: flex-start; }
+  .bubble { max-width: 640px; border-radius: 16px; padding: 12px 16px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+  .msg-row.user .bubble { background: #2563eb; color: #fff; border-bottom-right-radius: 2px; }
+  .msg-row.assistant .bubble { background: #111827; border: 1px solid #1f2937; color: #e5e7eb; border-bottom-left-radius: 2px; }
+
+  .sources { margin-top: 12px; padding-top: 12px; border-top: 1px solid #1f2937; font-size: 12px; color: #9ca3af; }
+  .sources .src-title { font-weight: 600; color: #d1d5db; display: block; margin-bottom: 4px; }
+  .sources .src-item { color: #60a5fa; font-family: monospace; }
+
+  footer { padding: 16px; border-top: 1px solid #1f2937; background: rgba(17,24,39,0.5); }
+  #chatForm { max-width: 900px; margin: 0 auto; display: flex; gap: 8px; }
+  #question {
+    flex: 1; background: #1f2937; border: 1px solid #374151; border-radius: 12px;
+    padding: 12px 16px; font-size: 14px; color: #fff; outline: none;
+  }
+  #question::placeholder { color: #6b7280; }
+  #question:focus { border-color: #3b82f6; }
+  #sendBtn {
+    background: #2563eb; border: none; border-radius: 12px; padding: 0 20px;
+    color: #fff; cursor: pointer; font-size: 14px;
+  }
+  #sendBtn:hover:not(:disabled) { background: #1d4ed8; }
+  #sendBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<main>
+  <aside>
+    <div class="brand">
+      <h1>ASPICE Workspace</h1>
+    </div>
+
+    <div>
+      <div class="label">Workspace (Project)</div>
+      <div class="workspace-box">
+        <input type="text" id="workspaceId" value="project_alpha">
+      </div>
+    </div>
+
+    <div class="process-list">
+      <div class="label" style="margin-top:16px;">ASPICE Process Groups</div>
+      <div id="processButtons" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="upload-box">
+      <div class="label">Upload Doc to <span id="uploadTargetProcess">SYS.2</span></div>
+      <form id="uploadForm">
+        <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md">
+        <button type="submit" class="upload-btn" id="uploadBtn">Upload &amp; Embed</button>
+      </form>
+      <p id="uploadStatus"></p>
+    </div>
+  </aside>
+
+  <section>
+    <header>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="badge">Active Process: <span id="headerProcess">SYS.2</span></span>
+        <span class="ws-name">Workspace: <strong id="headerWorkspace">project_alpha</strong></span>
+      </div>
+      <div style="font-size:12px; color:#9ca3af; font-family:monospace;">Offline RAG Engine (OpenAI + FAISS)</div>
+    </header>
+
+    <div id="chat">
+      <div class="empty-state" id="emptyState">
+        <h3>Chưa có cuộc hội thoại nào</h3>
+        <p>Hãy upload tài liệu vào từng Process ASPICE bên trái và bắt đầu tra cứu, kiểm định tính Traceability, Consistency với AI.</p>
+      </div>
+    </div>
+
+    <footer>
+      <form id="chatForm">
+        <input type="text" id="question" placeholder="Nhập câu hỏi (Ví dụ: Kiểm tra tính traceability của yêu cầu SYS.2 với SYS.3)..." autocomplete="off">
+        <button type="submit" id="sendBtn">Gửi</button>
+      </form>
+    </footer>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

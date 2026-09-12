@@ -1,93 +1,129 @@
-# AIA16-Group-2
+# ASPICE AI Workspace
 
+An offline-friendly RAG (Retrieval-Augmented Generation) tool that helps automotive engineering teams analyze project documentation against **Automotive SPICE (ASPICE)** process requirements (MAN.3, SYS.2, SYS.3, SWE.1–SWE.4, etc.). Upload requirement/design documents per workspace and process, then ask questions about traceability, consistency, and verifiability — answered by an LLM grounded in your own documents via vector search.
 
+## Architecture
 
-## Getting started
+```mermaid
+graph TD
+    User((User)) -->|Upload PDF/DOCX/TXT/MD| FE[Static Frontend<br/>HTML + JS]
+    User -->|Ask question| FE
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+    subgraph Ingestion[1. Ingestion Pipeline]
+        FE -->|POST /api/upload| API[FastAPI Backend]
+        API -->|Save raw file| Raw[(data/raw_docs)]
+        API -->|Extract text & chunk| Parser[Text Extractor + Chunking]
+        Parser -->|Tag workspace_id / process_id| Meta[Metadata Tagger]
+        Meta -->|Batch embed| Emb[OpenAI Embeddings API]
+        Emb -->|Vectors| FAISS[(FAISS Index per workspace)]
+    end
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+    subgraph Query[2. RAG Query Engine]
+        FE -->|POST /api/query| API2[FastAPI Backend]
+        API2 -->|Embed question| Emb2[OpenAI Embeddings API]
+        Emb2 --> Search[FAISS Vector Search top-k]
+        Search -->|Retrieved chunks + sources| Prompt[ASPICE System Prompt<br/>Traceability / Consistency / Verifiability]
+        Prompt --> Chat[OpenAI Chat Completions API]
+        Chat -->|Answer + sources| FE
+    end
+```
 
-## Add your files
+## Tech Stack
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+| Layer | Technology |
+|---|---|
+| Frontend | Plain HTML5 + vanilla JavaScript (no build step, no framework) |
+| Backend | Python 3, FastAPI, Uvicorn |
+| Vector store | FAISS (local, per-workspace index files) |
+| Embeddings / Chat | OpenAI API (`text-embedding-3-small`, `gpt-4o-mini`) |
+| Document parsing | `pypdf` (PDF), `python-docx` (DOCX), plain read (TXT/MD) |
+
+## Project Structure
 
 ```
-cd existing_repo
-git remote add origin https://git.fsoft-academy.edu.vn/ai-program/ai-application-engineer/workshop-hackathon-2.0/aia16-group-2.git
-git branch -M main
-git push -uf origin main
+backend/
+  app/
+    config.py       # paths, env vars, CORS origins, upload limits
+    main.py         # FastAPI app: /api/health, /api/upload, /api/query
+    rag_pure.py      # PureRAG: chunking, embeddings, FAISS index, chat prompt
+  data/
+    raw_docs/        # uploaded source files
+    vector_db/       # one FAISS index + metadata.pkl per workspace_id
+  requirements.txt
+  run.py             # entrypoint: python run.py
+frontend/
+  index.html         # UI: workspace/process selector, upload form, chat
+  app.js             # fetch calls to backend API, DOM rendering
 ```
 
-## Integrate with your tools
+## Prerequisites
 
-- [ ] [Set up project integrations](https://git.fsoft-academy.edu.vn/ai-program/ai-application-engineer/workshop-hackathon-2.0/aia16-group-2/-/settings/integrations)
+- Python 3.11+ with a virtual environment (`backend/venv`)
+- An OpenAI API key
+- Any static file server for the frontend (Python's built-in `http.server` is enough)
 
-## Collaborate with your team
+## Setup
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### 1. Backend
 
-## Test and Deploy
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
 
-Use the built-in continuous integration in GitLab.
+Create `backend/.env`:
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+```
+OPENAI_API_KEY=sk-...
+CORS_ORIGINS=http://localhost:3000
+```
 
-***
+Run the server:
 
-# Editing this README
+```powershell
+python run.py
+# or: uvicorn app.main:app --reload
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+The API is available at `http://localhost:8000`.
 
-## Suggestions for a good README
+### 2. Frontend
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```powershell
+cd frontend
+python -m http.server 3000
+```
 
-## Name
-Choose a self-explaining name for your project.
+Open `http://localhost:3000/index.html` in a browser.
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+> The frontend must be served over `http://` (not opened via `file://`), otherwise the browser sends `Origin: null` and the backend's CORS policy will reject the requests.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+## API Reference
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Health check |
+| POST | `/api/upload` | Multipart form: `workspace_id`, `process_id`, `file` (`.pdf`/`.docx`/`.txt`/`.md`, max 20MB). Extracts, chunks, embeds, and stores vectors for the workspace. |
+| POST | `/api/query` | Form: `workspace_id`, `question`. Retrieves top-4 relevant chunks and returns an AI answer with cited sources. |
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## Configuration
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Environment variables (in `backend/.env`):
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+| Variable | Default | Description |
+|---|---|---|
+| `OPENAI_API_KEY` | — | Required for embeddings and chat completions |
+| `CORS_ORIGINS` | `http://localhost:3000` | Comma-separated list of allowed frontend origins |
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## Security Notes
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+- `workspace_id` is sanitized to `[A-Za-z0-9_-]` before being used to build the vector store directory path, preventing path traversal.
+- Uploaded filenames are sanitized and prefixed with a UUID before being written to disk.
+- Uploads are restricted to `.pdf`, `.docx`, `.txt`, `.md` and capped at 20MB.
+- CORS only allows explicitly configured origins (no wildcard with credentials).
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## Data Storage
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Each workspace gets its own isolated FAISS index and metadata file under `backend/data/vector_db/<workspace_id>/`, so documents from different workspaces are never mixed in search results.
