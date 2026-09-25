@@ -15,6 +15,10 @@ into the knowledge base.
 AUTOSAR PDF → [ TASK-201: version · scope · diagrams · sections · tables → Markdown ] → chunker (201-a) → vector store (301)
 ```
 
+The diagram below shows the whole pipeline; TASK-201 is the orange "AUTOSAR PDF parser" box in stage 2.
+
+![Ingestion pipeline: TASK-201 is the AUTOSAR PDF parser box, its Markdown output feeds the chunker built in TASK-201-a](assets/task-202-ingestion-pipeline.svg)
+
 AUTOSAR specifications are hard input: 13 to 200 pages of normative text
 with numbered requirements (`[CP_RS_...]`), nested tables, and UML-style
 figures drawn as vector graphics. A plain text dump would flatten the
