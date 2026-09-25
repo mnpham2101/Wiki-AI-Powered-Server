@@ -1,0 +1,63 @@
+"""Wire format of the API (TASK-303): what the UI (TASK-403/404) codes against."""
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+Mode = Literal["general", "traceability", "consistency", "verifiability"]
+
+
+class QueryRequest(BaseModel):
+    workspace_id: str
+    question: str = Field(min_length=1)
+    process_id: str | None = None
+    mode: Mode = "general"
+    k: int = Field(default=5, ge=1, le=20)
+
+
+class Source(BaseModel):
+    label: int
+    doc_id: str
+    source_filename: str
+    heading_path: str
+    chunk_type: str
+    score: float
+    text: str
+
+
+class QueryResponse(BaseModel):
+    answer: str
+    sources: list[Source]
+
+
+class FileInfo(BaseModel):
+    file_id: str
+    original_filename: str
+    content_type: str
+    size_bytes: int
+    workspace_id: str
+    process_id: str = ""
+    uploaded_at: str
+
+
+class UploadResponse(FileInfo):
+    document_id: str
+    format: str
+    chunk_count: int
+    counts_by_type: dict[str, int]
+    warnings: list[str] = []
+
+
+class HealthResponse(BaseModel):
+    status: str
+    llm_configured: bool
+
+
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorBody
