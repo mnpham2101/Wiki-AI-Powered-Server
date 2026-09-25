@@ -47,3 +47,15 @@ def test_pdf_oracle_drops_repeating_furniture_and_lists_it(tmp_path):
     assert "running" not in expected.words
     assert expected.words["body"] == 4 and expected.words["charlie"] == 1
     assert any("Running header" in drop for drop in expected.allowed_drops)
+
+
+def test_pdf_pages_before_the_first_outline_entry_are_allowed_drops(tmp_path):
+    import pymupdf
+
+    path = make_pdf(tmp_path / "o.pdf", ["Cover page words", "Legal disclaimer", "Real section text"])
+    with pymupdf.open(path) as doc:
+        doc.set_toc([[1, "1 Scope", 3]])
+        doc.saveIncr()
+    expected = expected_content(path)
+    assert "cover" not in expected.words and expected.words["real"] == 1
+    assert any("front matter" in drop for drop in expected.allowed_drops)

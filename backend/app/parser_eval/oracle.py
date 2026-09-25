@@ -82,15 +82,36 @@ def _node_text(node) -> str:
 def _pdf(path: Path) -> Expected:
     from pypdf import PdfReader
 
+    reader = PdfReader(str(path))
     pages = [[ln.strip() for ln in (page.extract_text() or "").splitlines() if ln.strip()]
-             for page in PdfReader(str(path)).pages]
+             for page in reader.pages]
     furniture = _furniture(pages)
     expected = Expected(allowed_drops=sorted(furniture))
-    for lines in pages:
+    front = _front_matter_pages(reader)
+    if front:
+        expected.allowed_drops.append(f"pages 1-{front}: front matter before the first outline section")
+    for lines in pages[front:]:
         for line in lines:
             if _mask(line) not in furniture:
                 expected.words.update(words(line))
     return expected
+
+
+def _front_matter_pages(reader) -> int:
+    """Pages before the first outline (bookmark) entry: cover, disclaimer, contents.
+
+    AUTOSAR documents are ingested section by section from their outline, so
+    these pages are dropped on purpose; a PDF without an outline has none.
+    """
+    first = [reader.get_destination_page_number(item) for item in _flatten(reader.outline)]
+    return max(0, min((n for n in first if n is not None and n >= 0), default=0))
+
+
+def _flatten(outline) -> list:
+    flat = []
+    for item in outline:
+        flat.extend(_flatten(item) if isinstance(item, list) else [item])
+    return flat
 
 
 def _mask(line: str) -> str:
