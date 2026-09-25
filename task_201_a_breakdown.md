@@ -29,6 +29,38 @@ parser that emits the same Markdown (see TASK-202).
 Embedding, vector storage, retrieval and reranking (TASK-301/302), and
 choosing the final size parameters. See *Out of scope* below.
 
+# Why chunking is needed
+
+A specification cannot be indexed or fed to a model as one piece. Chunking
+exists because of four constraints:
+
+- **Embedding limits and precision.** An embedding model reads a bounded
+  input (`text-embedding-3-small` accepts 8,191 tokens), and one vector
+  summarises whatever it is given. A whole 198-page document (≈ 89k tokens
+  with the `chars / 4` estimate, see TASK-201) does not fit, and even a
+  fitting 10-page section becomes one blurred vector that matches everything
+  loosely and nothing well. A chunk about one requirement produces a vector
+  that matches a question about that requirement.
+- **Answer cost and quality.** The RAG engine puts the top-k chunks (k = 4 in
+  the WBS) into the prompt. Four chunks of about 400 tokens are ≈ 1.6k tokens
+  of evidence; sending the whole document per question would cost ≈ 89k
+  tokens each time, exceed many context windows, and bury the relevant
+  passage. Chunks keep the prompt small and focused, so the LLM spends
+  tokens on answering, not on reading.
+- **Citations.** The UI must show where an answer came from (TASK-404). A
+  chunk that knows its heading path (`Doc > 4 > 4.2`), section number and
+  requirement IDs can be cited precisely; a blob cannot.
+- **Content types break under naive splitting.** Cutting every N characters
+  would slice a requirement in half, separate a table row from its header,
+  or split a figure from its caption. That is why this module splits by
+  structure first and then by type (text, table, diagram), each with its own
+  sizing rule.
+
+Size is a trade-off, not a constant: too small loses the context that makes a
+sentence meaningful, too large dilutes the match. Hence the 300–500 token
+target for text, the overlap only where a cut is arbitrary, and the
+configurable `ChunkConfig` to tune against a real question set later.
+
 Consumes the Markdown that TASK-201 Subtask 6 (`build_markdown`) produces for
 one AUTOSAR PDF, and returns a list of retrieval-ready chunks. See
 [task_201_breakdown.md](task_201_breakdown.md) for the input format.
