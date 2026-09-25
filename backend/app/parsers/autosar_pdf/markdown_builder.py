@@ -1,4 +1,4 @@
-"""Subtask 5: assemble one Markdown document from Subtasks 1-4's output, in
+"""Subtask 6: assemble one Markdown document from Subtasks 1-5's output, in
 document order, with no added/summarized/reordered content."""
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import re
 
 import fitz
 
-from .diagrams import DiagramInfo, diagram_to_plantuml, extract_diagrams
+from .diagrams import DiagramInfo, diagram_to_plantuml
 from .scope import extract_scope
 from .sections import Section, TextBlock, extract_sections
 from .tables import TableInfo
@@ -25,8 +25,6 @@ def build_markdown(doc: fitz.Document, svg_paths: dict[str, str] | None = None) 
     version = extract_version(doc)
     scope = extract_scope(doc)
     sections = extract_sections(doc)
-    diagrams_by_page = _group_diagrams_by_page(extract_diagrams(doc))
-    rendered_diagram_ids: set[str] = set()
 
     parts = [f"# {version.title}", _version_line(version), "", "## Scope", scope.text]
     if scope.entities:
@@ -36,12 +34,7 @@ def build_markdown(doc: fitz.Document, svg_paths: dict[str, str] | None = None) 
         if _is_scope_section(section):
             continue
         parts.append(_heading_markdown(section))
-        parts.append(_blocks_to_markdown(section.blocks))
-        for diagram in diagrams_by_page.get(section.page_index, []):
-            if diagram.diagram_id in rendered_diagram_ids:
-                continue
-            rendered_diagram_ids.add(diagram.diagram_id)
-            parts.append(_diagram_markdown(doc, diagram, svg_paths.get(diagram.diagram_id)))
+        parts.append(_blocks_to_markdown(doc, section.blocks, svg_paths))
 
     return "\n\n".join(p for p in parts if p)
 
@@ -60,11 +53,13 @@ def _heading_markdown(section: Section) -> str:
     return f"{hashes} {number}{section.title}"
 
 
-def _blocks_to_markdown(blocks: list[TextBlock]) -> str:
+def _blocks_to_markdown(doc: fitz.Document, blocks: list[TextBlock], svg_paths: dict[str, str]) -> str:
     lines = []
     for kind, text in blocks:
         if kind == "table":
             lines.append(_table_markdown(text))
+        elif kind == "diagram":
+            lines.append(_diagram_markdown(doc, text, svg_paths.get(text.diagram_id)))
         elif kind == "bullet":
             lines.append(f"- {_LEADING_BULLET_GLYPH_RE.sub('', text)}")
         else:
@@ -91,10 +86,3 @@ def _diagram_markdown(doc: fitz.Document, diagram: DiagramInfo, svg_path: str | 
     )
     plantuml_block = f"```plantuml\n{diagram_to_plantuml(doc, diagram)}```"
     return f"{image_line}\n\n{plantuml_block}"
-
-
-def _group_diagrams_by_page(diagrams: list[DiagramInfo]) -> dict[int, list[DiagramInfo]]:
-    grouped: dict[int, list[DiagramInfo]] = {}
-    for diagram in diagrams:
-        grouped.setdefault(diagram.page_index, []).append(diagram)
-    return grouped
