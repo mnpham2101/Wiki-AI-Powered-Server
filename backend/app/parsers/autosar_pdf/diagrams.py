@@ -10,8 +10,6 @@ from dataclasses import dataclass
 
 import fitz
 
-from ._helpers import long_text_blocks
-
 _CAPTION_RE = re.compile(r"Figure\s+([\d.]+)\s*:\s*(.+)")
 
 
@@ -73,22 +71,79 @@ def _caption_rect(page: fitz.Page, diagram_id: str, caption: str) -> fitz.Rect |
     return min(rects, key=lambda r: r.y0)
 
 
+_HEADER_FRACTION = 0.09  # running header (logo + title lines) ends above this
+_FOOTER_FRACTION = 0.93
+_CLUSTER_GAP = 20.0  # max vertical gap (pt) between drawings of one diagram
+_CAPTION_GAP = 50.0  # max gap between the caption and the diagram's bottom edge
+_BODY_FONT_MIN = 8.5  # prose/table text size; diagram labels are smaller
+_PAD = 4.0
+
+
 def _diagram_bbox(page: fitz.Page, caption_rect: fitz.Rect) -> fitz.Rect:
-    """Bound the diagram between the last real paragraph above the caption
-    and the caption itself, unioned with any vector drawings in that band."""
-    blocks = page.get_text("blocks")
-    above = [b for b in blocks if b[3] <= caption_rect.y0 - 1]
-    paragraphs = long_text_blocks(above)
-    top = max((b[3] for b in paragraphs), default=page.rect.y0)
+    """Bound the diagram as the cluster of vector drawings/images that sits
+    directly above its caption, plus the text labels touching that cluster."""
+    body_top = page.rect.height * _HEADER_FRACTION
+    shapes = _shape_rects(page, body_top, caption_rect.y0)
+    wide_blocks = _paragraph_rects(page, caption_rect.y0)
+    cluster = _cluster_above(shapes, wide_blocks, caption_rect.y0)
+    if cluster is None:
+        return fitz.Rect(page.rect.x0, caption_rect.y0 - 1, page.rect.x1, caption_rect.y0)
+    cluster = _absorb_labels(page, cluster, caption_rect.y0)
+    cluster = fitz.Rect(cluster.x0 - _PAD, max(cluster.y0 - _PAD, body_top), cluster.x1 + _PAD, caption_rect.y0 - 1)
+    return cluster & page.rect
 
-    band_drawings = [d["rect"] for d in page.get_drawings() if top <= d["rect"].y0 and d["rect"].y1 <= caption_rect.y0]
-    band_labels = [b for b in above if b[3] > top]
 
-    xs0 = [d.x0 for d in band_drawings] + [b[0] for b in band_labels] + [caption_rect.x0]
-    xs1 = [d.x1 for d in band_drawings] + [b[2] for b in band_labels] + [caption_rect.x1]
-    left = min(xs0) if xs0 else page.rect.x0
-    right = max(xs1) if xs1 else page.rect.x1
-    return fitz.Rect(left, top, right, caption_rect.y0)
+def _shape_rects(page: fitz.Page, body_top: float, caption_top: float) -> list[fitz.Rect]:
+    rects = [d["rect"] for d in page.get_drawings()]
+    rects += [fitz.Rect(i["bbox"]) for i in page.get_image_info()]
+    rects = [r for r in rects if r.width < page.rect.width * 0.95]  # drop page-wide rules
+    return [r for r in rects if r.y0 >= body_top - 1 and r.y1 <= caption_top + 1]
+
+
+def _paragraph_rects(page: fitz.Page, caption_top: float) -> list[fitz.Rect]:
+    """Body-font text blocks above the caption: diagram labels use a smaller
+    font than prose, so these end the diagram cluster."""
+    rects = []
+    for block in page.get_text("dict")["blocks"]:
+        if block["type"] != 0 or block["bbox"][3] > caption_top:
+            continue
+        sizes = [s["size"] for line in block["lines"] for s in line["spans"]]
+        if sizes and max(sizes) >= _BODY_FONT_MIN:
+            rects.append(fitz.Rect(block["bbox"]))
+    return rects
+
+
+def _cluster_above(shapes: list[fitz.Rect], paragraphs: list[fitz.Rect], caption_top: float) -> fitz.Rect | None:
+    """Grow upward from the caption while shapes stay within _CLUSTER_GAP of
+    the cluster and no paragraph lies between the shape and the cluster."""
+    cluster: fitz.Rect | None = None
+    for shape in sorted(shapes, key=lambda r: -r.y1):
+        reach = cluster.y0 if cluster else caption_top
+        if shape.y1 < reach - (_CLUSTER_GAP if cluster else _CAPTION_GAP):
+            break
+        if any(shape.y1 <= p.y0 and p.y1 <= reach for p in paragraphs if not _inside(p, cluster)):
+            break
+        cluster = shape if cluster is None else _union(cluster, shape)
+    return cluster
+
+
+def _union(a: fitz.Rect, b: fitz.Rect) -> fitz.Rect:
+    """Rect union that keeps zero-width/height rects (lines), which
+    `Rect.__or__` silently ignores."""
+    return fitz.Rect(min(a.x0, b.x0), min(a.y0, b.y0), max(a.x1, b.x1), max(a.y1, b.y1))
+
+
+def _inside(rect: fitz.Rect, outer: fitz.Rect | None) -> bool:
+    return outer is not None and outer.contains(rect)
+
+
+def _absorb_labels(page: fitz.Page, cluster: fitz.Rect, caption_top: float) -> fitz.Rect:
+    """Extend the cluster to text spans touching it (edge labels like `1.*`)."""
+    probe = fitz.Rect(cluster.x0 - 12, cluster.y0 - 12, cluster.x1 + 12, min(cluster.y1 + 12, caption_top))
+    for x0, y0, x1, y1, text, *_ in page.get_text("blocks", clip=probe):
+        if (x1 - x0) < page.rect.width * 0.5 and y1 <= caption_top:
+            cluster = _union(cluster, fitz.Rect(x0, y0, x1, y1))
+    return cluster
 
 
 def _crop_to_svg(doc: fitz.Document, page_index: int, bbox: fitz.Rect) -> str:

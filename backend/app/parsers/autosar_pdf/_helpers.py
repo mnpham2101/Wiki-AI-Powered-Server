@@ -91,8 +91,3 @@ def is_furniture_line(text: str, title: str) -> bool:
     normalized_title = " ".join(title.split())
     return len(stripped) > 3 and stripped in normalized_title
 
-
-def long_text_blocks(blocks: list[tuple], min_len: int = 50) -> list[tuple]:
-    """Filter `page.get_text('blocks')` output down to real paragraph blocks,
-    excluding short diagram-label fragments."""
-    return [b for b in blocks if len(b[4].strip()) >= min_len]
