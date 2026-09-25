@@ -102,6 +102,11 @@ single flattened blob), with page furniture stripped.
     heading, level, start page).
   - Each `Section.blocks` is a list of `(kind, text)` pairs, `kind` in
     `{"paragraph", "bullet"}`, preserving structure without altering wording.
+  - Subtask 6 extends the kinds with `diagram` (a block carrying the
+    `DiagramInfo` of Subtask 3), placed at the diagram's position in reading
+    order; text blocks lying inside a diagram's bbox are dropped from the
+    paragraph stream (that text lives in the diagram's SVG/PlantUML), while
+    the `Figure N:` caption paragraph stays.
 - Helpers (`sections.py`, private):
   - `_heading_anchor(page, heading_title) -> Point` — vertical position of a
     heading via `page.search_for`.
@@ -158,18 +163,21 @@ document order, with no added/summarized/reordered content.
 - `build_markdown(doc) -> str` (public, `markdown_builder.py`)
   - `# <Document Title>` + version/status metadata line (Subtask 1)
   - `## Scope` + verbatim scope text + entity list (Subtask 2)
-  - One heading + body per `Section` in outline order (Subtask 4), diagrams
-    referenced inline where their page falls within a section (Subtask 3):
-    an image reference to the exported SVG plus a fenced ` ```plantuml ` block;
-    `table` blocks (Subtask 5) rendered as pipe tables.
+  - One heading + body per `Section` in outline order (Subtask 4). Every
+    diagram (Subtask 3) appears exactly once, at its position in the section
+    that contains it (`diagram` blocks): an image reference to the exported
+    SVG plus a fenced ` ```plantuml ` block; `table` blocks (Subtask 5)
+    rendered as pipe tables.
 - Helpers (`markdown_builder.py`, private):
   - `_heading_markdown(level, number, title) -> str` — `#`-repeat for level.
-  - `_blocks_to_markdown(blocks) -> str` — paragraph vs. `- ` bullet line
-    rendering from Subtask 4's structured blocks; dispatches `table` blocks to
-    `_table_markdown`.
+  - `_blocks_to_markdown(doc, blocks, svg_paths) -> str` — paragraph vs.
+    `- ` bullet line rendering from Subtask 4's structured blocks; dispatches
+    `table` blocks to `_table_markdown` and `diagram` blocks to
+    `_diagram_markdown`.
   - `_table_markdown(table) -> str` — caption line + GFM pipe table (header
     row, separator, body rows) from Subtask 5's `TableInfo`.
-  - `_diagram_markdown(diagram, svg_relpath) -> str` — image + plantuml block.
+  - `_diagram_markdown(doc, diagram, svg_relpath) -> str` — image reference
+    (or a `[Figure N - SVG not exported]` note) + fenced plantuml block.
 
 ## Out of scope (per original request)
 
