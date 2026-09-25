@@ -4,7 +4,7 @@ Usage:
     python __main__.py <path/to/document.pdf> <output-dir>
 
 Writes <output-dir>/<name>.md plus one <output-dir>/<name>-figure-<id>.svg
-per diagram found. No content is fetched from the network - the PDF path
+and .puml per diagram found. No content is fetched from the network - the PDF path
 must already exist locally.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-    from app.parsers.autosar_pdf import build_markdown, diagram_to_svg, extract_diagrams
+    from app.parsers.autosar_pdf import build_markdown, diagram_to_plantuml, diagram_to_svg, extract_diagrams
 else:
     from . import build_markdown, diagram_to_svg, extract_diagrams
 
@@ -47,6 +47,7 @@ def _export_diagram_svgs(doc: fitz.Document, stem: str, out_dir: Path) -> dict[s
         svg = diagram_to_svg(doc, diagram)
         svg_name = f"{stem}-figure-{diagram.diagram_id}.svg"
         (out_dir / svg_name).write_text(svg, encoding="utf-8")
+        (out_dir / f"{stem}-figure-{diagram.diagram_id}.puml").write_text(diagram_to_plantuml(doc, diagram), encoding="utf-8")
         svg_paths[diagram.diagram_id] = svg_name
     return svg_paths
 

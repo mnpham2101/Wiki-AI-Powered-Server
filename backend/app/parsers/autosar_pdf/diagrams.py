@@ -1,14 +1,14 @@
-"""Subtask 3: diagram ID extraction, plus two faithful representations —
-a vector-accurate SVG crop, and a PlantUML placeholder carrying the literal
-ID/caption (see PROMPT_task_201.md for why a shape reconstruction is not
-attempted: it would require a vision/semantic model, and would stop being
-faithful parsing)."""
+"""Subtask 3: diagram ID extraction, plus two faithful representations — a
+vector-accurate SVG crop, and a PlantUML rebuild of the diagram's shapes and
+text (nodes, edges, notes, plus the figure ID and caption)."""
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
 
 import fitz
+
+from .plantuml_builder import scene_to_plantuml
 
 _CAPTION_RE = re.compile(r"Figure\s+([\d.]+)\s*:\s*(.+)")
 
@@ -43,19 +43,11 @@ def extract_diagrams(doc: fitz.Document) -> list[DiagramInfo]:
     return diagrams
 
 
-def diagram_to_plantuml(diagram: DiagramInfo) -> str:
-    """3b: minimal PlantUML placeholder carrying the diagram's literal ID/caption.
-
-    Not a shape reconstruction of the diagram's contents.
-    """
-    return (
-        "@startuml\n"
-        f"title Figure {diagram.diagram_id}\n"
-        "note as N\n"
-        f"{diagram.caption}\n"
-        "end note\n"
-        "@enduml\n"
-    )
+def diagram_to_plantuml(doc: fitz.Document, diagram: DiagramInfo) -> str:
+    """3b: PlantUML rebuilt from the diagram's vector shapes and text, with its
+    ID and caption (see plantuml_builder.py)."""
+    page = doc[diagram.page_index]
+    return scene_to_plantuml(page, fitz.Rect(*diagram.bbox), diagram.diagram_id, diagram.caption)
 
 
 def diagram_to_svg(doc: fitz.Document, diagram: DiagramInfo) -> str:
@@ -140,9 +132,12 @@ def _inside(rect: fitz.Rect, outer: fitz.Rect | None) -> bool:
 def _absorb_labels(page: fitz.Page, cluster: fitz.Rect, caption_top: float) -> fitz.Rect:
     """Extend the cluster to text spans touching it (edge labels like `1.*`)."""
     probe = fitz.Rect(cluster.x0 - 12, cluster.y0 - 12, cluster.x1 + 12, min(cluster.y1 + 12, caption_top))
-    for x0, y0, x1, y1, text, *_ in page.get_text("blocks", clip=probe):
-        if (x1 - x0) < page.rect.width * 0.5 and y1 <= caption_top:
-            cluster = _union(cluster, fitz.Rect(x0, y0, x1, y1))
+    for block in page.get_text("dict", clip=probe)["blocks"]:
+        if block["type"] != 0 or block["bbox"][3] > caption_top:
+            continue
+        sizes = [s["size"] for line in block["lines"] for s in line["spans"]]
+        if sizes and max(sizes) < _BODY_FONT_MIN:  # prose above the figure is not a label
+            cluster = _union(cluster, fitz.Rect(block["bbox"]))
     return cluster
 
 

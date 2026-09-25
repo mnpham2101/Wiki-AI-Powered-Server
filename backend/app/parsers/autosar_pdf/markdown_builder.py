@@ -40,7 +40,7 @@ def build_markdown(doc: fitz.Document, svg_paths: dict[str, str] | None = None) 
             if diagram.diagram_id in rendered_diagram_ids:
                 continue
             rendered_diagram_ids.add(diagram.diagram_id)
-            parts.append(_diagram_markdown(diagram, svg_paths.get(diagram.diagram_id)))
+            parts.append(_diagram_markdown(doc, diagram, svg_paths.get(diagram.diagram_id)))
 
     return "\n\n".join(p for p in parts if p)
 
@@ -69,13 +69,13 @@ def _blocks_to_markdown(blocks: list[TextBlock]) -> str:
     return "\n\n".join(lines)
 
 
-def _diagram_markdown(diagram: DiagramInfo, svg_path: str | None) -> str:
+def _diagram_markdown(doc: fitz.Document, diagram: DiagramInfo, svg_path: str | None) -> str:
     image_line = (
         f"![Figure {diagram.diagram_id}]({svg_path})"
         if svg_path
         else f"[Figure {diagram.diagram_id} - SVG not exported]"
     )
-    plantuml_block = f"```plantuml\n{diagram_to_plantuml(diagram)}```"
+    plantuml_block = f"```plantuml\n{diagram_to_plantuml(doc, diagram)}```"
     return f"{image_line}\n\n{plantuml_block}"
 
 
