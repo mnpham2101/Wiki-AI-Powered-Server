@@ -64,7 +64,7 @@ the picture is called by them and knows nothing about HTTP.
 Multipart form: `workspace_id`, `process_id`, `file`.
 
 1. **Receive and validate the form.** FastAPI parses the multipart body.
-   `workspace_id` must match `[A-Za-z0-9_-]{1,64}`, `process_id` the same plus
+   `workspace_id` must match `[A-Za-z0-9][A-Za-z0-9_-]{0,63}`, `process_id` the same plus
    `.` (ASPICE ids such as `SWE.1`); the file name must exist and its
    extension must be one of `.pdf .docx .txt .md`. Failures stop here (400,
    415) before any byte is written.
@@ -93,7 +93,8 @@ JSON body `{workspace_id, question, process_id?, mode?, k?}`.
 1. **Validate the body.** Pydantic checks types and ranges: non-empty
    `question`, `k` between 1 and 20 (default 5), `mode` one of the registered
    templates (`general`, `traceability`, `consistency`, `verifiability`,
-   default `general`), ids by the same rules as upload. Failure is 422.
+   default `general`). Failure is 422. Ids are checked right after, with the
+   same rules as upload, and fail with 400.
 2. **Retrieve.** `Retriever.retrieve(workspace_id, question, k,
    filters={"process_id": …} if given)` (TASK-302: dense vector search plus
    BM25, fused, reranked). It runs in the threadpool, since it embeds the
@@ -344,8 +345,8 @@ blocking libraries we call (PyMuPDF, Qdrant client, OpenAI SDK).
   plus `document_id`, `format`, `chunk_count`, `counts_by_type`, `warnings`.
   A superset of the teammate's `UploadResponse`, so their UI code keeps
   working.
-- **Id validation.** `workspace_id`: `^[A-Za-z0-9_-]{1,64}$`. `process_id`:
-  `^[A-Za-z0-9_.-]{1,64}$` (dots allowed for `SWE.1`), optional on both
+- **Id validation.** `workspace_id`: `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`. `process_id`:
+  `^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$` (dots allowed for `SWE.1`), optional on both
   endpoints. This is the same rule `app.ingestion.pipeline` enforces
   (`_validate_ids`), applied **early** at the boundary and rejected with 400,
   so an invalid id never reaches the file system or the store. Ids are
