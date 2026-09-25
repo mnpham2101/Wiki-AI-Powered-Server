@@ -6,7 +6,8 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-from app.chunking import chunk_markdown
+from app.chunking import Chunk, chunk_markdown
+from app.chunking._verify import verify_coverage
 from app.chunking.structure import split_by_structure
 
 from .canonical import content_hash, ensure_header
@@ -40,9 +41,10 @@ def ingest_document(
 ) -> IngestionResult:
     """Raw file in, tagged retrieval-ready chunks out.
 
-    detect -> parse -> canonical Markdown -> chunk by type -> tag. Raises
-    `IngestionError` (with a reason) for anything that cannot be ingested
-    faithfully; nothing is skipped silently.
+    detect -> parse -> canonical Markdown -> chunk by type -> verify -> tag.
+    Raises `IngestionError` (with a reason) for anything that cannot be
+    ingested faithfully, including content lost between Markdown and chunks;
+    nothing is skipped silently.
     """
     config = config or IngestionConfig()
     path = Path(path)
@@ -54,6 +56,7 @@ def ingest_document(
     chunks = chunk_markdown(markdown, config.chunking)
     if not chunks:
         raise IngestionError(f"{path.name}: no content chunks were produced")
+    warnings = [*parsed.warnings, *_verify_ingest(path, parsed, markdown, chunks)]
     for chunk in chunks:
         chunk.workspace_id, chunk.process_id = workspace_id, process_id
         chunk.source_filename, chunk.source_format = path.name, fmt.value
@@ -64,7 +67,7 @@ def ingest_document(
         source_filename=path.name,
         chunks=chunks,
         counts_by_type=dict(Counter(c.chunk_type for c in chunks)),
-        warnings=parsed.warnings,
+        warnings=warnings,
     )
 
 
@@ -82,3 +85,18 @@ def _parse(fmt: DocFormat, path: Path, config: IngestionConfig) -> ParsedDocumen
         raise
     except Exception as exc:  # a parser bug or an unforeseen file layout
         raise IngestionError(f"{path.name}: parsing as {fmt.value} failed ({type(exc).__name__}: {exc})") from exc
+
+
+def _verify_ingest(path: Path, parsed: ParsedDocument, markdown: str, chunks: list[Chunk]) -> list[str]:
+    """Prove the chunks carry the parsed content; return extra warnings.
+
+    A non-heading Markdown line that no chunk carries fails the ingest. Tables
+    the parser wrote but no `table` chunk exists for are reported as a warning.
+    """
+    missing = verify_coverage(markdown, chunks)
+    if missing:
+        shown = "; ".join(line[:60] for line in missing[:5])
+        raise IngestionError(f"{path.name}: {len(missing)} line(s) lost between parsing and chunking, e.g. {shown}")
+    if parsed.table_count and not any(c.chunk_type == "table" for c in chunks):
+        return [f"{path.name}: {parsed.table_count} table(s) were parsed but none became a table chunk"]
+    return []
