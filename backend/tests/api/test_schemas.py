@@ -8,7 +8,7 @@ from app.api.schemas import QueryRequest
 
 def test_query_defaults():
     q = QueryRequest(workspace_id="demo", question="What?")
-    assert (q.mode, q.k, q.process_id) == ("general", 5, None)
+    assert (q.mode, q.k, q.process_id) == ("general", None, None)
 
 
 @pytest.mark.parametrize("k", [0, 21])

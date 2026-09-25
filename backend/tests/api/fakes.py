@@ -45,3 +45,55 @@ The brake controller shall release pressure within 50 ms.
 
 The controller shall report faults on the CAN bus.
 """
+
+
+def make_chunk(i: int, **kw):
+    from app.chunking import Chunk
+
+    fields = dict(
+        chunk_type="text",
+        text=f"Evidence {i}.",
+        heading_path=["Spec", f"{i} Section"],
+        doc_id="doc1",
+        source_filename="spec.md",
+    )
+    return Chunk(**{**fields, **kw})
+
+
+class FakeRetriever:
+    def __init__(self, chunks=()):
+        self.chunks = list(chunks)
+        self.calls: list[tuple] = []
+        self.loop_flags: list[bool] = []
+
+    def retrieve(self, workspace_id, query, k=5, filters=None):
+        from app.api.ports import RetrievedChunk
+
+        self.loop_flags.append(on_event_loop())
+        self.calls.append((workspace_id, query, k, filters))
+        return [RetrievedChunk(c, score=round(1 - 0.1 * i, 2), sources=("vector",)) for i, c in enumerate(self.chunks)]
+
+
+class FakeRenderer:
+    def __init__(self):
+        self.calls: list[dict] = []
+
+    def render(self, name, *, question, contexts, process_id=None, version=None):
+        from app.api.ports import ChatMessage
+
+        self.calls.append(dict(name=name, question=question, contexts=list(contexts), process_id=process_id))
+        return [ChatMessage("system", f"mode={name}"), ChatMessage("user", question)]
+
+
+class FakeLLM:
+    def __init__(self, answer="Answer [1] [2].", error: Exception | None = None):
+        self.answer, self.error = answer, error
+        self.calls: list[tuple] = []
+        self.loop_flags: list[bool] = []
+
+    def complete(self, messages, *, timeout):
+        self.loop_flags.append(on_event_loop())
+        self.calls.append((list(messages), timeout))
+        if self.error:
+            raise self.error
+        return self.answer

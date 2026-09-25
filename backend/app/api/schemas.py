@@ -13,7 +13,7 @@ class QueryRequest(BaseModel):
     question: str = Field(min_length=1)
     process_id: str | None = None
     mode: Mode = "general"
-    k: int = Field(default=5, ge=1, le=20)
+    k: int | None = Field(default=None, ge=1, le=20)  # None: server default (DEFAULT_K, 5)
 
 
 class Source(BaseModel):
