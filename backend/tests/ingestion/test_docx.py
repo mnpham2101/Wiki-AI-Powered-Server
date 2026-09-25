@@ -92,3 +92,19 @@ def test_corrupt_docx_raises(tmp_path):
     bad.write_bytes(b"PK\x03\x04broken")
     with pytest.raises(IngestionError, match="cannot read"):
         parse_docx(bad)
+
+
+def test_nested_table_text_stays_in_its_cell(tmp_path):
+    def fill(document):
+        document.add_heading("Nested", level=1)
+        outer = document.add_table(rows=1, cols=2)
+        outer.cell(0, 0).text = "Outer label"
+        inner = outer.cell(0, 1).add_table(rows=2, cols=2)
+        for r, row in enumerate((("Inner alpha", "Inner beta"), ("Inner gamma", "Inner delta"))):
+            for c, value in enumerate(row):
+                inner.cell(r, c).text = value
+
+    parsed = parse_docx(_build(tmp_path / "n.docx", fill))
+    for word in ("Outer label", "Inner alpha", "Inner beta", "Inner gamma", "Inner delta"):
+        assert word in parsed.markdown
+    assert parsed.table_count == 1 and not parsed.warnings

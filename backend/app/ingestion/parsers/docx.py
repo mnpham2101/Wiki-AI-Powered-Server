@@ -22,8 +22,8 @@ def parse_docx(path: Path) -> ParsedDocument:
     `Title` becomes `# Title`; `Heading N` becomes `#` x (N+1), one level
     deeper, because the title owns the single `#` (as in AUTOSAR Markdown).
     List paragraphs become `- ` bullets, tables become pipe tables. Headers,
-    footers, images and nested tables are not ingested; images and nested
-    tables are reported in `warnings`.
+    footers and images are not ingested; images are reported in `warnings`.
+    A nested table is flattened into the text of the cell that holds it.
     """
     path = Path(path)
     try:
@@ -34,11 +34,9 @@ def parse_docx(path: Path) -> ParsedDocument:
     parts: list[str] = []
     title = ""
     tables = 0
-    nested = 0
     for block in _iter_body(document):
         if isinstance(block, Table):
             markdown = _table_to_markdown(block)
-            nested += _has_nested_table(block)
             if markdown:
                 parts.append(markdown)
                 tables += 1
@@ -53,7 +51,7 @@ def parse_docx(path: Path) -> ParsedDocument:
     markdown = "\n\n".join(parts)
     if not markdown.strip():
         raise IngestionError(f"{path.name}: the Word document has no text")
-    warnings = _warnings(path, document, nested)
+    warnings = _warnings(path, document)
     return ParsedDocument(markdown, DocFormat.DOCX, title or path.stem, tables, warnings)
 
 
@@ -96,17 +94,20 @@ def _is_list_item(paragraph: Paragraph, style_name: str) -> bool:
 def _table_to_markdown(table: Table) -> str:
     """Rows of cell text. python-docx repeats a merged cell's text in every
     grid slot it spans, so each row keeps its full context."""
-    return rows_to_markdown([[cell.text for cell in row.cells] for row in table.rows])
+    return rows_to_markdown([[_cell_text(cell) for cell in row.cells] for row in table.rows])
 
 
-def _has_nested_table(table: Table) -> int:
-    return int(any(cell.tables for row in table.rows for cell in row.cells))
+def _cell_text(cell) -> str:
+    """The cell's paragraphs, then any nested table flattened row by row, so
+    its words stay in the cell instead of being dropped."""
+    parts = [cell.text]
+    for nested in cell.tables:
+        parts.extend(" ".join(_cell_text(c) for c in row.cells) for row in nested.rows)
+    return "; ".join(part for part in parts if part.strip())
 
 
-def _warnings(path: Path, document, nested_tables: int) -> list[str]:
+def _warnings(path: Path, document) -> list[str]:
     warnings = []
     if document.inline_shapes:
         warnings.append(f"{path.name}: {len(document.inline_shapes)} image(s) not ingested")
-    if nested_tables:
-        warnings.append(f"{path.name}: {nested_tables} table(s) contain a nested table that was not ingested")
     return warnings
