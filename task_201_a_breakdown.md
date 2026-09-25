@@ -26,7 +26,7 @@ concise, single-purpose private helpers in `_helpers.py`.
 - **Nothing is summarized or reworded.** Chunk text is a verbatim slice of the
   Markdown; every non-heading line of the input appears in at least one chunk.
 
-## Subtask 1 — Structural split
+## ✅ [x] Subtask 1 — Structural split
 
 **Objective:** cut the Markdown into sections along its headings and capture
 document-level metadata.
@@ -49,7 +49,7 @@ document-level metadata.
 - Empty sections (a heading immediately followed by another) are kept in the
   path but emit no chunk.
 
-## Subtask 2 — Typed block segmentation
+## ✅ [x] Subtask 2 — Typed block segmentation
 
 **Objective:** split one section body into an ordered list of typed blocks so
 tables and diagrams are never chunked as prose.
@@ -71,7 +71,7 @@ tables and diagrams are never chunked as prose.
 - Helpers (private): `_is_table_start`, `_parse_pipe_table`,
   `_parse_diagram`, `_group_bullets`, `_group_requirement`.
 
-## Subtask 3 — Type-specific chunking
+## ✅ [x] Subtask 3 — Type-specific chunking
 
 **Objective:** turn each block type into chunks using that type's sizing rule.
 
@@ -96,7 +96,7 @@ tables and diagrams are never chunked as prose.
 - Helpers (private): `_split_oversized` (blank line → line → sentence → word →
   characters), `_pack`, `_overlap_prefix`, `_tail_for_overlap`, `_row_groups`.
 
-## Subtask 4 — Chunk assembly and metadata
+## ✅ [x] Subtask 4 — Chunk assembly and metadata
 
 **Objective:** run Subtasks 1–3 end to end and emit uniform `Chunk` records.
 
@@ -121,7 +121,7 @@ tables and diagrams are never chunked as prose.
   glyphs, which reach the Markdown as lone `- ▽` / `- △` bullets) are dropped.
 - Chunks are emitted in document order; `chunk_index` is contiguous.
 
-## Subtask 5 — CLI and verification
+## ✅ [x] Subtask 5 — CLI and verification
 
 **Objective:** run the chunker from the command line and prove it loses no
 content.
