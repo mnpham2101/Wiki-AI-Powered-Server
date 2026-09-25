@@ -105,6 +105,22 @@ class QdrantStore:
         name = self._exists(workspace_id)
         return self.client.count(name, exact=True).count if name else 0
 
+    def search(self, workspace_id: str, vector: Sequence[float], k: int,
+               filters: Mapping[str, Any] | None = None) -> list[ScoredChunk]:
+        """Top-`k` chunks by cosine similarity (best first), optionally filtered.
+        An unknown workspace has no hits."""
+        if k < 1:
+            raise VectorStoreError("k must be >= 1")
+        if len(vector) != self.dim:
+            raise VectorStoreError(f"query vector has {len(vector)} dimensions, expected {self.dim}")
+        flt = _to_filter(filters)
+        name = self._exists(workspace_id)
+        if name is None:
+            return []
+        response = self.client.query_points(
+            name, query=list(vector), query_filter=flt, limit=k, with_payload=True)
+        return [ScoredChunk(chunk_from_payload(p.payload), float(p.score)) for p in response.points]
+
     def iter_chunks(self, workspace_id: str, filters: Mapping[str, Any] | None = None) -> Iterator[Chunk]:
         """Stream every chunk of the workspace (paged scroll), optionally filtered."""
         name = self._exists(workspace_id)
