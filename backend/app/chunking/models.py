@@ -45,6 +45,11 @@ class Chunk:
     related_chunk_ids: list[str] = field(default_factory=list)
     overlap_chars: int = 0  # leading characters repeated from the previous chunk
     merged_headings: list[str] = field(default_factory=list)  # sections folded in by merging
+    # Ownership, filled by the ingestion pipeline (TASK-202); empty when chunking bare Markdown.
+    workspace_id: str = ""
+    process_id: str = ""
+    source_filename: str = ""
+    source_format: str = ""
 
     @property
     def embedding_text(self) -> str:
