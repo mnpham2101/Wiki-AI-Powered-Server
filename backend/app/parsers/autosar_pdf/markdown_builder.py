@@ -9,6 +9,7 @@ import fitz
 from .diagrams import DiagramInfo, diagram_to_plantuml, extract_diagrams
 from .scope import extract_scope
 from .sections import Section, TextBlock, extract_sections
+from .tables import TableInfo
 from .version import extract_version
 
 _LEADING_BULLET_GLYPH_RE = re.compile(r"^[•·-]\s*")
@@ -62,11 +63,24 @@ def _heading_markdown(section: Section) -> str:
 def _blocks_to_markdown(blocks: list[TextBlock]) -> str:
     lines = []
     for kind, text in blocks:
-        if kind == "bullet":
+        if kind == "table":
+            lines.append(_table_markdown(text))
+        elif kind == "bullet":
             lines.append(f"- {_LEADING_BULLET_GLYPH_RE.sub('', text)}")
         else:
             lines.append(text)
     return "\n\n".join(lines)
+
+
+def _table_markdown(table: TableInfo) -> str:
+    """Caption line + GFM pipe table (header row, separator, body rows)."""
+    def row(cells: list[str]) -> str:
+        return "| " + " | ".join(cells) + " |"
+
+    lines = [row(table.header), row(["---"] * len(table.header))]
+    lines += [row(r + [""] * (len(table.header) - len(r))) for r in table.rows]
+    body = "\n".join(lines)
+    return f"{table.caption}\n\n{body}" if table.caption else body
 
 
 def _diagram_markdown(doc: fitz.Document, diagram: DiagramInfo, svg_path: str | None) -> str:
