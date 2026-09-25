@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from string import Template
 
+from .guidance import process_guidance
 from .models import ChatMessage, ContextItem, PromptNotFound, PromptRenderError, PromptTemplate
 
 # Placeholders the registry fills on render.
@@ -51,11 +52,6 @@ def _render_context(contexts: Sequence[ContextItem]) -> str:
     return "\n".join(f"[{c.label}] {c.source} | {c.location} ({c.chunk_type})\n{c.text}" for c in contexts)
 
 
-def _guidance(process_id: str | None) -> str:
-    """Stub; replaced by the process guidance of Subtask 3."""
-    return ""
-
-
 class PromptRegistry:
     def __init__(self, templates: Iterable[PromptTemplate], *, context_budget: int = DEFAULT_CONTEXT_BUDGET) -> None:
         self.context_budget = context_budget
@@ -93,7 +89,7 @@ class PromptRegistry:
         values = {
             "context": _render_context(contexts),
             "question": question,
-            "process_guidance": _guidance(process_id),
+            "process_guidance": process_guidance(process_id),
         }
         try:
             system = Template(template.system).substitute(values)
