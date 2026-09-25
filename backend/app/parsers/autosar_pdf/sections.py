@@ -9,10 +9,11 @@ from dataclasses import dataclass, field
 import fitz
 
 from ._helpers import extract_cover_fields, find_heading_block, is_bullet_line, is_furniture_line
-from .diagrams import extract_diagrams
+from .diagrams import DiagramInfo, extract_diagrams
 from .tables import TableInfo, extract_tables, join_if_continued
 
-TextBlock = tuple[str, "str | TableInfo"]  # ("paragraph" | "bullet", text) or ("table", TableInfo)
+# ("paragraph" | "bullet", text), ("table", TableInfo) or ("diagram", DiagramInfo)
+TextBlock = tuple[str, "str | TableInfo | DiagramInfo"]
 
 
 @dataclass(frozen=True)
@@ -32,11 +33,12 @@ def extract_sections(doc: fitz.Document) -> list[Section]:
         return []
     title = extract_cover_fields(doc[0].get_text()).get("Document Title", "")
     boundaries = _resolve_boundaries(doc, toc)
-    tables = _tables_by_page(doc)
+    diagrams = _diagrams_by_page(doc)
+    tables = _tables_by_page(doc, diagrams)
     sections = []
     for (level, toc_title, page_1based), (start, end) in zip(toc, boundaries):
         number, heading_text = _split_number(toc_title)
-        blocks = _slice_section_blocks(doc, start, end, title, tables)
+        blocks = _slice_section_blocks(doc, start, end, title, tables, diagrams)
         sections.append(
             Section(
                 number=number,
@@ -49,12 +51,16 @@ def extract_sections(doc: fitz.Document) -> list[Section]:
     return sections
 
 
-def _tables_by_page(doc: fitz.Document) -> dict[int, list[TableInfo]]:
-    """Tables per page, skipping grids that are really diagram boxes."""
-    diagram_rects: dict[int, list[fitz.Rect]] = {}
+def _diagrams_by_page(doc: fitz.Document) -> dict[int, list[DiagramInfo]]:
+    by_page: dict[int, list[DiagramInfo]] = {i: [] for i in range(len(doc))}
     for d in extract_diagrams(doc):
-        diagram_rects.setdefault(d.page_index, []).append(fitz.Rect(*d.bbox))
-    return {i: extract_tables(doc[i], diagram_rects.get(i)) for i in range(len(doc))}
+        by_page[d.page_index].append(d)
+    return by_page
+
+
+def _tables_by_page(doc: fitz.Document, diagrams: dict[int, list[DiagramInfo]]) -> dict[int, list[TableInfo]]:
+    """Tables per page, skipping grids that are really diagram boxes."""
+    return {i: extract_tables(doc[i], [fitz.Rect(*d.bbox) for d in diagrams[i]]) for i in range(len(doc))}
 
 
 def _split_number(toc_title: str) -> tuple[str, str]:
@@ -97,6 +103,7 @@ def _slice_section_blocks(
     end: tuple[int, float],
     title: str,
     tables: dict[int, list[TableInfo]],
+    diagrams: dict[int, list[DiagramInfo]],
 ) -> list[TextBlock]:
     start_page, start_y = start
     end_page, end_y = end
@@ -105,7 +112,7 @@ def _slice_section_blocks(
         page = doc[page_index]
         y_lo = start_y if page_index == start_page else 0.0
         y_hi = end_y if page_index == end_page else page.rect.height
-        items.extend(_page_blocks_in_range(page, y_lo, y_hi, title, tables[page_index]))
+        items.extend(_page_blocks_in_range(page, y_lo, y_hi, title, tables[page_index], diagrams[page_index]))
     return _join_continued_tables(items)
 
 
@@ -124,12 +131,21 @@ def _join_continued_tables(items: list[TextBlock]) -> list[TextBlock]:
 
 
 def _page_blocks_in_range(
-    page: fitz.Page, y_lo: float, y_hi: float, title: str, tables: list[TableInfo]
+    page: fitz.Page,
+    y_lo: float,
+    y_hi: float,
+    title: str,
+    tables: list[TableInfo],
+    diagrams: list[DiagramInfo],
 ) -> list[TextBlock]:
     placed: list[tuple[float, TextBlock]] = []
     in_range = [t for t in tables if t.bbox[1] >= y_lo - 0.5 and t.bbox[3] <= y_hi + 0.5]
     covered = [fitz.Rect(t.bbox) for t in in_range] + [fitz.Rect(t.caption_bbox) for t in in_range if t.caption_bbox]
     placed.extend((t.bbox[1], ("table", t)) for t in in_range)
+    # a figure belongs to the section its caption side (bottom edge) falls in
+    figures = [d for d in diagrams if y_lo <= d.bbox[3] < y_hi]
+    covered += [fitz.Rect(*d.bbox) for d in figures]
+    placed.extend((d.bbox[1], ("diagram", d)) for d in figures)
     for block in page.get_text("dict")["blocks"]:
         if block["type"] != 0:
             continue
@@ -137,7 +153,7 @@ def _page_blocks_in_range(
         if bbox[1] < y_lo - 0.5 or bbox[3] > y_hi + 0.5:
             continue
         if _within(bbox, covered):
-            continue  # table cell or caption: emitted with its table
+            continue  # table cell/caption or diagram label: emitted with that object
         lines = [l for l in block["lines"] if not _is_furniture(l, title)]
         if not lines:
             continue
