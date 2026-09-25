@@ -64,3 +64,8 @@ def test_headings_in_the_path_count_once_however_many_chunks_repeat_them():
     chunks = [Chunk(chunk_type="text", text="body", heading_path=["Doc", "Scope"]) for _ in range(3)]
     got = chunk_words(chunks)
     assert got["scope"] == 1 and got["doc"] == 1 and got["body"] == 3
+
+
+def test_diagram_plantuml_words_count_as_carried():
+    chunk = Chunk(chunk_type="diagram", text="Figure 1", heading_path=["Doc"], plantuml="participant Daemon")
+    assert chunk_words([chunk])["daemon"] == 1

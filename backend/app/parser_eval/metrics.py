@@ -15,6 +15,7 @@ from .oracle import Expected, words
 _MISSING_SAMPLE = 10
 
 
+
 @dataclass
 class EvalConfig:
     """Pass marks. Golden fixtures must be lossless; real documents get a bound."""
@@ -59,7 +60,7 @@ def chunk_words(chunks: list[Chunk]) -> Counter:
     A heading is stored in `heading_path` (and embedded), not in `text`, and is
     repeated on every chunk below it, so each distinct heading counts once.
     """
-    counted = Counter(w for c in chunks for w in words(c.text))
+    counted = Counter(w for c in chunks for w in words(f"{c.text} {c.plantuml}"))
     headings = {tuple(c.heading_path[:i + 1]) for c in chunks for i in range(len(c.heading_path))}
     counted.update(w for path in headings for w in words(path[-1]))
     return counted
