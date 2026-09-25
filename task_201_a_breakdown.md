@@ -1,0 +1,141 @@
+# TASK-201-a Breakdown — Markdown Chunker
+
+Consumes the Markdown that TASK-201 Subtask 6 (`build_markdown`) produces for
+one AUTOSAR PDF, and returns a list of retrieval-ready chunks. See
+[task_201_breakdown.md](task_201_breakdown.md) for the input format.
+
+Package: `backend/app/chunking/` (new module, independent of `autosar_pdf`; it
+reads Markdown text only, never the PDF). No new dependency: token counting is
+a pluggable callable, defaulting to a `chars / 4` estimate.
+
+Each subtask = one objective = one or more public functions, backed by
+concise, single-purpose private helpers in `_helpers.py`.
+
+## Design decisions
+
+- **Two axes, in order:** (1) split by *structure* (headings), then (2) split
+  each section's body by *type* (`text` | `table` | `diagram`). Each type has
+  its own sizing rule; types never merge into each other.
+- **Sweet spot:** text targets 300–500 tokens (hard max 800, since AUTOSAR
+  text is dense and normative); all sizes are `ChunkConfig` fields, to be
+  tuned against a question set rather than fixed.
+- **Overlap only where a cut is arbitrary:** ~12% overlap when one section's
+  text is split by size. Heading-aligned chunks, tables and diagrams get none.
+- **Context travels with every chunk:** the heading path (`Doc > 4 > 4.2`)
+  is prefixed to the embedded text and stored as metadata.
+- **Nothing is summarized or reworded.** Chunk text is a verbatim slice of the
+  Markdown; every non-heading line of the input appears in at least one chunk.
+
+## Subtask 1 — Structural split
+
+**Objective:** cut the Markdown into sections along its headings and capture
+document-level metadata.
+
+- `split_by_structure(markdown) -> tuple[DocMeta, list[MdSection]]`
+  (public, `structure.py`)
+  - `DocMeta`: `title` (the `#` heading), `release` / `status` / `document_id`
+    (parsed from the `*Release R25-11 - published - Document ID 1100*` line),
+    `entities` (the `Entities:` line under `## Scope`).
+  - `MdSection`: `level`, `number`, `title`, `heading_path` (titles of all
+    ancestors + self, numbers included), `body` (Markdown between this
+    heading and the next).
+- Helpers (private):
+  - `_iter_lines_outside_fences(markdown)` — ignores `#` lines inside
+    fenced code (PlantUML blocks contain `'` and `#` characters).
+  - `_parse_version_line(line) -> dict` — inverse of `_version_line` in
+    `markdown_builder.py`.
+  - `_update_heading_stack(stack, level, label) -> list[str]` — maintains the
+    ancestor path when levels jump or go back up.
+- Empty sections (a heading immediately followed by another) are kept in the
+  path but emit no chunk.
+
+## Subtask 2 — Typed block segmentation
+
+**Objective:** split one section body into an ordered list of typed blocks so
+tables and diagrams are never chunked as prose.
+
+- `segment_blocks(body) -> list[Block]` (public, `blocks.py`);
+  `Block.kind` in `{"text", "table", "diagram"}`.
+  - **table** — a GFM pipe table (header row + `---` separator + rows) with
+    its optional caption line (`Table N: ...`) directly above; parsed into
+    `caption`, `header`, `rows`.
+  - **diagram** — the `![Figure N](path)` line (or `[Figure N - SVG not
+    exported]` note) + the fenced ` ```plantuml ` block, plus the `Figure N:
+    caption` paragraph that follows, if any; parsed into `figure_id`,
+    `caption`, `svg_path`, `plantuml`.
+  - **text** — everything else, kept as ordered units: paragraph, bullet
+    list (lead-in sentence stays with its bullets), or **requirement unit**
+    (`[CP_RS_..] Title ⌈ ... ⌋`, including the key/value tables inside it,
+    which are part of the requirement and therefore not separate `table`
+    blocks).
+- Helpers (private): `_is_table_start`, `_parse_pipe_table`,
+  `_parse_diagram`, `_group_bullets`, `_group_requirement`.
+
+## Subtask 3 — Type-specific chunking
+
+**Objective:** turn each block type into chunks using that type's sizing rule.
+
+- `chunk_text_units(units, config, count_tokens) -> list[str]`
+  (public, `splitters.py`)
+  - Greedy packing of units up to `target_tokens`; a unit is never cut unless
+    it alone exceeds `max_tokens`, then split at sentence boundaries, then at
+    word boundaries.
+  - When a section yields more than one chunk, each chunk after the first is
+    prefixed with the trailing `overlap_ratio` of the previous one (whole
+    units where possible, else a sentence/word-aligned tail).
+- `chunk_table(table, config, count_tokens) -> list[str]` (public,
+  `splitters.py`) — whole table if it fits `max_tokens`, otherwise row groups
+  with the caption and header row repeated on every chunk; no overlap.
+- `chunk_diagram(diagram, config, count_tokens) -> tuple[str, dict]`
+  (public, `splitters.py`) — one chunk: `Figure N: caption` + PlantUML source
+  when it fits `max_diagram_tokens`; caption only (and
+  `plantuml_truncated=True`) otherwise. The full PlantUML and SVG path always
+  go in metadata, so nothing is lost.
+- `merge_undersized(chunks, config, count_tokens)` (public, `splitters.py`) —
+  merges a `text` chunk under `min_tokens` into the following `text` chunk if
+  both share the same parent heading; never merges across tables/diagrams or
+  parent boundaries.
+- Helpers (private): `_split_sentences`, `_tail_for_overlap`,
+  `_split_oversized_unit`, `_row_groups`.
+
+## Subtask 4 — Chunk assembly and metadata
+
+**Objective:** run Subtasks 1–3 end to end and emit uniform `Chunk` records.
+
+- `chunk_markdown(markdown, config=None, count_tokens=None) -> list[Chunk]`
+  (public, `chunker.py`)
+- `Chunk`: `chunk_id` (`<document_id>:<index:04d>`), `chunk_type`, `text`,
+  `embedding_text` (heading path + text), `heading_path`, `section_number`,
+  `doc_id`, `document_title`, `release`, `status`, `entities`,
+  `chunk_index`, `token_count`, `requirement_ids`, `figure_id`, `table_id`,
+  `svg_path`, `plantuml`, `plantuml_truncated`, `related_chunk_ids` (the
+  neighbouring text chunks of a table/diagram in the same section, so an
+  answer can pull in surrounding context), `overlap_chars`.
+- `ChunkConfig`: `target_tokens=400`, `max_tokens=800`, `min_tokens=100`,
+  `overlap_ratio=0.12`, `max_table_tokens=800`, `max_diagram_tokens=1500`.
+- Chunks are emitted in document order; `chunk_index` is contiguous.
+
+## Subtask 5 — CLI and verification
+
+**Objective:** run the chunker from the command line and prove it loses no
+content.
+
+- `python -m app.chunking <markdown-file> [out.jsonl]` — writes one JSON
+  object per chunk (JSON Lines), and prints counts per `chunk_type` and the
+  token-size distribution.
+- `verify_coverage(markdown, chunks) -> list[str]` (public, `_verify.py`) —
+  returns every non-heading Markdown line not found in any chunk (expected:
+  empty). Used by the tests and by the CLI (`--verify`).
+- Unit tests (`backend/tests/chunking/`) cover each subtask on small
+  fixtures, plus a coverage test on Markdown generated from the sample PDFs
+  when `tmp/` is available.
+
+## Out of scope
+
+- Embedding, vector storage, retrieval and reranking (TASK-301/302).
+- Semantic (embedding-similarity) boundary detection — structure is reliable
+  for AUTOSAR documents, so it is not needed here.
+- Tuning the size parameters — needs a question set and the embedding model
+  chosen in Phase 3; the defaults are configurable starting points.
+- Chunking from the PDF or from `Section` objects — this module reads
+  Markdown only.
