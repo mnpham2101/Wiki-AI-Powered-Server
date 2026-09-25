@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from string import Template
 
+from .context import format_context
 from .guidance import process_guidance
 from .models import ChatMessage, ContextItem, PromptNotFound, PromptRenderError, PromptTemplate
 
@@ -43,13 +44,6 @@ def _validate(template: PromptTemplate) -> None:
     unsupported = set(template.variables) - SUPPORTED_VARIABLES
     if unsupported:
         raise PromptRenderError(f"{where}: unsupported variable(s) {sorted(unsupported)}")
-
-
-def _render_context(contexts: Sequence[ContextItem]) -> str:
-    """Stub; replaced by app.prompts.context.format_context."""
-    if not contexts:
-        return "(no documents were retrieved)"
-    return "\n".join(f"[{c.label}] {c.source} | {c.location} ({c.chunk_type})\n{c.text}" for c in contexts)
 
 
 class PromptRegistry:
@@ -87,7 +81,7 @@ class PromptRegistry:
         if not question or not question.strip():
             raise PromptRenderError("question must not be empty")
         values = {
-            "context": _render_context(contexts),
+            "context": format_context(contexts, self.context_budget).text,
             "question": question,
             "process_guidance": process_guidance(process_id),
         }
