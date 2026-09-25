@@ -1,0 +1,118 @@
+"""Text to vector: the `Embedder` protocol, an OpenAI client and a test fake."""
+from __future__ import annotations
+
+import hashlib
+import math
+import time
+from typing import Any, Callable, Protocol, Sequence
+
+from app.chunking._helpers import estimate_tokens
+
+from .settings import VectorStoreSettings
+
+MAX_INPUT_TOKENS = 8191  # input limit of the OpenAI embedding models
+DEFAULT_BATCH_SIZE = 96
+
+
+class EmbeddingError(RuntimeError):
+    """An embedding request failed, or its input or output was unusable."""
+
+
+class Embedder(Protocol):
+    """Turns texts into equal-length vectors, in input order."""
+    dim: int
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]: ...
+
+
+def _is_retryable(exc: Exception) -> bool:
+    status = getattr(exc, "status_code", None)
+    if isinstance(status, int):
+        return status == 429 or status >= 500
+    return type(exc).__name__ in {"APIConnectionError", "APITimeoutError", "RateLimitError"}
+
+
+class OpenAIEmbedder:
+    """Embeds through the OpenAI embeddings API in batches, with exponential
+    backoff on rate limits, 5xx and connection errors.
+
+    `client` is anything with `embeddings.create(model=, input=)`; it defaults
+    to `openai.OpenAI(api_key=...)`. `sleep` is injectable so tests do not wait.
+    """
+
+    def __init__(
+        self, api_key: str = "", model: str = "text-embedding-3-small", dim: int = 1536,
+        *, client: Any = None, batch_size: int = DEFAULT_BATCH_SIZE, max_retries: int = 4,
+        base_delay: float = 1.0, max_input_tokens: int = MAX_INPUT_TOKENS,
+        count_tokens: Callable[[str], int] = estimate_tokens,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        if client is None:
+            if not api_key:
+                raise EmbeddingError("OPENAI_API_KEY is not set")
+            from openai import OpenAI
+            client = OpenAI(api_key=api_key)
+        self.client = client
+        self.model = model
+        self.dim = dim
+        self.batch_size = batch_size
+        self.max_retries = max_retries
+        self.base_delay = base_delay
+        self.max_input_tokens = max_input_tokens
+        self.count_tokens = count_tokens
+        self._sleep = sleep
+
+    @classmethod
+    def from_settings(cls, settings: VectorStoreSettings) -> "OpenAIEmbedder":
+        return cls(settings.openai_api_key, settings.embedding_model, settings.embedding_dim)
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        """Vectors for `texts`, same order. Raises rather than truncating or skipping."""
+        for i, text in enumerate(texts):
+            if not text.strip():
+                raise EmbeddingError(f"text {i} is empty")
+            tokens = self.count_tokens(text)
+            if tokens > self.max_input_tokens:
+                raise EmbeddingError(
+                    f"text {i} has ~{tokens} tokens, above the limit of {self.max_input_tokens}")
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), self.batch_size):
+            vectors.extend(self._embed_batch(list(texts[start:start + self.batch_size])))
+        return vectors
+
+    def _embed_batch(self, batch: list[str]) -> list[list[float]]:
+        for attempt in range(self.max_retries + 1):
+            try:
+                response = self.client.embeddings.create(model=self.model, input=batch)
+                break
+            except Exception as exc:  # noqa: BLE001 - classified by _is_retryable
+                if not _is_retryable(exc) or attempt == self.max_retries:
+                    raise EmbeddingError(f"embedding request failed: {exc}") from exc
+                self._sleep(self.base_delay * 2 ** attempt)
+        items = sorted(response.data, key=lambda item: item.index)
+        if len(items) != len(batch):
+            raise EmbeddingError(f"asked for {len(batch)} vectors, got {len(items)}")
+        vectors = [list(item.embedding) for item in items]
+        for vector in vectors:
+            if len(vector) != self.dim:
+                raise EmbeddingError(f"model returned {len(vector)} dimensions, expected {self.dim}")
+        return vectors
+
+
+class FakeEmbedder:
+    """Deterministic hash-based unit vectors for tests; no network. Texts that
+    share words get closer vectors (bag of hashed words)."""
+
+    def __init__(self, dim: int = 32) -> None:
+        self.dim = dim
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        return [self._one(text) for text in texts]
+
+    def _one(self, text: str) -> list[float]:
+        vector = [0.0] * self.dim
+        for word in text.lower().split() or [""]:
+            digest = hashlib.sha256(word.encode("utf-8")).digest()
+            vector[int.from_bytes(digest[:4], "big") % self.dim] += 1.0
+        norm = math.sqrt(sum(v * v for v in vector)) or 1.0
+        return [v / norm for v in vector]
