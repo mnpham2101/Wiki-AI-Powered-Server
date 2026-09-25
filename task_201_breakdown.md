@@ -1,5 +1,40 @@
 # TASK-201 Breakdown — AUTOSAR PDF Parser
 
+# Introduction
+
+## What TASK-201 is
+
+TASK-201 is the **first stage of the ingestion pipeline**: it reads one local
+AUTOSAR PDF and produces a single faithful Markdown document, plus a
+PlantUML and an SVG rendering of every diagram. Everything downstream (the
+chunker in TASK-201-a, embedding in TASK-301, retrieval in TASK-302) works on
+that Markdown, so this task decides how much of the specification survives
+into the knowledge base.
+
+```
+AUTOSAR PDF → [ TASK-201: version · scope · diagrams · sections · tables → Markdown ] → chunker (201-a) → vector store (301)
+```
+
+AUTOSAR specifications are hard input: 13 to 200 pages of normative text
+with numbered requirements (`[CP_RS_...]`), nested tables, and UML-style
+figures drawn as vector graphics. A plain text dump would flatten the
+tables, drop the figures and scramble the reading order.
+
+## What it delivers
+
+- `build_markdown(doc)`: the single public entry point returning the whole
+  document as Markdown, in document order.
+- Building blocks it is made of: `extract_version`, `extract_scope`,
+  `extract_diagrams`, `diagram_to_plantuml`, `diagram_to_svg`,
+  `extract_sections` and `extract_tables`, one per subtask below.
+- A CLI (`python -m app.parsers.autosar_pdf`) to run and inspect the result
+  by hand.
+
+## What it does not do
+
+Chunking (TASK-201-a), embedding and storage (TASK-301), and any
+summarising or rewording of the content. See *Out of scope* below.
+
 Optimized/unambiguous prompt this breakdown implements: `.claude/PROMPT-TASK-201.md`
 (local-only prompt record, not tracked in this repo).
 
