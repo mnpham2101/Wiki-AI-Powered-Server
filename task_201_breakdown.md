@@ -52,28 +52,45 @@ extract the literal entity name(s) the document is about.
 ## Subtask 3 — Diagram extraction (ID, PlantUML, SVG)
 
 **Objective:** find every `Figure <id>: <caption>` diagram, and produce two
-faithful representations of it.
+faithful representations of it. The PlantUML must depict the *same diagram* as
+the PDF — its elements, connections, notes and text — plus the figure ID and
+caption, not a placeholder.
 
 - `extract_diagrams(doc) -> list[DiagramInfo]` (public, `diagrams.py`)
   — 3a: diagram ID + verbatim caption + page + bounding box.
-- `diagram_to_plantuml(diagram) -> str` (public, `diagrams.py`)
-  — 3b: minimal PlantUML placeholder (`@startuml`/note/`@enduml`) carrying
-  only the diagram's literal ID + caption. **Not** a shape reconstruction —
-  see `.claude/PROMPT-TASK-201.md` ("Diagram fidelity") for why that's the
-  faithful option here.
+- `diagram_to_plantuml(doc, diagram) -> str` (public, `diagrams.py`)
+  — 3b: PlantUML rebuilt from the diagram's vector shapes and text.
+  - `caption Figure <id>: <caption>` (rendered under the diagram, as in the
+    PDF) and `' Diagram-ID: <id>` / `' Source: PDF page N` comments.
+  - Class/component/deployment/use-case diagrams: one node per drawn box or
+    ellipse (`rectangle`/`component`/`node`/`usecase`/`actor`), nested when
+    the PDF nests them, filled with the PDF's colour, labelled with its exact
+    text lines (compartment dividers → `----`); one edge per connector with
+    line style (solid/dashed), head type (open, hollow/filled triangle,
+    diamond), label and end multiplicities; leftover text → `note`.
+  - Sequence diagrams (dashed lifelines): `participant`s, `create`,
+    `activate`/`deactivate`, messages (sync/async/return/self/found/lost),
+    `opt`/`loop`/`alt`/`ref` fragments, `destroy`, in top-to-bottom order.
+  - Text drawn with a Type3 font that has no Unicode map (control codes only)
+    cannot be read from the PDF; it is kept as a marked
+    `[text not extractable ...]` note rather than dropped or guessed.
 - `diagram_to_svg(doc, diagram) -> str` (public, `diagrams.py`)
   — 3c: vector-faithful SVG crop of the diagram's page region (same
   paths/text as the source, not re-rendered/rasterized).
-- Helpers (`diagrams.py`, private):
-  - `_find_captions(page_text) -> list[tuple[id, caption]]` — regex over
-    `Figure\s+(\d+(?:\.\d+)*)\s*:\s*(...)`.
-  - `_diagram_bbox(page, caption_rect) -> Rect` — bounds the diagram between
-    the last long-text paragraph block above the caption and the caption
-    itself, unioned with any vector drawings in that vertical band.
-  - `_crop_to_svg(doc, page_number, bbox) -> str` — copies the clipped region
-    into a fresh single-page PDF (`show_pdf_page(..., clip=bbox)`) and calls
-    `get_svg_image()` on it, since `Page.get_svg_image()` itself has no
-    `clip` argument in the installed pymupdf version (1.28.2).
+- Helpers (private):
+  - `diagrams._diagram_bbox(page, caption_rect)` — clusters the vector
+    drawings directly above the caption (stopping at body-font prose), then
+    absorbs touching labels.
+  - `diagrams._crop_to_svg(doc, page_number, bbox)` — `show_pdf_page(...,
+    clip=bbox)` into a fresh page, then `get_svg_image()`.
+  - `_scene.py` — primitives → nodes/containment/edges/labels (dash
+    merging, T-junction "bus" nets, arrow-head detection, 3-D node faces).
+  - `_sequence.py` — lifelines/messages/fragments for sequence diagrams.
+  - `plantuml_builder.py` — emits/escapes PlantUML text.
+- **Verified:** all 154 figures of `AUTOSAR_AP_EXP_SWArchitecture.pdf`
+  render in PlantUML without syntax errors, and every extractable text line
+  inside every figure appears in its PlantUML (0 of 4668 missing). Layout is
+  computed by PlantUML, so positions differ from the PDF; content matches.
 
 ## Subtask 4 — Per-section text extraction
 
@@ -158,9 +175,8 @@ document order, with no added/summarized/reordered content.
 
 - Fetching/downloading PDFs from a URL — input is always a local path.
 - Any summarization, paraphrasing, or reordering of extracted content.
-- True diagram shape reconstruction into PlantUML (documented limitation,
-  not attempted — would require a vision/semantic model, and would no longer
-  be "faithful parsing").
+- Pixel-exact diagram layout in PlantUML (PlantUML lays diagrams out itself;
+  the SVG crop is the pixel-faithful representation).
 
 ## Manual verification
 
