@@ -3,8 +3,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
 
-from app.chunking import Chunk
+from app.chunking import Chunk, ChunkConfig
 
 
 class IngestionError(Exception):
@@ -23,6 +24,8 @@ class DocFormat(str, Enum):
 @dataclass
 class IngestionConfig:
     max_file_bytes: int = 50 * 1024 * 1024  # larger uploads are refused
+    chunking: ChunkConfig = field(default_factory=ChunkConfig)
+    asset_dir: Path | None = None  # where AUTOSAR diagram SVGs are exported; None = not exported
 
 
 @dataclass
