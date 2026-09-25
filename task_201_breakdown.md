@@ -76,6 +76,8 @@ Trade-off: layout heuristics are needed (headings from the outline, tables
 from `find_tables`, diagrams from drawing clusters), and scanned PDFs without
 a text layer are unsupported. An LLM is not used as a fallback in this task.
 
+# Subtasks
+
 Optimized/unambiguous prompt this breakdown implements: `.claude/PROMPT-TASK-201.md`
 (local-only prompt record, not tracked in this repo).
 
