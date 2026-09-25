@@ -281,10 +281,12 @@ pass.
   WBS.md and README.md where they say FAISS (separate `docs` commit first).
 - [ ] Add `qdrant-client` to `requirements.txt`; confirm the pinned `openai`
   (1.14.1) supports the embeddings call used; install locally.
-- [ ] Add `config.py` settings under `app/vectorstore/`: `OPENAI_API_KEY`,
+- [ ] Add settings in `app/vectorstore/settings.py` (not `app/config.py`, owned by TASK-303): `OPENAI_API_KEY`,
   `EMBEDDING_MODEL`, `EMBEDDING_DIM`, `VECTOR_DB_PATH` (default
   `backend/data/vector_db/`), read from the environment.
-- [ ] Add `backend/data/vector_db/` to `.gitignore`.
+- [ ] `backend/data/vector_db/` is already ignored by `backend/.gitignore`.
+- [ ] Not done here: the README.md and WBS.md FAISS corrections sit outside this
+  task's owned paths and are left for the integration wave.
 
 ## [ ] Subtask 1 — Embedding client
 
@@ -306,7 +308,8 @@ pass.
 - [ ] `VectorStore` protocol and `ScoredChunk` (`store.py`) as in the plan,
   including `iter_chunks`.
 - [ ] `QdrantStore` (`qdrant_store.py`): collection `ws_<workspace_id>` with
-  the README's `[A-Za-z0-9_-]` sanitisation (path safety); cosine distance;
+  the README's `[A-Za-z0-9_-]` rule (ids outside it are rejected, not
+  rewritten, so two workspaces cannot collide); cosine distance;
   dimension checked against `Embedder.dim`; local `path=` or `:memory:`.
 - [ ] Payload indexes on `doc_id`, `chunk_type`, `process_id`,
   `requirement_ids`.
@@ -320,6 +323,7 @@ pass.
 - [ ] `index_chunks(workspace_id, chunks, embedder, store) -> IndexReport`
   (`indexer.py`): embed `embedding_text`, upsert with payload from
   `dataclasses.asdict(chunk)`, in batches.
+- [ ] Chunks without a `doc_id` are rejected (bare Markdown has none).
 - [ ] Idempotent re-ingest: delete the points of the same `doc_id` first, then
   insert, so a changed document leaves no stale chunks.
 - [ ] `IndexReport`: chunks in, points written, elapsed time, failed batches.
@@ -333,19 +337,20 @@ pass.
   payload.
 - [ ] Filters translated to Qdrant conditions; list fields such as
   `requirement_ids` match on membership.
-- [ ] `search_text(workspace_id, query, k)` convenience that embeds, then
-  searches.
+- [ ] `search_text(workspace_id, query, k, embedder, store, filters=None)`
+  convenience (`search.py`) that embeds, then searches.
 - [ ] Vector search only; BM25 and reranking belong to TASK-302.
 
 ## [ ] Subtask 5 — Backend wiring
 
 **Objective:** expose the store and embedder to the rest of the backend.
 
-- [ ] `get_embedder()` and `get_store()` (`app.vectorstore`): singletons read
-  from config, for TASK-303 to inject.
+- [ ] `get_embedder()` and `get_store()` (`providers.py`, exported by
+  `app.vectorstore`): cached singletons read from the environment, plus
+  `reset_providers()`, for TASK-303 to inject.
 - [ ] Do **not** create `app/main.py` here (`run.py` points to `app.main:app`
   which is missing); TASK-303 owns it.
-- [ ] Optional `health()` helper: store reachable, workspace count; TASK-303
+- [ ] `health()` helper (never raises): store reachable, workspace count; TASK-303
   may surface it in `/api/health`.
 
 ## [ ] Subtask 6 — CLI and smoke test
@@ -356,7 +361,8 @@ pass.
   embed, store, print the `IndexReport`.
 - [ ] `python -m app.vectorstore search "query" --workspace demo -k 4`: print
   ranked chunks with score and heading path.
-- [ ] `--fake` flag uses `FakeEmbedder` when no API key is present.
+- [ ] `--fake` flag uses `FakeEmbedder` (no API key); it defaults `--db` to a
+  separate `_fake` folder. Without `--fake` and without a key the CLI exits 1.
 
 ## [ ] Subtask 7 — Tests
 
