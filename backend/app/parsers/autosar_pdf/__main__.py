@@ -16,7 +16,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
     from app.parsers.autosar_pdf import build_markdown, diagram_to_plantuml, diagram_to_svg, extract_diagrams
 else:
-    from . import build_markdown, diagram_to_svg, extract_diagrams
+    from . import build_markdown, diagram_to_plantuml, diagram_to_svg, extract_diagrams
 
 import fitz
 
