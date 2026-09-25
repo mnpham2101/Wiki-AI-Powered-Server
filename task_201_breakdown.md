@@ -89,7 +89,7 @@ provide any of that).
 Each subtask = one objective = one or more public utility functions, backed
 by concise, single-purpose private helpers in `_helpers.py`.
 
-## Subtask 1 — Version / release extraction
+## ✅ [x] Subtask 1 — Version / release extraction
 
 **Objective:** read the release/version and document identity off the cover
 page, faithfully, and return it as structured data.
@@ -102,7 +102,7 @@ page, faithfully, and return it as structured data.
   generic label→value parser for the AUTOSAR cover-page table layout (shared
   with Subtask 2, which also needs `Document Title`).
 
-## Subtask 2 — Scope section + entity name(s)
+## ✅ [x] Subtask 2 — Scope section + entity name(s)
 
 **Objective:** locate the Scope section, return its verbatim text, and
 extract the literal entity name(s) the document is about.
@@ -127,7 +127,7 @@ extract the literal entity name(s) the document is about.
   `AUTOSAR_AP_EXP_SWArchitecture.pdf` → `["AUTOSAR Adaptive Platform",
   "architecture"]`.
 
-## Subtask 3 — Diagram extraction (ID, PlantUML, SVG)
+## ✅ [x] Subtask 3 — Diagram extraction (ID, PlantUML, SVG)
 
 **Objective:** find every `Figure <id>: <caption>` diagram, and produce two
 faithful representations of it. The PlantUML must depict the *same diagram* as
@@ -170,7 +170,7 @@ caption, not a placeholder.
   inside every figure appears in its PlantUML (0 of 4668 missing). Layout is
   computed by PlantUML, so positions differ from the PDF; content matches.
 
-## Subtask 4 — Per-section text extraction
+## ✅ [x] Subtask 4 — Per-section text extraction
 
 **Objective:** extract verbatim text for every section, structured (not a
 single flattened blob), with page furniture stripped.
@@ -196,7 +196,7 @@ single flattened blob), with page furniture stripped.
     drops the repeated header (document title + release line) and footer
     (`N of M`, `Document ID ...`) blocks present on every page.
 
-## Subtask 5 — Table block extraction
+## ✅ [x] Subtask 5 — Table block extraction
 
 **Objective:** add a `table` block kind to the structured section output, so
 tables keep their row/column structure instead of being flattened into
@@ -233,7 +233,7 @@ table chunking impossible downstream).
 - **Not in this subtask:** chunking of tables, OCR of image-based tables, and
   table reconstruction from vector drawings when `find_tables()` finds no grid.
 
-## Subtask 6 — Markdown construction
+## ✅ [x] Subtask 6 — Markdown construction
 
 **Objective:** assemble one Markdown document from Subtasks 1–5's output, in
 document order, with no added/summarized/reordered content.
