@@ -126,8 +126,8 @@ still says where it came from. TASK-202 calls it as-is.
 **Verify:** `verify_coverage` (TASK-201-a) checks that every non-heading line
 of the Markdown appears in some chunk. The pipeline runs it on every ingest
 and fails the ingest on a gap, so "no text or table is lost" is checked at
-ingest time and not only in tests. A second check compares the number of
-tables the parser found with the number of `table` chunks' source tables.
+ingest time and not only in tests. A second check warns when the parser wrote
+tables but no `table` chunk exists.
 
 ## Key concepts
 
@@ -149,6 +149,9 @@ tables the parser found with the number of `table` chunks' source tables.
 - **Reuse, don't fork.** The AUTOSAR path is an adapter over TASK-201; the
   chunker is called unchanged. If the chunker needs a change (for example
   carrying the tags), it is a separate `feat`/`refactor` commit.
+- **Tags live on `Chunk`.** `workspace_id`, `process_id`, `source_filename`
+  and `source_format` were added to `Chunk` (empty when chunking bare
+  Markdown), so the TASK-301 payload is self-contained.
 - **Fail loudly.** Unsupported format, unreadable file, empty extraction and
   coverage gaps raise `IngestionError`; low-confidence results (for example a
   scanned PDF with no text layer) are reported in `warnings` rather than
@@ -164,7 +167,7 @@ imported by the future upload API).
 Each subtask = one objective = one commit (`Task-ID: TASK-202`), tests
 alongside.
 
-## [ ] Subtask 1 — Contracts and format detection
+## ✅ [x] Subtask 1 — Contracts and format detection
 
 **Objective:** define the shared types and choose the parser for a file.
 
@@ -175,10 +178,12 @@ alongside.
 - `detect_format(path) -> DocFormat` (public, `detect.py`): extension plus
   magic bytes plus AUTOSAR cover probe (`_looks_like_autosar_cover`,
   `_sniff_magic`).
-- Guards: max file size (configurable), empty file, extension/content
-  mismatch.
+- `IngestionConfig`: `max_file_bytes`, `chunking` (a `ChunkConfig`) and
+  `asset_dir` (where AUTOSAR diagram SVGs are exported; `None` = not exported).
+- Guards: max file size, empty file, extension/content mismatch, encrypted or
+  corrupt PDF.
 
-## [ ] Subtask 2 — Markdown and text reader
+## ✅ [x] Subtask 2 — Markdown and text reader
 
 **Objective:** the simplest parser, which also fixes the canonical header.
 
@@ -189,29 +194,36 @@ alongside.
   never duplicates an existing one.
 - `_content_hash(bytes) -> str`: the synthetic document ID.
 
-## [ ] Subtask 3 — DOCX parser
+## ✅ [x] Subtask 3 — DOCX parser
 
 **Objective:** Word to canonical Markdown with headings and tables in place.
 
 - `parse_docx(path) -> ParsedDocument` (`parsers/docx.py`).
+- `Title` becomes `# Title`; `Heading N` becomes `#` x (N+1), because the
+  title owns the single `#`.
 - Helpers (private): `_iter_body(doc)` (paragraphs and tables in document
   order), `_heading_level(style_name)`, `_table_to_markdown(table)` (merged
-  cells expanded; pipes and newlines in cells escaped), `_list_marker(para)`.
-- Empty paragraphs dropped; header/footer text ignored.
+  cells repeated; pipes escaped, line breaks collapsed), `_is_list_item(para)`;
+  the pipe-table rendering is shared with the PDF parser in
+  `parsers/_table.py`.
+- Empty paragraphs dropped; header/footer text ignored; images and nested
+  tables reported in `warnings`.
 
-## [ ] Subtask 4 — Generic PDF parser
+## ✅ [x] Subtask 4 — Generic PDF parser
 
 **Objective:** non-AUTOSAR PDFs to canonical Markdown.
 
 - `parse_pdf(path) -> ParsedDocument` (`parsers/pdf.py`).
-- Helpers: `_body_font_size(doc)` (most common size), `_heading_level(size,
-  body)`, `_extract_tables(page)` (`find_tables`), `_blocks_outside(page,
-  regions)` so table text is not duplicated, `_strip_running_headers(pages)`
-  (lines repeated on most pages).
+- Helpers (private): `_heading_levels` (font sizes at least 1.15x the most
+  common size, largest first), `_title_block` (a unique largest first heading
+  becomes the `#` title), `_page_blocks` (`find_tables`, with text inside a
+  table's box left out of the prose), `_strip_running_furniture` (edge-band
+  blocks repeating on 60% of pages, digits masked, so page numbers go too;
+  skipped under 3 pages).
 - No text layer on any page adds a `warnings` entry (`"no text layer — OCR
   not supported"`) and raises if the whole file is empty.
 
-## [ ] Subtask 5 — AUTOSAR adapter and orchestrator
+## ✅ [x] Subtask 5 — AUTOSAR adapter and orchestrator
 
 **Objective:** one entry point over all parsers.
 
@@ -222,27 +234,32 @@ alongside.
   `chunk_markdown` → tag → verify.
 - Workspace and process IDs are validated against `[A-Za-z0-9_-]` (same rule
   as the README's path-safety note).
-- **Check first:** whether `Chunk` should gain `workspace_id`, `process_id`,
-  `source_filename` (touches TASK-201-a's `models.py` and TASK-301's payload)
-  or whether `IngestionResult` carries the tags and TASK-301 merges them.
-  Decide with the TASK-301 owner before coding; default to adding the fields
-  to `Chunk` so the payload is self-contained.
+- Decision taken: `Chunk` gained `workspace_id`, `process_id`,
+  `source_filename` and `source_format` (a small change to TASK-201-a's
+  `models.py`); TASK-301 can store them as payload without a merge step.
+  Confirm with the TASK-301 owner.
+- `PARSERS` is the format registry; a parser crash surfaces as
+  `IngestionError`. `process_id` may contain `.` (ASPICE ids such as `SWE.1`);
+  `workspace_id` may not.
 
-## [ ] Subtask 6 — Verification and CLI
+## ✅ [x] Subtask 6 — Verification and CLI
 
 **Objective:** prove no content is lost, and let a person inspect results.
 
-- `_verify_ingest(parsed, chunks)`: `verify_coverage` plus the table-count
-  check; failures raise `IngestionError` listing the missing lines.
+- `_verify_ingest(path, parsed, markdown, chunks)`: `verify_coverage` fails
+  the ingest with the missing lines; tables parsed but not chunked add a
+  warning.
 - `python -m app.ingestion <file> [--workspace demo] [--process SWE.1]
   [--out chunks.jsonl]` (run from `backend/`): prints format, counts per
-  `chunk_type`, warnings and token-size stats.
+  `chunk_type`, warnings and token-size stats. `--assets <dir>` exports
+  AUTOSAR diagram SVGs.
 
-## [ ] Subtask 7 — Tests
+## ✅ [x] Subtask 7 — Tests
 
 **Objective:** verify behaviour without network access.
 
-- Unit tests in `backend/tests/ingestion/` on small generated fixtures (DOCX
+- Done alongside each subtask, 61 tests in total. Unit tests in
+  `backend/tests/ingestion/` on small generated fixtures (DOCX
   built with `python-docx`, PDF built with PyMuPDF, hand-written Markdown):
   detection by magic bytes with a wrong extension; heading and table order
   preserved; merged cells; identical content gives the identical
