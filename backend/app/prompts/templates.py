@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from .models import PromptTemplate
-from .rules import GENERAL_FORMAT, RULES, ROLE
+from .rules import (CONSISTENCY_FOCUS, CONSISTENCY_FORMAT, GENERAL_FORMAT, ROLE, RULES, TRACEABILITY_FOCUS,
+                    TRACEABILITY_FORMAT, VERIFIABILITY_FOCUS, VERIFIABILITY_FORMAT)
 
 VARIABLES = ("context", "question", "process_guidance")
 
@@ -33,5 +34,8 @@ def _template(name: str, focus: str, answer_format: str, version: str = "1") -> 
 
 
 GENERAL_QA = _template("general_qa", "", GENERAL_FORMAT)
+TRACEABILITY = _template("traceability", TRACEABILITY_FOCUS, TRACEABILITY_FORMAT)
+CONSISTENCY = _template("consistency", CONSISTENCY_FOCUS, CONSISTENCY_FORMAT)
+VERIFIABILITY = _template("verifiability", VERIFIABILITY_FOCUS, VERIFIABILITY_FORMAT)
 
-TEMPLATES: tuple[PromptTemplate, ...] = (GENERAL_QA,)
+TEMPLATES: tuple[PromptTemplate, ...] = (GENERAL_QA, TRACEABILITY, CONSISTENCY, VERIFIABILITY)

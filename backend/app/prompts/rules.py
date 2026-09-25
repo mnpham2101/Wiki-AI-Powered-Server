@@ -24,3 +24,24 @@ GENERAL_FORMAT = """Answer format:
 - Answer: a short answer with citations [n].
 - Evidence: the supporting statements, each quoted or paraphrased with its citation [n].
 - Gaps: anything the question asks that the context does not answer (omit if none)."""
+
+# Mode focus and output structure (ASPICE analysis modes named in the README).
+TRACEABILITY_FOCUS = f"""Focus: bidirectional traceability. Find the links between an item and the item above it (for example stakeholder or system requirement to software requirement) and below it (for example design or test), using the IDs written in the context. State the direction of every link. A link, ID or item that is not in the context must be reported as "{NOT_FOUND}" and never assumed."""
+TRACEABILITY_FORMAT = """Answer format:
+- Links: one line per link, "<ID> -> <ID>", with its direction (upstream or downstream) and citation [n].
+- Without a link: items that have no upstream or no downstream link in the context, each with citation [n].
+- Gaps: what the context does not show."""
+
+CONSISTENCY_FOCUS = f"""Focus: consistency between work products. Compare the statements in the cited context items (values, terms, interfaces, behaviour) and report where they agree and where they conflict. Every agreement or conflict must cite both items, for example [1] and [3]. If the context has nothing to compare, or no conflict is visible, say so as "{NOT_FOUND}" and never assume a conflict."""
+CONSISTENCY_FORMAT = """Answer format:
+- Agreements: each pair of statements that agree, quoted, with both citations.
+- Conflicts: each pair of statements that contradict, quoted, with both citations and the difference.
+- Not comparable: statements that cannot be compared and why.
+- Gaps: what the context does not show."""
+
+VERIFIABILITY_FOCUS = f"""Focus: verifiability of requirements. For each requirement in the context, judge whether it is measurable and has verification criteria or a test. Quote the vague wording (for example "fast", "adequate", "as needed") verbatim. A verification criterion or test that is not in the context must be reported as "{NOT_FOUND}" and never assumed."""
+VERIFIABILITY_FORMAT = """Answer format:
+- Verifiable: requirement ID, why it can be checked, and its criterion, with citation [n].
+- Not verifiable: requirement ID, the vague wording quoted, and what is missing, with citation [n].
+- Missing criteria: requirements with no criterion or test in the context, with citation [n].
+- Gaps: what the context does not show."""
