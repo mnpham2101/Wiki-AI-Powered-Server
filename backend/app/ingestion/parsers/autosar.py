@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import fitz
+import pymupdf
 
 from app.parsers.autosar_pdf import (
     build_markdown,
@@ -25,7 +25,7 @@ def parse_autosar_pdf(path: Path, asset_dir: Path | None = None) -> ParsedDocume
     """
     path = Path(path)
     try:
-        doc = fitz.open(path)
+        doc = pymupdf.open(path)
     except Exception as exc:
         raise IngestionError(f"{path.name}: cannot read the PDF ({exc})") from exc
     try:
@@ -37,7 +37,7 @@ def parse_autosar_pdf(path: Path, asset_dir: Path | None = None) -> ParsedDocume
     return ParsedDocument(markdown, DocFormat.AUTOSAR_PDF, version.title or path.stem, count_pipe_tables(markdown))
 
 
-def _export_svgs(doc: fitz.Document, path: Path, asset_dir: Path) -> dict[str, str]:
+def _export_svgs(doc: pymupdf.Document, path: Path, asset_dir: Path) -> dict[str, str]:
     asset_dir.mkdir(parents=True, exist_ok=True)
     svg_paths: dict[str, str] = {}
     for diagram in extract_diagrams(doc):
