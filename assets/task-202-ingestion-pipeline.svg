@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 520" width="1240" height="520" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Multi-Modal Ingestion Pipeline (TASK-202)</title>
+  <desc>Raw files are detected, routed to a format-specific parser, normalised to canonical Markdown, chunked by content type (text, table, diagram), tagged and verified, then handed to the vector store (TASK-301).</desc>
+  <rect width="1240" height="520" fill="#ffffff"/>
+  <text x="20" y="32" font-size="20" font-weight="700" fill="#0f172a">Multi-Modal Ingestion Pipeline</text>
+  <text x="20" y="52" font-size="12" fill="#64748b">Raw file in, retrieval-ready typed chunks out. Text and tables are parsed here; AUTOSAR diagrams reuse the TASK-201 parser.</text>
+
+  <!-- column headers -->
+  <g font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.6">
+    <text x="20" y="84">INPUT</text>
+    <text x="185" y="84">1 · DETECT</text>
+    <text x="350" y="84">2 · PARSE BY FORMAT</text>
+    <text x="615" y="84">3 · NORMALISE</text>
+    <text x="800" y="84">4 · CHUNK BY TYPE</text>
+    <text x="985" y="84">5 · TAG &amp; VERIFY</text>
+  </g>
+
+  <!-- inputs -->
+  <g font-size="13" fill="#0f172a">
+    <rect x="20" y="95" width="130" height="60" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text text-anchor="middle" x="85" y="121" font-weight="600">AUTOSAR PDF</text><text text-anchor="middle" x="85" y="139" font-size="11" fill="#64748b">.pdf · cover page ID</text>
+    <rect x="20" y="175" width="130" height="60" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text text-anchor="middle" x="85" y="201" font-weight="600">Other PDF</text><text text-anchor="middle" x="85" y="219" font-size="11" fill="#64748b">.pdf</text>
+    <rect x="20" y="255" width="130" height="60" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text text-anchor="middle" x="85" y="281" font-weight="600">Word</text><text text-anchor="middle" x="85" y="299" font-size="11" fill="#64748b">.docx</text>
+    <rect x="20" y="335" width="130" height="60" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text text-anchor="middle" x="85" y="361" font-weight="600">Markdown / Text</text><text text-anchor="middle" x="85" y="379" font-size="11" fill="#64748b">.md · .txt</text>
+  </g>
+
+  <!-- detect -->
+  <rect x="185" y="95" width="130" height="300" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+  <g font-size="12" fill="#0f172a">
+    <text text-anchor="middle" x="250" y="130" font-size="14" font-weight="700">Detect &amp; route</text>
+    <text text-anchor="middle" x="250" y="160" fill="#334155">extension</text>
+    <text text-anchor="middle" x="250" y="178" fill="#334155">+ magic bytes</text>
+    <text text-anchor="middle" x="250" y="206" fill="#334155">+ AUTOSAR cover</text>
+    <text text-anchor="middle" x="250" y="224" fill="#334155">probe</text>
+    <text text-anchor="middle" x="250" y="262" font-size="11" fill="#64748b">unknown or corrupt</text>
+    <text text-anchor="middle" x="250" y="278" font-size="11" fill="#64748b">file raises</text>
+    <text text-anchor="middle" x="250" y="294" font-size="11" fill="#b91c1c" font-weight="600">IngestionError</text>
+  </g>
+
+  <!-- parsers -->
+  <g font-size="12" fill="#0f172a">
+    <rect x="350" y="95" width="230" height="60" rx="8" fill="#fff7ed" stroke="#f97316"/>
+    <text x="365" y="118" font-weight="700">AUTOSAR PDF parser</text><text x="365" y="134" font-size="11" fill="#475569">TASK-201 build_markdown</text><text x="365" y="148" font-size="11" fill="#475569">text · tables · diagrams (PlantUML + SVG)</text>
+    <rect x="350" y="175" width="230" height="60" rx="8" fill="#f8fafc" stroke="#3b82f6"/>
+    <text x="365" y="198" font-weight="700">Generic PDF parser</text><text x="365" y="214" font-size="11" fill="#475569">PyMuPDF: font size gives headings,</text><text x="365" y="228" font-size="11" fill="#475569">find_tables gives tables</text>
+    <rect x="350" y="255" width="230" height="60" rx="8" fill="#f8fafc" stroke="#3b82f6"/>
+    <text x="365" y="278" font-weight="700">DOCX parser</text><text x="365" y="294" font-size="11" fill="#475569">python-docx in body order: Heading styles</text><text x="365" y="308" font-size="11" fill="#475569">give headings, tables become pipe tables</text>
+    <rect x="350" y="335" width="230" height="60" rx="8" fill="#f8fafc" stroke="#3b82f6"/>
+    <text x="365" y="358" font-weight="700">Markdown / text reader</text><text x="365" y="374" font-size="11" fill="#475569">UTF-8 read, headings kept; plain text</text><text x="365" y="388" font-size="11" fill="#475569">gets one section named after the file</text>
+  </g>
+
+  <!-- canonical markdown -->
+  <rect x="615" y="95" width="150" height="300" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <g font-size="12" fill="#0f172a">
+    <text text-anchor="middle" x="690" y="126" font-size="14" font-weight="700">Canonical</text>
+    <text text-anchor="middle" x="690" y="144" font-size="14" font-weight="700">Markdown</text>
+    <text text-anchor="middle" x="690" y="176" font-size="11" fill="#334155">one contract for all</text>
+    <text text-anchor="middle" x="690" y="192" font-size="11" fill="#334155">parsers</text>
+  </g>
+  <g font-size="11" fill="#334155" font-family="Consolas, monospace">
+    <text x="632" y="228"># Title</text>
+    <text x="632" y="246">*Release … Document</text>
+    <text x="632" y="262">  ID &lt;id&gt;*</text>
+    <text x="632" y="284">## 1 Heading</text>
+    <text x="632" y="302">paragraphs, bullets</text>
+    <text x="632" y="320">| a | b |  (table)</text>
+    <text x="632" y="338">![Figure] + PlantUML</text>
+  </g>
+  <text x="690" y="374" font-size="11" fill="#64748b" text-anchor="middle">synthetic ID = file hash</text>
+
+  <!-- chunking -->
+  <rect x="800" y="95" width="150" height="300" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="875" y="122" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">Typed chunking</text>
+  <text x="875" y="138" font-size="11" fill="#64748b" text-anchor="middle">TASK-201-a</text>
+  <g font-size="12" fill="#0f172a">
+    <rect x="815" y="152" width="120" height="52" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+    <text text-anchor="middle" x="875" y="173" font-weight="700">text</text><text text-anchor="middle" x="875" y="190" font-size="11" fill="#334155">300–500 tokens</text>
+    <rect x="815" y="214" width="120" height="52" rx="6" fill="#dcfce7" stroke="#16a34a"/>
+    <text text-anchor="middle" x="875" y="235" font-weight="700">table</text><text text-anchor="middle" x="875" y="252" font-size="11" fill="#334155">header repeated</text>
+    <rect x="815" y="276" width="120" height="52" rx="6" fill="#ffedd5" stroke="#ea580c"/>
+    <text text-anchor="middle" x="875" y="297" font-weight="700">diagram</text><text text-anchor="middle" x="875" y="314" font-size="11" fill="#334155">caption + PlantUML</text>
+  </g>
+  <text x="875" y="358" font-size="11" fill="#64748b" text-anchor="middle">heading path travels with</text>
+  <text x="875" y="374" font-size="11" fill="#64748b" text-anchor="middle">every chunk</text>
+
+  <!-- tag & verify -->
+  <rect x="985" y="95" width="235" height="300" rx="10" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+  <g font-size="12" fill="#0f172a">
+    <text x="1102" y="122" font-size="14" font-weight="700" text-anchor="middle">Tag &amp; verify</text>
+    <text x="1002" y="156" font-weight="600">Tag</text>
+    <text x="1002" y="174" font-size="11" fill="#334155">workspace_id · process_id</text>
+    <text x="1002" y="190" font-size="11" fill="#334155">source_filename · format</text>
+    <text x="1002" y="226" font-weight="600">Verify</text>
+    <text x="1002" y="244" font-size="11" fill="#334155">verify_coverage: every non-heading</text>
+    <text x="1002" y="260" font-size="11" fill="#334155">line of the Markdown is in a chunk</text>
+    <text x="1002" y="296" font-weight="600">Return</text>
+    <text x="1002" y="314" font-size="11" fill="#334155">IngestionResult = chunks +</text>
+    <text x="1002" y="330" font-size="11" fill="#334155">counts per type + warnings</text>
+    <text x="1002" y="368" font-size="11" fill="#b91c1c">missing lines fail the ingest</text>
+  </g>
+
+  <!-- arrows: inputs -> detect -> parsers -> markdown -->
+  <g stroke="#475569" stroke-width="1.6" fill="#475569">
+    <line x1="150" y1="125" x2="177" y2="125"/><polygon stroke="none" points="183,125 175,121 175,129"/>
+    <line x1="150" y1="205" x2="177" y2="205"/><polygon stroke="none" points="183,205 175,201 175,209"/>
+    <line x1="150" y1="285" x2="177" y2="285"/><polygon stroke="none" points="183,285 175,281 175,289"/>
+    <line x1="150" y1="365" x2="177" y2="365"/><polygon stroke="none" points="183,365 175,361 175,369"/>
+    <line x1="315" y1="125" x2="342" y2="125"/><polygon stroke="none" points="348,125 340,121 340,129"/>
+    <line x1="315" y1="205" x2="342" y2="205"/><polygon stroke="none" points="348,205 340,201 340,209"/>
+    <line x1="315" y1="285" x2="342" y2="285"/><polygon stroke="none" points="348,285 340,281 340,289"/>
+    <line x1="315" y1="365" x2="342" y2="365"/><polygon stroke="none" points="348,365 340,361 340,369"/>
+    <line x1="580" y1="125" x2="607" y2="125"/><polygon stroke="none" points="613,125 605,121 605,129"/>
+    <line x1="580" y1="205" x2="607" y2="205"/><polygon stroke="none" points="613,205 605,201 605,209"/>
+    <line x1="580" y1="285" x2="607" y2="285"/><polygon stroke="none" points="613,285 605,281 605,289"/>
+    <line x1="580" y1="365" x2="607" y2="365"/><polygon stroke="none" points="613,365 605,361 605,369"/>
+    <line x1="765" y1="245" x2="792" y2="245"/><polygon stroke="none" points="798,245 790,241 790,249"/>
+    <line x1="950" y1="245" x2="977" y2="245"/><polygon stroke="none" points="983,245 975,241 975,249"/>
+    <line x1="1102" y1="395" x2="1102" y2="422"/><polygon stroke="none" points="1102,428 1098,420 1106,420"/>
+  </g>
+
+  <!-- handoff -->
+  <rect x="985" y="430" width="235" height="56" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="6 4"/>
+  <text x="1102" y="453" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">Next: TASK-301</text>
+  <text x="1102" y="471" font-size="11" fill="#475569" text-anchor="middle">embed embedding_text, store per workspace</text>
+
+  <!-- legend -->
+  <g font-size="11" fill="#475569">
+    <rect x="20" y="446" width="14" height="14" rx="3" fill="#fff7ed" stroke="#f97316"/><text x="40" y="458">Built in TASK-201 (reused)</text>
+    <rect x="200" y="446" width="14" height="14" rx="3" fill="#f8fafc" stroke="#3b82f6"/><text x="220" y="458">New parser in TASK-202</text>
+    <rect x="370" y="446" width="14" height="14" rx="3" fill="#faf5ff" stroke="#9333ea"/><text x="390" y="458">Built in TASK-201-a (reused)</text>
+    <text x="20" y="484">Every stage keeps the source text verbatim: nothing is summarised, reworded or silently dropped.</text>
+  </g>
+</svg>
