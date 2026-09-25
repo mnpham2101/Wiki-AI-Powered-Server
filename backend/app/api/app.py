@@ -1,0 +1,23 @@
+"""App factory (TASK-303): tests and production differ only in the deps passed."""
+from __future__ import annotations
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from . import routes_health
+from .defaults import build_default_deps
+from .deps import Deps
+
+
+def create_app(deps: Deps | None = None) -> FastAPI:
+    deps = deps or build_default_deps()
+    app = FastAPI(title="AUTOSAR Wiki API")
+    app.state.deps = deps
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(deps.settings.cors_origins),
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.include_router(routes_health.router)
+    return app
