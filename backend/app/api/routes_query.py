@@ -1,0 +1,84 @@
+"""POST /api/query: retrieve, render the prompt, call the LLM, attach sources.
+
+A plain `def` endpoint: the retriever (embeds the question, touches the store)
+and the LLM client (HTTP) are blocking, so FastAPI runs the whole handler in
+its threadpool.
+"""
+from __future__ import annotations
+
+import logging
+
+from fastapi import APIRouter, Request
+
+from . import storage
+from .errors import ApiError
+from .ports import ContextItem, RetrievedChunk
+from .routes_files import check_ids
+from .schemas import QueryRequest, QueryResponse, Source
+
+log = logging.getLogger(__name__)
+router = APIRouter()
+
+NO_EVIDENCE_ANSWER = "The workspace has no relevant information for this question."
+
+
+def _heading(item: RetrievedChunk) -> str:
+    return " > ".join(item.chunk.heading_path)
+
+
+def build_contexts(retrieved: list[RetrievedChunk]) -> list[ContextItem]:
+    """Numbered 1..n in rank order: the [n] markers the model must cite."""
+    return [
+        ContextItem(
+            label=i,
+            source=r.chunk.source_filename or r.chunk.document_title,
+            location=_heading(r),
+            chunk_type=r.chunk.chunk_type,
+            text=r.chunk.text,
+        )
+        for i, r in enumerate(retrieved, start=1)
+    ]
+
+
+def build_sources(retrieved: list[RetrievedChunk]) -> list[Source]:
+    """From the retrieved chunks themselves, never from the model's text."""
+    return [
+        Source(
+            label=i,
+            doc_id=r.chunk.doc_id,
+            source_filename=r.chunk.source_filename or r.chunk.document_title,
+            heading_path=_heading(r),
+            chunk_type=r.chunk.chunk_type,
+            score=r.score,
+            text=r.chunk.text,
+        )
+        for i, r in enumerate(retrieved, start=1)
+    ]
+
+
+@router.post("/api/query", response_model=QueryResponse)
+def query(request: Request, body: QueryRequest) -> QueryResponse:
+    deps = request.app.state.deps
+    process_id = check_ids(body.workspace_id, body.process_id)
+    if deps.llm is None:
+        raise ApiError(500, "llm_not_configured", "No LLM is configured; set OPENAI_API_KEY in backend/.env.")
+    if deps.retriever is None or deps.renderer is None:
+        raise ApiError(503, "rag_not_configured", "The retrieval backend is not wired yet.")
+    if not storage.list_files(deps.settings, body.workspace_id):
+        raise ApiError(404, "workspace_not_found", f"Workspace {body.workspace_id!r} has no indexed documents.")
+
+    k = body.k or deps.settings.default_k
+    filters = {"process_id": process_id} if process_id else None
+    retrieved = deps.retriever.retrieve(body.workspace_id, body.question, k, filters)
+    if not retrieved:
+        return QueryResponse(answer=NO_EVIDENCE_ANSWER, sources=[])
+
+    messages = deps.renderer.render(
+        body.mode,
+        question=body.question,
+        contexts=build_contexts(retrieved),
+        process_id=process_id or None,
+    )
+    answer = deps.llm.complete(messages, timeout=deps.settings.llm_timeout_s)
+    log.info("query workspace=%s mode=%s k=%d sources=%d", body.workspace_id, body.mode, k, len(retrieved))
+    return QueryResponse(answer=answer, sources=build_sources(retrieved))
