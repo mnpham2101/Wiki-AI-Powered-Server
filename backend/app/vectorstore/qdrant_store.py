@@ -54,6 +54,11 @@ class QdrantStore:
             for key in FILTER_KEYS:
                 self.client.create_payload_index(name, key, field_schema=models.PayloadSchemaType.KEYWORD)
 
+    def list_workspaces(self) -> list[str]:
+        """Ids of the workspaces that have a collection."""
+        names = (c.name for c in self.client.get_collections().collections)
+        return sorted(n[len("ws_"):] for n in names if n.startswith("ws_"))
+
     def delete_workspace(self, workspace_id: str) -> None:
         self.client.delete_collection(collection_name(workspace_id))
 
