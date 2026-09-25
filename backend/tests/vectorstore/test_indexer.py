@@ -3,6 +3,7 @@ import pytest
 from app.vectorstore.embedder import EmbeddingError, FakeEmbedder
 from app.vectorstore.indexer import index_chunks
 from app.vectorstore.qdrant_store import QdrantStore
+from app.vectorstore.store import VectorStoreError
 
 from .helpers import make_chunk
 
@@ -59,3 +60,9 @@ def test_failed_batch_is_reported_not_hidden(store):
     assert not report.ok
     assert report.failed_batches == [(2, "boom")]
     assert report.points_written == 4 and store.count("ws1") == 4
+
+
+def test_chunk_without_doc_id_raises(store):
+    with pytest.raises(VectorStoreError, match="doc_id"):
+        index_chunks("ws1", [make_chunk(doc_id="")], FakeEmbedder(DIM), store)
+    assert store.count("ws1") == 0
