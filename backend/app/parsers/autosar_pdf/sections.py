@@ -1,5 +1,6 @@
 """Subtask 4: verbatim per-section text extraction, using the PDF's own
-outline (TOC) as the section-boundary ground truth.
+outline (TOC) as the section-boundary ground truth. Tables (Subtask 5) are
+kept as structured `table` blocks in reading order.
 """
 from __future__ import annotations
 
@@ -8,8 +9,10 @@ from dataclasses import dataclass, field
 import fitz
 
 from ._helpers import extract_cover_fields, find_heading_block, is_bullet_line, is_furniture_line
+from .diagrams import extract_diagrams
+from .tables import TableInfo, extract_tables, join_if_continued
 
-TextBlock = tuple[str, str]  # ("paragraph" | "bullet", text)
+TextBlock = tuple[str, "str | TableInfo"]  # ("paragraph" | "bullet", text) or ("table", TableInfo)
 
 
 @dataclass(frozen=True)
@@ -29,10 +32,11 @@ def extract_sections(doc: fitz.Document) -> list[Section]:
         return []
     title = extract_cover_fields(doc[0].get_text()).get("Document Title", "")
     boundaries = _resolve_boundaries(doc, toc)
+    tables = _tables_by_page(doc)
     sections = []
     for (level, toc_title, page_1based), (start, end) in zip(toc, boundaries):
         number, heading_text = _split_number(toc_title)
-        blocks = _slice_section_blocks(doc, start, end, title)
+        blocks = _slice_section_blocks(doc, start, end, title, tables)
         sections.append(
             Section(
                 number=number,
@@ -43,6 +47,14 @@ def extract_sections(doc: fitz.Document) -> list[Section]:
             )
         )
     return sections
+
+
+def _tables_by_page(doc: fitz.Document) -> dict[int, list[TableInfo]]:
+    """Tables per page, skipping grids that are really diagram boxes."""
+    diagram_rects: dict[int, list[fitz.Rect]] = {}
+    for d in extract_diagrams(doc):
+        diagram_rects.setdefault(d.page_index, []).append(fitz.Rect(*d.bbox))
+    return {i: extract_tables(doc[i], diagram_rects.get(i)) for i in range(len(doc))}
 
 
 def _split_number(toc_title: str) -> tuple[str, str]:
@@ -80,7 +92,11 @@ def _resolve_boundaries(
 
 
 def _slice_section_blocks(
-    doc: fitz.Document, start: tuple[int, float], end: tuple[int, float], title: str
+    doc: fitz.Document,
+    start: tuple[int, float],
+    end: tuple[int, float],
+    title: str,
+    tables: dict[int, list[TableInfo]],
 ) -> list[TextBlock]:
     start_page, start_y = start
     end_page, end_y = end
@@ -89,31 +105,55 @@ def _slice_section_blocks(
         page = doc[page_index]
         y_lo = start_y if page_index == start_page else 0.0
         y_hi = end_y if page_index == end_page else page.rect.height
-        items.extend(_page_blocks_in_range(page, y_lo, y_hi, title))
-    return items
+        items.extend(_page_blocks_in_range(page, y_lo, y_hi, title, tables[page_index]))
+    return _join_continued_tables(items)
+
+
+def _join_continued_tables(items: list[TextBlock]) -> list[TextBlock]:
+    """Merge a table block directly followed by its continuation on the next page."""
+    out: list[TextBlock] = []
+    for kind, value in items:
+        joined = None
+        if kind == "table" and out and out[-1][0] == "table":
+            joined = join_if_continued(out[-1][1], value)
+        if joined:
+            out[-1] = ("table", joined)
+        else:
+            out.append((kind, value))
+    return out
 
 
 def _page_blocks_in_range(
-    page: fitz.Page, y_lo: float, y_hi: float, title: str
+    page: fitz.Page, y_lo: float, y_hi: float, title: str, tables: list[TableInfo]
 ) -> list[TextBlock]:
-    items: list[TextBlock] = []
+    placed: list[tuple[float, TextBlock]] = []
+    in_range = [t for t in tables if t.bbox[1] >= y_lo - 0.5 and t.bbox[3] <= y_hi + 0.5]
+    covered = [fitz.Rect(t.bbox) for t in in_range] + [fitz.Rect(t.caption_bbox) for t in in_range if t.caption_bbox]
+    placed.extend((t.bbox[1], ("table", t)) for t in in_range)
     for block in page.get_text("dict")["blocks"]:
         if block["type"] != 0:
             continue
         bbox = block["bbox"]
         if bbox[1] < y_lo - 0.5 or bbox[3] > y_hi + 0.5:
             continue
+        if _within(bbox, covered):
+            continue  # table cell or caption: emitted with its table
         lines = [l for l in block["lines"] if not _is_furniture(l, title)]
         if not lines:
             continue
         has_bullet = any(is_bullet_line(l["spans"]) for l in lines)
         if has_bullet:
-            items.extend(_lines_as_items(lines))
+            placed.extend((bbox[1], item) for item in _lines_as_items(lines))
         else:
             text = " ".join("".join(s["text"] for s in l["spans"]) for l in lines).strip()
             if text:
-                items.append(("paragraph", text))
-    return items
+                placed.append((bbox[1], ("paragraph", text)))
+    return [item for _, item in sorted(placed, key=lambda p: p[0])]
+
+
+def _within(bbox: tuple, rects: list[fitz.Rect]) -> bool:
+    center = fitz.Point((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2)
+    return any(r.contains(center) for r in rects)
 
 
 def _is_furniture(line: dict, title: str) -> bool:
