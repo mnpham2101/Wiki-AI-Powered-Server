@@ -17,7 +17,7 @@
 | **PHASE 3** | **AI Backend, RAG Engine & Prompt Engineering** |  |  | **15/09/2026** | **19/09/2026** |  |  |
 | `TASK-301` | Xây dựng AI Backend & tích hợp Qdrant Vector Database | Khoa Bui Trong | FSOFT - F1 - JDC | 15/09/2026 | 17/09/2026 | Vector DB Integration |  |
 | `TASK-302` | Phát triển RAG Pipeline (Vector + BM25 + Rerank) | Khoa Bui Trong | FSOFT - F1 - JDC | 17/09/2026 | 19/09/2026 | Hybrid RAG Engine |  |
-| `TASK-303` | Phát triển API Endpoints kết nối RAG Engine với FastAPI Backend | Nghia To Thanh | FSOFT - F1 - JDC | 15/09/2026 | 19/09/2026 | Query API Endpoints |  |
+| `TASK-303` | Phát triển API Endpoints kết nối RAG Engine với FastAPI Backend | Nghia To Thanh | FSOFT - F1 - JDC | 15/09/2026 | 19/09/2026 | Query API Endpoints | ✅ |
 | `TASK-304` | Xây dựng và tinh chỉnh ASPICE System Prompts & PromptRegistry | Quoc Truong Phu | FSOFT - F1 - JDC | 15/09/2026 | 18/09/2026 | Prompt Templates Pack |  |
 | `TASK-305` | Kiểm tra độ ổn định của Vector DB local và đo lường độ trễ (latency) | Minh Pham Ngoc | FSOFT - FA DF - GEM | 18/09/2026 | 19/09/2026 | Performance Test Logs |  |
 | `TASK-306` | Theo dõi tiến độ Sprint 3 & quản lý rủi ro qua Jira/GitLab | Linh Duong Thi Phuong | FSOFT - FA - CDC | 15/09/2026 | 19/09/2026 | Sprint 3 Tracking Report |  |

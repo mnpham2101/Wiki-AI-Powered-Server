@@ -412,97 +412,97 @@ Each subtask = one objective = one commit (`Task-ID: TASK-303`), tests
 alongside. Status marks stay `[ ]` until the code is implemented and its tests
 pass.
 
-## [ ] Subtask 0 — Ports and schemas
+## [x] Subtask 0 — Ports and schemas
 
 **Objective:** fix the interfaces and the wire format before any endpoint.
 
-- [ ] Add `fastapi`, `uvicorn`, `python-multipart`, `httpx` to
+- [x] Add `fastapi`, `uvicorn`, `python-multipart`, `httpx` to
   `backend/requirements.txt`; install locally.
-- [ ] `app/api/ports.py`: `Retriever`, `PromptRenderer`, `Ingestor`,
+- [x] `app/api/ports.py`: `Retriever`, `PromptRenderer`, `Ingestor`,
   `LLMClient` protocols; minimal `RetrievedChunk`, `ContextItem`,
   `ChatMessage` shapes matching the plan; `LLMError`.
-- [ ] `app/api/schemas.py`: `QueryRequest`, `Source`, `QueryResponse`,
+- [x] `app/api/schemas.py`: `QueryRequest`, `Source`, `QueryResponse`,
   `UploadResponse`, `FileInfo`, `HealthResponse`, `ErrorResponse`.
-- [ ] Id validation helpers (`validate_workspace_id`, `validate_process_id`)
+- [x] Id validation helpers (`validate_workspace_id`, `validate_process_id`)
   with the rules above.
-- [ ] `Settings` and `Deps` dataclasses.
-- [ ] Tests: schema validation (defaults, `k` bounds, empty question), id
+- [x] `Settings` and `Deps` dataclasses.
+- [x] Tests: schema validation (defaults, `k` bounds, empty question), id
   helpers (`SWE.1` ok as process, `a.b` bad as workspace, `../x` bad).
 
-## [ ] Subtask 1 — App factory and health
+## [x] Subtask 1 — App factory and health
 
 **Objective:** a runnable app skeleton that `run.py` can start.
 
-- [ ] `create_app(deps=None)` in `app/api/app.py`: CORS from settings,
+- [x] `create_app(deps=None)` in `app/api/app.py`: CORS from settings,
   routers, `app.state.deps`.
-- [ ] `GET /api/health` returning `{"status": "ok", "llm_configured": bool}`.
-- [ ] `app/main.py`: `app = create_app()` with lazy real dependencies;
+- [x] `GET /api/health` returning `{"status": "ok", "llm_configured": bool}`.
+- [x] `app/main.py`: `app = create_app()` with lazy real dependencies;
   importing it needs no key, database or network.
-- [ ] Tests with `fastapi.testclient.TestClient`: health, CORS header for an
+- [x] Tests with `fastapi.testclient.TestClient`: health, CORS header for an
   allowed origin, `/docs` reachable, `/openapi.json` lists the routes.
 
 Parallel-safe after this subtask: 2 and 3 (they touch different route
 modules and share only `ports.py`/`schemas.py`).
 
-## [ ] Subtask 2 — Upload endpoint
+## [x] Subtask 2 — Upload endpoint
 
 **Objective:** accept a file, ingest it, report what was stored.
 
-- [ ] `POST /api/upload` (`Form` ids, `UploadFile`), 1 MB streaming with the
+- [x] `POST /api/upload` (`Form` ids, `UploadFile`), 1 MB streaming with the
   size cap (413), extension check (415), id validation (400).
-- [ ] Save under `raw_docs/<workspace_id>/<uuid>__<safe_name>`; append to the
+- [x] Save under `raw_docs/<workspace_id>/<uuid>__<safe_name>`; append to the
   metadata index; delete the file on any failure.
-- [ ] Call `Ingestor.ingest` in the threadpool; `IngestionError` becomes 422.
-- [ ] `GET /api/files?workspace_id=` from the metadata index.
-- [ ] Tests with a fake `Ingestor`: happy path response fields, oversized
+- [x] Call `Ingestor.ingest` in the threadpool; `IngestionError` becomes 422.
+- [x] `GET /api/files?workspace_id=` from the metadata index.
+- [x] Tests with a fake `Ingestor`: happy path response fields, oversized
   file, `.exe`, `../evil.pdf` file name stays inside the folder, ingestor
   raising `IngestionError`, invalid ids, files listed after upload.
 
-## [ ] Subtask 3 — Query endpoint
+## [x] Subtask 3 — Query endpoint
 
 **Objective:** question in, cited answer out.
 
-- [ ] `POST /api/query` following the lifecycle above: retrieve (with the
+- [x] `POST /api/query` following the lifecycle above: retrieve (with the
   optional `process_id` filter), no-evidence short circuit, `ContextItem`
   labels, render, complete, build `sources`.
-- [ ] Blocking calls in the threadpool.
-- [ ] `sources[i].label == i + 1`, fields copied from the retrieved chunk;
+- [x] Blocking calls in the threadpool.
+- [x] `sources[i].label == i + 1`, fields copied from the retrieved chunk;
   `heading_path` joined with ` > `.
-- [ ] Tests with fake `Retriever`, `PromptRenderer`, `LLMClient`: response
+- [x] Tests with fake `Retriever`, `PromptRenderer`, `LLMClient`: response
   shape equals the contract, `k` and `process_id` reach the retriever, the
   labels in the rendered contexts equal the labels in `sources`, no chunks
   gives no LLM call and empty `sources`.
 
-## [ ] Subtask 4 — Error handling
+## [x] Subtask 4 — Error handling
 
 **Objective:** one error contract for every failure.
 
-- [ ] `errors.py`: `ApiError(status, code, message)`; handlers for
+- [x] `errors.py`: `ApiError(status, code, message)`; handlers for
   `ApiError`, `RequestValidationError` (422 in the contract body),
   `IngestionError` (422), `LLMError` (502) and a catch-all (500, generic
   message, logged).
-- [ ] `llm_not_configured`: 500 from `POST /api/query` when no key is set;
+- [x] `llm_not_configured`: 500 from `POST /api/query` when no key is set;
   app still starts and other routes work.
-- [ ] LLM timeout and empty completion map to 502.
-- [ ] Workspace with no indexed documents on query and unknown `file_id` map
+- [x] LLM timeout and empty completion map to 502.
+- [x] Workspace with no indexed documents on query and unknown `file_id` map
   to 404.
-- [ ] Tests: every status in the table is produced by at least one test;
+- [x] Tests: every status in the table is produced by at least one test;
   the body always has `error.code` and `error.message`; the 500 body leaks no
   exception text or path.
 
-## [ ] Subtask 5 — Tests and integration hook
+## [x] Subtask 5 — Tests and integration hook
 
 **Objective:** confirm the whole layer without network access.
 
-- [ ] Shared fixtures in `tests/api/conftest.py`: temporary `DATA_DIR`, fake
+- [x] Shared fixtures in `tests/api/conftest.py`: temporary `DATA_DIR`, fake
   ports, `TestClient` over `create_app(Deps(...))`.
-- [ ] A flow test on fakes: upload then query returns an answer whose
+- [x] A flow test on fakes: upload then query returns an answer whose
   `sources` match the ingested chunks.
-- [ ] Nothing in `tests/api/` needs a network, key or model (imports of the
+- [x] Nothing in `tests/api/` needs a network, key or model (imports of the
   real Qdrant/OpenAI adapters only inside lazily built defaults).
-- [ ] `python -m pytest backend/tests/api` passes and the full backend suite
+- [x] `python -m pytest backend/tests/api` passes and the full backend suite
   still passes.
-- [ ] Manual check: `python run.py`, open `/docs`, call health.
+- [x] Manual check: `python run.py`, open `/docs`, call health.
 - [ ] Wave 3 (primary session, not this task's agent): wire the real
   store, retriever and registry into the default `Deps` and add the
   end-to-end test with fake embedder and LLM.
