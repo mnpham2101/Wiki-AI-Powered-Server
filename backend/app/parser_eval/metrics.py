@@ -54,7 +54,15 @@ class FileVerdict:
 
 
 def chunk_words(chunks: list[Chunk]) -> Counter:
-    return Counter(w for c in chunks for w in words(c.text))
+    """Words the chunks carry: their text, plus each distinct heading once.
+
+    A heading is stored in `heading_path` (and embedded), not in `text`, and is
+    repeated on every chunk below it, so each distinct heading counts once.
+    """
+    counted = Counter(w for c in chunks for w in words(c.text))
+    headings = {tuple(c.heading_path[:i + 1]) for c in chunks for i in range(len(c.heading_path))}
+    counted.update(w for path in headings for w in words(path[-1]))
+    return counted
 
 
 def text_recall(expected: Expected, chunks: list[Chunk]) -> TextScore:

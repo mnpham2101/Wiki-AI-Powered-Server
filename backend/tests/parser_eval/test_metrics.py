@@ -1,7 +1,7 @@
 from collections import Counter
 
 from app.chunking import Chunk
-from app.parser_eval.metrics import EvalConfig, judge, table_integrity, text_recall
+from app.parser_eval.metrics import EvalConfig, chunk_words, judge, table_integrity, text_recall
 from app.parser_eval.oracle import Expected
 
 
@@ -58,3 +58,9 @@ def test_lower_threshold_lets_a_real_document_pass():
     tables = table_integrity(Expected(), [])
     assert not judge(score, tables).passed
     assert judge(score, tables, EvalConfig(min_text_recall=0.98)).passed
+
+
+def test_headings_in_the_path_count_once_however_many_chunks_repeat_them():
+    chunks = [Chunk(chunk_type="text", text="body", heading_path=["Doc", "Scope"]) for _ in range(3)]
+    got = chunk_words(chunks)
+    assert got["scope"] == 1 and got["doc"] == 1 and got["body"] == 3
