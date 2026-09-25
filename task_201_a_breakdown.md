@@ -75,14 +75,15 @@ tables and diagrams are never chunked as prose.
 
 **Objective:** turn each block type into chunks using that type's sizing rule.
 
-- `chunk_text_units(units, config, count_tokens) -> list[str]`
-  (public, `splitters.py`)
+- `chunk_text_units(units, config, count_tokens) -> list[TextPiece]`
+  (public, `splitters.py`; `TextPiece` = `text` + `overlap_chars`)
   - Greedy packing of units up to `target_tokens`; a unit is never cut unless
     it alone exceeds `max_tokens`, then split at sentence boundaries, then at
     word boundaries.
   - When a section yields more than one chunk, each chunk after the first is
     prefixed with the trailing `overlap_ratio` of the previous one (whole
-    units where possible, else a sentence/word-aligned tail).
+    units where possible, else a word-aligned tail). A requirement is never
+    quoted partially, so a requirement-ending chunk gets no overlap.
 - `chunk_table(table, config, count_tokens) -> list[str]` (public,
   `splitters.py`) — whole table if it fits `max_tokens`, otherwise row groups
   with the caption and header row repeated on every chunk; no overlap.
@@ -91,12 +92,9 @@ tables and diagrams are never chunked as prose.
   when it fits `max_diagram_tokens`; caption only (and
   `plantuml_truncated=True`) otherwise. The full PlantUML and SVG path always
   go in metadata, so nothing is lost.
-- `merge_undersized(chunks, config, count_tokens)` (public, `splitters.py`) —
-  merges a `text` chunk under `min_tokens` into the following `text` chunk if
-  both share the same parent heading; never merges across tables/diagrams or
-  parent boundaries.
-- Helpers (private): `_split_sentences`, `_tail_for_overlap`,
-  `_split_oversized_unit`, `_row_groups`.
+- `ChunkConfig` and the `Chunk` record live in `models.py`.
+- Helpers (private): `_split_oversized` (blank line → line → sentence → word →
+  characters), `_pack`, `_overlap_prefix`, `_tail_for_overlap`, `_row_groups`.
 
 ## Subtask 4 — Chunk assembly and metadata
 
@@ -107,12 +105,20 @@ tables and diagrams are never chunked as prose.
 - `Chunk`: `chunk_id` (`<document_id>:<index:04d>`), `chunk_type`, `text`,
   `embedding_text` (heading path + text), `heading_path`, `section_number`,
   `doc_id`, `document_title`, `release`, `status`, `entities`,
-  `chunk_index`, `token_count`, `requirement_ids`, `figure_id`, `table_id`,
-  `svg_path`, `plantuml`, `plantuml_truncated`, `related_chunk_ids` (the
+  `chunk_index`, `token_count`, `requirement_ids`, `caption`, `figure_id`,
+  `table_id`, `svg_path`, `plantuml`, `plantuml_truncated`, `merged_headings`,
+  `related_chunk_ids` (the
   neighbouring text chunks of a table/diagram in the same section, so an
   answer can pull in surrounding context), `overlap_chars`.
 - `ChunkConfig`: `target_tokens=400`, `max_tokens=800`, `min_tokens=100`,
   `overlap_ratio=0.12`, `max_table_tokens=800`, `max_diagram_tokens=1500`.
+- `_merge_undersized` (private, `chunker.py`) merges a `text` chunk under
+  `min_tokens` into the following `text` chunk if both share the same parent
+  heading and the result stays within `target_tokens`; it never merges across
+  tables/diagrams or parent boundaries. The folded-in headings are recorded in
+  `Chunk.merged_headings`.
+- Text pieces with no letters or digits (the PDF's expand/collapse widget
+  glyphs, which reach the Markdown as lone `- ▽` / `- △` bullets) are dropped.
 - Chunks are emitted in document order; `chunk_index` is contiguous.
 
 ## Subtask 5 — CLI and verification
@@ -120,12 +126,15 @@ tables and diagrams are never chunked as prose.
 **Objective:** run the chunker from the command line and prove it loses no
 content.
 
-- `python -m app.chunking <markdown-file> [out.jsonl]` — writes one JSON
-  object per chunk (JSON Lines), and prints counts per `chunk_type` and the
-  token-size distribution.
+- `python -m app.chunking <markdown-file> [out.jsonl] [--verify]` (run from
+  `backend/`) — writes one JSON object per chunk (JSON Lines), and prints
+  counts per `chunk_type` and the min/median/max token size.
 - `verify_coverage(markdown, chunks) -> list[str]` (public, `_verify.py`) —
-  returns every non-heading Markdown line not found in any chunk (expected:
-  empty). Used by the tests and by the CLI (`--verify`).
+  returns every non-heading Markdown line not carried by any chunk (expected:
+  empty). A line cut by size splitting counts as carried when its sentences
+  are; PlantUML/SVG kept only in diagram metadata counts as carried; the
+  release line and glyph-only lines are skipped. Used by the tests and by the
+  CLI (`--verify`, exit code 1 on missing lines).
 - Unit tests (`backend/tests/chunking/`) cover each subtask on small
   fixtures, plus a coverage test on Markdown generated from the sample PDFs
   when `tmp/` is available.
