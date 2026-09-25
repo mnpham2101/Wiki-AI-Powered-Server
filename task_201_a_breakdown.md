@@ -1,5 +1,34 @@
 # TASK-201-a Breakdown — Markdown Chunker
 
+# Introduction
+
+## What TASK-201-a is
+
+TASK-201-a is the **second stage of the ingestion pipeline**: it takes the
+Markdown that TASK-201 produced for one AUTOSAR PDF and cuts it into
+**chunks**, the units that are embedded, stored and later retrieved as
+evidence for an answer.
+
+```
+AUTOSAR PDF → Markdown (201) → [ TASK-201-a: split by heading, then by type ] → Chunk[] → embed & store (301) → search (302)
+```
+
+It reads Markdown text only, never the PDF, so it also serves any future
+parser that emits the same Markdown (see TASK-202).
+
+## What it delivers
+
+- `chunk_markdown(markdown) -> list[Chunk]`, the single public entry point.
+- Each `Chunk` is a verbatim slice of the document plus what retrieval and
+  citation need: chunk type, heading path, section number, requirement IDs,
+  document metadata and links to neighbouring chunks.
+- A CLI with a coverage check proving no content line was lost.
+
+## What it does not do
+
+Embedding, vector storage, retrieval and reranking (TASK-301/302), and
+choosing the final size parameters. See *Out of scope* below.
+
 Consumes the Markdown that TASK-201 Subtask 6 (`build_markdown`) produces for
 one AUTOSAR PDF, and returns a list of retrieval-ready chunks. See
 [task_201_breakdown.md](task_201_breakdown.md) for the input format.
