@@ -3,9 +3,11 @@
 Public API — one entry per subtask in ../../task_301_breakdown.md.
 """
 from .embedder import Embedder, EmbeddingError, FakeEmbedder, OpenAIEmbedder
+from .indexer import IndexReport, index_chunks
 from .qdrant_store import QdrantStore
 from .settings import VectorStoreSettings
 from .store import ScoredChunk, VectorStore, VectorStoreError
 
 __all__ = ["VectorStoreSettings", "Embedder", "EmbeddingError", "OpenAIEmbedder", "FakeEmbedder",
-           "ScoredChunk", "VectorStore", "VectorStoreError", "QdrantStore"]
+           "ScoredChunk", "VectorStore", "VectorStoreError", "QdrantStore",
+           "IndexReport", "index_chunks"]
