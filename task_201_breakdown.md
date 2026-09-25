@@ -96,9 +96,46 @@ single flattened blob), with page furniture stripped.
     drops the repeated header (document title + release line) and footer
     (`N of M`, `Document ID ...`) blocks present on every page.
 
-## Subtask 5 — Markdown construction
+## Subtask 5 — Table block extraction
 
-**Objective:** assemble one Markdown document from Subtasks 1–4's output, in
+**Objective:** add a `table` block kind to the structured section output, so
+tables keep their row/column structure instead of being flattened into
+`paragraph` blocks (which loses header-to-cell meaning and makes correct
+table chunking impossible downstream).
+
+- `extract_tables(page) -> list[TableInfo]` (public, `tables.py`)
+  - Wraps `page.find_tables()`; returns for each table: bounding box, header
+    row, body rows (`list[list[str]]`), page number, and the verbatim
+    `Table <id>: <caption>` caption when one is adjacent.
+- Integration with Subtask 4 (`sections.py`):
+  - `Section.blocks` kinds extend from `{"paragraph", "bullet"}` to
+    `{"paragraph", "bullet", "table"}`; a `table` block carries a `TableInfo`
+    instead of a text string.
+  - Text blocks whose bbox falls inside a table bbox are dropped from the
+    paragraph/bullet stream, so table content is not emitted twice.
+- Helpers (`tables.py`, private):
+  - `_find_tables(page) -> list[Table]` — calls `find_tables()`, discards
+    false positives (single-cell, single-row, or layout-only grids).
+  - `_table_header(table) -> list[str]` — first row as header; empty header
+    cells filled from the merged cell above where the table has a spanning
+    header.
+  - `_clean_cell(text) -> str` — normalizes intra-cell line breaks to spaces
+    and escapes `|`, without altering wording.
+  - `_table_caption(page, table_rect) -> str | None` — regex over
+    `Table\s+(\d+(?:\.\d+)*)\s*:\s*(...)` in the text block nearest above
+    or below the table bbox.
+  - `_merge_split_tables(tables) -> list[Table]` — joins a table continued
+    across a page break when the next page's first table repeats the header
+    row or has the same column count and directly follows the previous one.
+- **Constraints:** verbatim cell text only (no summarizing or reordering);
+  rows and columns in source order; header row kept as its own field so a
+  downstream chunker can repeat it on every row-split chunk.
+- **Not in this subtask:** chunking of tables, OCR of image-based tables, and
+  table reconstruction from vector drawings when `find_tables()` finds no grid.
+
+## Subtask 6 — Markdown construction
+
+**Objective:** assemble one Markdown document from Subtasks 1–5's output, in
 document order, with no added/summarized/reordered content.
 
 - `build_markdown(doc) -> str` (public, `markdown_builder.py`)
@@ -106,11 +143,15 @@ document order, with no added/summarized/reordered content.
   - `## Scope` + verbatim scope text + entity list (Subtask 2)
   - One heading + body per `Section` in outline order (Subtask 4), diagrams
     referenced inline where their page falls within a section (Subtask 3):
-    an image reference to the exported SVG plus a fenced ` ```plantuml ` block.
+    an image reference to the exported SVG plus a fenced ` ```plantuml ` block;
+    `table` blocks (Subtask 5) rendered as pipe tables.
 - Helpers (`markdown_builder.py`, private):
   - `_heading_markdown(level, number, title) -> str` — `#`-repeat for level.
   - `_blocks_to_markdown(blocks) -> str` — paragraph vs. `- ` bullet line
-    rendering from Subtask 4's structured blocks.
+    rendering from Subtask 4's structured blocks; dispatches `table` blocks to
+    `_table_markdown`.
+  - `_table_markdown(table) -> str` — caption line + GFM pipe table (header
+    row, separator, body rows) from Subtask 5's `TableInfo`.
   - `_diagram_markdown(diagram, svg_relpath) -> str` — image + plantuml block.
 
 ## Out of scope (per original request)
