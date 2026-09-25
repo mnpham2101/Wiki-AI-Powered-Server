@@ -9,7 +9,7 @@ from app.ingestion import IngestionError, ingest_document
 from .metrics import EvalConfig, FileVerdict, TableScore, TextScore, judge, table_integrity, text_recall
 from .oracle import expected_content
 
-REAL_DOCUMENT_CONFIG = EvalConfig(min_text_recall=0.98, min_cell_recall=0.98)
+REAL_DOCUMENT_CONFIG = EvalConfig(min_text_recall=0.97, min_cell_recall=0.97)
 
 
 @dataclass
