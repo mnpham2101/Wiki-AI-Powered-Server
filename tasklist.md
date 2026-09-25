@@ -15,7 +15,7 @@
 | `TASK-204` | Khởi tạo cấu trúc Next.js & thiết kế Sidebar Workspace Layout | Pham Ngoc Minh | FSOFT - F1 - JDC | 08/09/2026 | 10/09/2026 | Frontend Workspace Shell |  |
 | `TASK-205` | Thiết kế UI/UX layout cho màn hình upload tài liệu & xử lý file | Pham Ngoc Minh | FSOFT - F1 - JDC | 10/09/2026 | 12/09/2026 | UI Components & Layouts |  |
 | **PHASE 3** | **AI Backend, RAG Engine & Prompt Engineering** |  |  | **15/09/2026** | **19/09/2026** |  |  |
-| `TASK-301` | Xây dựng AI Backend & tích hợp Qdrant Vector Database | Khoa Bui Trong | FSOFT - F1 - JDC | 15/09/2026 | 17/09/2026 | Vector DB Integration |  |
+| `TASK-301` | Xây dựng AI Backend & tích hợp Qdrant Vector Database | Khoa Bui Trong | FSOFT - F1 - JDC | 15/09/2026 | 17/09/2026 | Vector DB Integration | ✅ |
 | `TASK-302` | Phát triển RAG Pipeline (Vector + BM25 + Rerank) | Khoa Bui Trong | FSOFT - F1 - JDC | 17/09/2026 | 19/09/2026 | Hybrid RAG Engine |  |
 | `TASK-303` | Phát triển API Endpoints kết nối RAG Engine với FastAPI Backend | Nghia To Thanh | FSOFT - F1 - JDC | 15/09/2026 | 19/09/2026 | Query API Endpoints |  |
 | `TASK-304` | Xây dựng và tinh chỉnh ASPICE System Prompts & PromptRegistry | Quoc Truong Phu | FSOFT - F1 - JDC | 15/09/2026 | 18/09/2026 | Prompt Templates Pack |  |
