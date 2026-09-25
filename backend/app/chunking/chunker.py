@@ -11,6 +11,7 @@ from .splitters import chunk_diagram, chunk_table, chunk_text_units
 from .structure import DocMeta, MdSection, split_by_structure
 
 _REQUIREMENT_LINE_RE = re.compile(r"^\[(?P<id>[A-Za-z]\w*)\].*⌈\s*$", re.MULTILINE)
+_HAS_CONTENT_RE = re.compile(r"\w")
 
 
 def chunk_markdown(
@@ -51,6 +52,7 @@ def _text_chunks(section: MdSection, block: Block, config: ChunkConfig, count_to
         Chunk("text", piece.text, section.heading_path, section.number,
               requirement_ids=_requirement_ids(piece.text), overlap_chars=piece.overlap_chars)
         for piece in chunk_text_units(block.units, config, count_tokens)
+        if _HAS_CONTENT_RE.search(piece.text)  # drops lone PDF widget glyphs such as "- ▽"
     ]
 
 
