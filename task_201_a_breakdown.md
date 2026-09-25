@@ -61,6 +61,8 @@ sentence meaningful, too large dilutes the match. Hence the 300–500 token
 target for text, the overlap only where a cut is arbitrary, and the
 configurable `ChunkConfig` to tune against a real question set later.
 
+# Subtasks
+
 Consumes the Markdown that TASK-201 Subtask 6 (`build_markdown`) produces for
 one AUTOSAR PDF, and returns a list of retrieval-ready chunks. See
 [task_201_breakdown.md](task_201_breakdown.md) for the input format.
