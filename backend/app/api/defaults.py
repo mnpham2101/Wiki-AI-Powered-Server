@@ -20,11 +20,7 @@ _STORED_PREFIX = re.compile(r"^[0-9a-f]{32}__")  # added by storage.save_upload
 
 
 class DocumentIngestor:
-    """Ingestor over `ingest_document` (parse, chunk, tag).
-
-    Wave 3 wraps it to also embed and store the chunks (TASK-301
-    `index_chunks`); until then uploads are parsed and validated only.
-    """
+    """Ingestor over `ingest_document` (parse, chunk, tag); parses and validates only."""
 
     def ingest(self, path: Path, workspace_id: str, process_id: str) -> IngestionResult:
         result = ingest_document(path, workspace_id, process_id)
@@ -34,6 +30,53 @@ class DocumentIngestor:
         for chunk in result.chunks:
             chunk.source_filename = original
         return result
+
+
+class IndexingIngestor(DocumentIngestor):
+    """Parse, chunk and tag, then embed and store the chunks (TASK-301 `index_chunks`).
+
+    The embedder and store default to the process-wide providers, resolved on
+    the first upload so importing `app.main` opens no database and needs no key.
+    """
+
+    def __init__(self, embedder=None, store=None) -> None:
+        self._embedder, self._store = embedder, store
+
+    def ingest(self, path: Path, workspace_id: str, process_id: str) -> IngestionResult:
+        from app.vectorstore import get_embedder, get_store, index_chunks
+
+        result = super().ingest(path, workspace_id, process_id)
+        index_chunks(workspace_id, result.chunks, self._embedder or get_embedder(), self._store or get_store())
+        return result
+
+
+class LazyRetriever:
+    """Retriever over TASK-302's hybrid retriever, built on the first query."""
+
+    def __init__(self, embedder=None, store=None) -> None:
+        self._embedder, self._store, self._retriever = embedder, store, None
+
+    def retrieve(self, workspace_id, query, k=5, filters=None):
+        if self._retriever is None:
+            from app.rag import build_retriever
+            from app.vectorstore import get_embedder, get_store
+
+            self._retriever = build_retriever(self._store or get_store(), self._embedder or get_embedder())
+        return self._retriever.retrieve(workspace_id, query, k, filters)
+
+
+class LazyRenderer:
+    """PromptRenderer over TASK-304's registry, loaded on the first render."""
+
+    def __init__(self, registry=None) -> None:
+        self._registry = registry
+
+    def render(self, name, **kwargs):
+        if self._registry is None:
+            from app.prompts import default_registry
+
+            self._registry = default_registry()
+        return self._registry.render(name, **kwargs)
 
 
 class OpenAILLM:
@@ -64,8 +107,9 @@ class OpenAILLM:
 
 
 def build_default_deps(settings: Settings | None = None) -> Deps:
-    """Real wiring. Retriever and prompt renderer stay unwired until TASK-302
-    and TASK-304 are merged; the query endpoint then answers 503."""
+    """Real wiring: ingest with indexing, hybrid retrieval, the prompt registry
+    and OpenAI chat. Every heavy piece is created lazily, on first use."""
     settings = settings or Settings.from_env()
     llm = OpenAILLM(settings.openai_api_key, settings.llm_model) if settings.openai_api_key else None
-    return Deps(settings=settings, ingestor=DocumentIngestor(), llm=llm)
+    return Deps(settings=settings, ingestor=IndexingIngestor(), retriever=LazyRetriever(),
+                renderer=LazyRenderer(), llm=llm)
