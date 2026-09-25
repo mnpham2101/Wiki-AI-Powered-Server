@@ -13,11 +13,12 @@ import re
 _TOKEN = re.compile(r"[A-Za-z0-9]+(?:[_.][A-Za-z0-9]+)*")
 
 
-def tokenize(text: str) -> list[str]:
+def tokenize(text: str, *, parts: bool = True) -> list[str]:
+    """Lower-cased tokens; `parts=False` omits the sub-parts of underscore identifiers."""
     tokens: list[str] = []
     for match in _TOKEN.finditer(text):
         token = match.group(0).lower()
         tokens.append(token)
-        if "_" in token:
+        if parts and "_" in token:
             tokens.extend(part for part in token.split("_") if part)
     return tokens
