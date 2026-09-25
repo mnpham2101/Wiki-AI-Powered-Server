@@ -35,6 +35,43 @@ tables, drop the figures and scramble the reading order.
 Chunking (TASK-201-a), embedding and storage (TASK-301), and any
 summarising or rewording of the content. See *Out of scope* below.
 
+# Why a local PDF parser
+
+The PDF is parsed on the machine with `pymupdf`, not sent to an LLM or a
+hosted document-understanding API. Reasons, in order of weight:
+
+- **Tokens and cost.** Sending a PDF to an LLM bills every page as input, and
+  a page that is also rendered as an image costs more again. Measured on the
+  sample documents with the chunker's `chars / 4` token estimate:
+
+  | Sample PDF | Pages | Extracted text | ≈ tokens to read once |
+  | --- | --- | --- | --- |
+  | `AUTOSAR_CP_RS_I2CDriver.pdf` | 13 | 13.7k chars | ≈ 3.4k |
+  | `AUTOSAR_CP_RS_ADCDriver.pdf` | 25 | 37.0k chars | ≈ 9.2k |
+  | `AUTOSAR_AP_EXP_SWArchitecture.pdf` | 198 | 357.9k chars | ≈ 89k |
+
+  An LLM would have to read that input and then write the Markdown back out,
+  roughly doubling it, and repeat it on every re-upload. Local parsing costs
+  no tokens and no network calls at all; the LLM is spent later, on answering
+  questions over retrieved chunks.
+- **Faithfulness.** The requirement is verbatim content. A model may reword,
+  merge or skip a requirement without saying so; a parser can only return
+  what the PDF contains, and `verify_coverage` can prove it.
+- **Determinism.** The same PDF always gives the same Markdown, so chunk IDs
+  stay stable and re-ingesting overwrites instead of duplicating.
+- **Offline and confidential.** The README positions the tool as
+  offline-friendly, and project specifications should not leave the machine
+  just to be parsed.
+- **Speed and scale.** Parsing 198 pages is local file work, not a queue of
+  rate-limited API calls.
+- **What an LLM cannot do here anyway.** The diagrams are vector drawings;
+  the PlantUML is rebuilt from the exact shapes and text, which is geometry,
+  not vision.
+
+Trade-off: layout heuristics are needed (headings from the outline, tables
+from `find_tables`, diagrams from drawing clusters), and scanned PDFs without
+a text layer are unsupported. An LLM is not used as a fallback in this task.
+
 Optimized/unambiguous prompt this breakdown implements: `.claude/PROMPT-TASK-201.md`
 (local-only prompt record, not tracked in this repo).
 
