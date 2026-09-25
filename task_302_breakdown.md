@@ -336,100 +336,100 @@ reranker). Subtasks 0, 4, 5, 6 are sequential. Each subtask is its own commit
 commit. Status marks change only in a separate `docs` commit once code and
 tests pass.
 
-## [ ] Subtask 0 — Models, ports and dependencies
+## [x] Subtask 0 — Models, ports and dependencies
 
 **Objective:** fix the contract so the other subtasks can be written in
 parallel.
 
-- [ ] `app/rag/models.py`: `RetrievedChunk(chunk, score, sources)` (frozen
+- [x] `app/rag/models.py`: `RetrievedChunk(chunk, score, sources)` (frozen
       dataclass) and `RetrievalConfig` (`candidates`, `rerank_top_n`,
       `rrf_k=60`, `bm25_k1`, `bm25_b`, `default_k`).
-- [ ] `app/rag/ports.py`: `VectorIndex` (`search`, `iter_chunks`) and
+- [x] `app/rag/ports.py`: `VectorIndex` (`search`, `iter_chunks`) and
       `QueryEmbedder` (`embed`) as `typing.Protocol`, matching
       [phase3_plan.md](phase3_plan.md).
-- [ ] `app/rag/__init__.py` exports the public names.
-- [ ] Add `rank-bm25` to `backend/requirements.txt` and install it locally.
-- [ ] `tests/rag/conftest.py` with `FakeIndex` and `FakeEmbedder` fixtures.
+- [x] `app/rag/__init__.py` exports the public names.
+- [x] Add `rank-bm25` to `backend/requirements.txt` and install it locally.
+- [x] `tests/rag/conftest.py` with `FakeIndex` and `FakeEmbedder` fixtures.
 
-## [ ] Subtask 1 — BM25 index
+## [x] Subtask 1 — BM25 index
 
 **Objective:** lexical search over a workspace's chunks that finds exact
 identifiers.
 
-- [ ] `app/rag/tokenizer.py`: tokenizer that keeps requirement IDs, dotted
+- [x] `app/rag/tokenizer.py`: tokenizer that keeps requirement IDs, dotted
       numbers and underscore identifiers whole; same function for query and
       chunks.
-- [ ] `app/rag/bm25.py`: `Bm25Index.build(chunks)` and
+- [x] `app/rag/bm25.py`: `Bm25Index.build(chunks)` and
       `search(query, k) -> list[(Chunk, score)]` over `rank_bm25`; indexed
       text as decided above (text, heading path, requirement IDs; by type).
-- [ ] Per-workspace cache with invalidation on chunk count / `doc_id` set
+- [x] Per-workspace cache with invalidation on chunk count / `doc_id` set
       change; supports the filter keys `doc_id`, `chunk_type`, `process_id`,
       `requirement_ids`.
-- [ ] Documents with no matching term score 0 and are dropped, not returned.
+- [x] Documents with no matching term score 0 and are dropped, not returned.
 
-## [ ] Subtask 2 — Fusion (RRF)
+## [x] Subtask 2 — Fusion (RRF)
 
 **Objective:** merge ranked lists into one without comparing scores.
 
-- [ ] `app/rag/fusion.py`: `rrf(rankings, k=60) -> list[(chunk_id, score,
+- [x] `app/rag/fusion.py`: `rrf(rankings, k=60) -> list[(chunk_id, score,
       sources)]` for any number of rankings, keyed by `chunk_id`.
-- [ ] Records which ranking(s) contributed (`sources`).
-- [ ] Deterministic tie-break on `chunk_id`.
-- [ ] Unit test reproduces the worked example above (A, C, B, D).
+- [x] Records which ranking(s) contributed (`sources`).
+- [x] Deterministic tie-break on `chunk_id`.
+- [x] Unit test reproduces the worked example above (A, C, B, D).
 
-## [ ] Subtask 3 — Reranker
+## [x] Subtask 3 — Reranker
 
 **Objective:** reorder the fused shortlist by query-chunk relevance.
 
-- [ ] `app/rag/rerank.py`: `Reranker` protocol; `NoopReranker` (keeps input
+- [x] `app/rag/rerank.py`: `Reranker` protocol; `NoopReranker` (keeps input
       order); `LexicalReranker` (query-term coverage, exact ID and phrase
       bonus, no dependencies, deterministic).
-- [ ] `CrossEncoderReranker` over `sentence-transformers`, lazily imported,
+- [x] `CrossEncoderReranker` over `sentence-transformers`, lazily imported,
       documented as optional; not in `requirements.txt` by default.
-- [ ] Reranker reads `Chunk.text` (and heading path); returns the top-k with
+- [x] Reranker reads `Chunk.text` (and heading path); returns the top-k with
       a final score.
 
-## [ ] Subtask 4 — Retriever
+## [x] Subtask 4 — Retriever
 
 **Objective:** compose the stages behind the public contract.
 
-- [ ] `app/rag/retriever.py`: `HybridRetriever.retrieve(workspace_id, query,
+- [x] `app/rag/retriever.py`: `HybridRetriever.retrieve(workspace_id, query,
       k=5, filters=None)`: embed → vector search and BM25 (same filters) →
       RRF → rerank top-N → top-k `RetrievedChunk`.
-- [ ] `build_retriever(store, embedder, *, reranker=None, config=None)`
+- [x] `build_retriever(store, embedder, *, reranker=None, config=None)`
       returns a `Retriever`; default reranker as decided above.
-- [ ] Deduplicate by `chunk_id`; empty workspace returns `[]`; empty query or
+- [x] Deduplicate by `chunk_id`; empty workspace returns `[]`; empty query or
       `k < 1` raise.
-- [ ] Each stage callable on its own (vector-only, BM25-only) so TASK-405 can
+- [x] Each stage callable on its own (vector-only, BM25-only) so TASK-405 can
       compare them.
 
-## [ ] Subtask 5 — CLI
+## [x] Subtask 5 — CLI
 
 **Objective:** run a query without the API and see what each stage did.
 
-- [ ] `python -m app.rag "query" --workspace demo -k 5 [--filter
+- [x] `python -m app.rag "query" --workspace demo -k 5 [--filter
       chunk_type=table] [--mode hybrid|vector|bm25] [--no-rerank]`.
-- [ ] Prints rank, final score, `sources`, `doc_id`, `heading_path` and a text
+- [x] Prints rank, final score, `sources`, `doc_id`, `heading_path` and a text
       snippet; `--explain` also shows per-stage ranks.
-- [ ] Works against the real store from 301 once merged; until then usable
+- [x] Works against the real store from 301 once merged; until then usable
       with a fake index for a demo.
 
-## [ ] Subtask 6 — Tests
+## [x] Subtask 6 — Tests
 
 **Objective:** verify behaviour offline, in `backend/tests/rag/`.
 
-- [ ] BM25: an exact requirement ID query ranks its chunk first; ID and
+- [x] BM25: an exact requirement ID query ranks its chunk first; ID and
       dotted number survive tokenisation; cache is rebuilt after the chunk
       count changes; filters restrict results.
-- [ ] Fusion: worked example; single ranking passes through; tie-break is
+- [x] Fusion: worked example; single ranking passes through; tie-break is
       stable.
-- [ ] Reranker: lexical reranker promotes the chunk with the exact term;
+- [x] Reranker: lexical reranker promotes the chunk with the exact term;
       no-op keeps order.
-- [ ] Retriever with fakes: a paraphrase query is found by vector, an ID
+- [x] Retriever with fakes: a paraphrase query is found by vector, an ID
       query by BM25, both appear in `sources` when found by both; filters
       apply to both retrievers; empty workspace returns `[]`; `k` is honoured.
-- [ ] Table and diagram chunks are retrievable by their cell values / caption.
-- [ ] No test needs a network, an API key or a model download; the
+- [x] Table and diagram chunks are retrievable by their cell values / caption.
+- [x] No test needs a network, an API key or a model download; the
       cross-encoder test, if present, skips itself when the package is
       missing.
 
