@@ -105,4 +105,6 @@ class PromptRegistry:
 
 def default_registry(*, context_budget: int = DEFAULT_CONTEXT_BUDGET) -> PromptRegistry:
     """Registry with every shipped template."""
-    return PromptRegistry([], context_budget=context_budget)
+    from .templates import TEMPLATES
+
+    return PromptRegistry(TEMPLATES, context_budget=context_budget)
