@@ -3,8 +3,8 @@
 **Task list entry:** Build and tune the ASPICE System Prompts & PromptRegistry
 (Quoc Truong Phu, 15/09–18/09/2026, deliverable: *Prompt Templates Pack*).
 Part of Phase 3; see [phase3_plan.md](phase3_plan.md) for the plan, the
-contracts between tasks and the wave order. Status: not started; nothing
-described here is implemented yet.
+contracts between tasks and the wave order. Status: implemented (Subtasks 0-5);
+the compliance-role review of the process guidance is still open, so the task stays open.
 
 # Introduction
 
@@ -294,95 +294,95 @@ alongside. Order and parallelism follow the plan: 0 → 1 → (2 ‖ 3 ‖ 4) �
 Subtasks 2, 3 and 4 are parallel-safe after Subtask 1 because each touches its
 own files.
 
-## [ ] Subtask 0 — Models and registry
+## [x] Subtask 0 — Models and registry
 
 **Objective:** the public types and the lookup, with no real templates yet.
 
-- [ ] `models.py`: frozen dataclasses `ContextItem`, `ChatMessage`,
+- [x] `models.py`: frozen dataclasses `ContextItem`, `ChatMessage`,
   `PromptTemplate` (`name`, `version`, `system`, `user`, `variables`).
-- [ ] `registry.py`: `PromptRegistry` with `names()`, `get(name, version=None)`
+- [x] `registry.py`: `PromptRegistry` with `names()`, `get(name, version=None)`
   and `render(name, *, question, contexts, process_id=None, version=None)`
   exactly as in the plan; `PromptNotFound` and `PromptRenderError`.
-- [ ] Template storage decision (files vs constants) recorded in the module
+- [x] Template storage decision (files vs constants) recorded in the module
   docstring; the loader validates that every `$variable` used is declared.
-- [ ] `default_registry()` factory; `__init__.py` exports the public names.
+- [x] `default_registry()` factory; `__init__.py` exports the public names.
 
-## [ ] Subtask 1 — General Q&A template
+## [x] Subtask 1 — General Q&A template
 
 **Objective:** the baseline grounded, cited answer, which the other subtasks
 extend.
 
-- [ ] `general_qa@1`: role, grounding rule, exact not-found sentence, `[n]`
+- [x] `general_qa@1`: role, grounding rule, exact not-found sentence, `[n]`
   citation rule, verbatim IDs, tables and diagrams handling, refusal to invent,
   language rule, output structure.
-- [ ] Shared rule blocks kept in one place so modes reuse them instead of
+- [x] Shared rule blocks kept in one place so modes reuse them instead of
   copying.
-- [ ] Renders end to end with a minimal stub of context formatting (replaced
+- [x] Renders end to end with a minimal stub of context formatting (replaced
   in Subtask 4).
 
-## [ ] Subtask 2 — ASPICE mode templates
+## [x] Subtask 2 — ASPICE mode templates
 
 **Objective:** one template per analysis mode named in the README.
 
-- [ ] `traceability@1`: find links up and down with IDs; list items without
+- [x] `traceability@1`: find links up and down with IDs; list items without
   a link; state the direction of each link.
-- [ ] `consistency@1`: compare statements across the cited items; report
+- [x] `consistency@1`: compare statements across the cited items; report
   agreements and conflicts, each with both citations.
-- [ ] `verifiability@1`: judge whether each requirement is measurable and has
+- [x] `verifiability@1`: judge whether each requirement is measurable and has
   verification criteria; quote vague wording.
-- [ ] Each extends the shared rules of Subtask 1, adds its own output
+- [x] Each extends the shared rules of Subtask 1, adds its own output
   structure, and states that a missing link, criterion or conflict must be
   reported as "not found in the provided documents", never assumed.
-- [ ] Parallel-safe with Subtasks 3 and 4.
+- [x] Parallel-safe with Subtasks 3 and 4.
 
 ## [ ] Subtask 3 — Process guidance
 
 **Objective:** per-process focus text injected when `process_id` is given.
 
-- [ ] Guidance for MAN.3, SYS.2, SYS.3, SWE.1, SWE.2, SWE.3, SWE.4 and SWE.6:
+- [x] Guidance for MAN.3, SYS.2, SYS.3, SWE.1, SWE.2, SWE.3, SWE.4 and SWE.6:
   purpose in one line and what to look for under traceability, consistency
   and verifiability (see the table in *Theory*).
-- [ ] Unknown or empty `process_id` adds nothing (no error); the value is
+- [x] Unknown or empty `process_id` adds nothing (no error); the value is
   matched case-insensitively and the dot is required (`SWE.1`).
 - [ ] Phrased as guidance to the model, not as compliance claims; reviewed by
   the compliance role against the team's PAM version.
-- [ ] Parallel-safe with Subtasks 2 and 4.
+- [x] Parallel-safe with Subtasks 2 and 4.
 
-## [ ] Subtask 4 — Context formatting and citations
+## [x] Subtask 4 — Context formatting and citations
 
 **Objective:** turn `ContextItem`s into the numbered context block.
 
-- [ ] `format_context(contexts, budget) -> FormattedContext` (text, the labels
+- [x] `format_context(contexts, budget) -> FormattedContext` (text, the labels
   included and a `truncated` flag).
-- [ ] Per item: header line `[n] source | location (chunk_type)`, then the
+- [x] Per item: header line `[n] source | location (chunk_type)`, then the
   text; tables kept as pipe tables, diagram text fenced, whitespace
   normalised, item boundaries unambiguous.
-- [ ] Budget rule from *Design decisions*: whole items only, labels kept,
+- [x] Budget rule from *Design decisions*: whole items only, labels kept,
   visible marker when the first item alone is cut.
-- [ ] Validation: duplicate labels raise `PromptRenderError`; an empty list
+- [x] Validation: duplicate labels raise `PromptRenderError`; an empty list
   renders the "no documents retrieved" line.
-- [ ] Parallel-safe with Subtasks 2 and 3; replaces the stub from Subtask 1.
+- [x] Parallel-safe with Subtasks 2 and 3; replaces the stub from Subtask 1.
 
-## [ ] Subtask 5 — Tests
+## [x] Subtask 5 — Tests
 
 **Objective:** prove rendering is correct, stable and safe, with no network.
 
-- [ ] Registry: `names()`, `get` latest vs explicit version, unknown name and
+- [x] Registry: `names()`, `get` latest vs explicit version, unknown name and
   version, missing template variable.
-- [ ] Determinism: same input twice gives identical output; input order is
+- [x] Determinism: same input twice gives identical output; input order is
   preserved.
-- [ ] Every template contains the grounding rule, the not-found sentence and
+- [x] Every template contains the grounding rule, the not-found sentence and
   the citation rule (guards against a version dropping them).
-- [ ] Context: numbering equals the labels passed; budget never cuts inside an
+- [x] Context: numbering equals the labels passed; budget never cuts inside an
   item; a single oversized item is marked; empty context; a table item and a
   diagram item are formatted as specified.
-- [ ] Process guidance present for each listed process and absent for `None`
+- [x] Process guidance present for each listed process and absent for `None`
   or unknown.
-- [ ] Question or context text containing `$name` or `{x}` is inserted
+- [x] Question or context text containing `$name` or `{x}` is inserted
   literally, never expanded.
-- [ ] A Vietnamese question with English context renders without error and the
+- [x] A Vietnamese question with English context renders without error and the
   language rule is in the system message.
-- [ ] Run with `python -m pytest backend/tests/prompts`; `python -m app.prompts`
+- [x] Run with `python -m pytest backend/tests/prompts`; `python -m app.prompts`
   (from `backend/`) prints the registry listing (name, versions).
 
 # Out of scope
