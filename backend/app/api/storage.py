@@ -65,6 +65,17 @@ def list_files(settings: Settings, workspace_id: str) -> list[dict]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def find_file(settings: Settings, workspace_id: str, file_id: str) -> tuple[dict, Path] | None:
+    """The record and stored path for `file_id`, or None if unknown."""
+    if not re.fullmatch(r"[0-9a-f]{32}", file_id):
+        return None
+    for record in list_files(settings, workspace_id):
+        if record["file_id"] == file_id:
+            matches = list((settings.raw_docs_dir / workspace_id).glob(f"{file_id}__*"))
+            return (record, matches[0]) if matches else None
+    return None
+
+
 def add_file(settings: Settings, record: dict) -> None:
     path = _index_path(settings, record["workspace_id"])
     path.parent.mkdir(parents=True, exist_ok=True)

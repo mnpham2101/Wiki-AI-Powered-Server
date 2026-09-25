@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi.responses import FileResponse
 
 from app.ingestion import IngestionError
 
@@ -87,3 +88,13 @@ def upload(
 def list_files(request: Request, workspace_id: str) -> list[FileInfo]:
     check_ids(workspace_id)
     return [FileInfo(**r) for r in storage.list_files(request.app.state.deps.settings, workspace_id)]
+
+
+@router.get("/api/files/{file_id}/download")
+def download(request: Request, file_id: str, workspace_id: str) -> FileResponse:
+    check_ids(workspace_id)
+    found = storage.find_file(request.app.state.deps.settings, workspace_id, file_id)
+    if found is None:
+        raise ApiError(404, "file_not_found", f"No file {file_id!r} in workspace {workspace_id!r}.")
+    record, path = found
+    return FileResponse(path, filename=record["original_filename"])
