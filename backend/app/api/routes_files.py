@@ -1,0 +1,89 @@
+"""POST /api/upload and GET /api/files.
+
+Plain `def` endpoints: FastAPI runs them in its threadpool, so file writes,
+parsing and embedding never block the event loop.
+"""
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import APIRouter, File, Form, Request, UploadFile
+
+from app.ingestion import IngestionError
+
+from . import storage
+from .deps import ALLOWED_EXTENSIONS
+from .errors import ApiError
+from .ids import validate_process_id, validate_workspace_id
+from .schemas import FileInfo, UploadResponse
+
+log = logging.getLogger(__name__)
+router = APIRouter()
+
+
+def check_ids(workspace_id: str, process_id: str | None = None) -> str:
+    """Reject bad ids (400) before anything touches the file system or store."""
+    try:
+        validate_workspace_id(workspace_id)
+        return validate_process_id(process_id)
+    except ValueError as exc:
+        raise ApiError(400, "invalid_id", str(exc)) from exc
+
+
+@router.post("/api/upload", response_model=UploadResponse)
+def upload(
+    request: Request,
+    workspace_id: str = Form(...),
+    process_id: str = Form(""),
+    file: UploadFile = File(...),
+) -> UploadResponse:
+    deps = request.app.state.deps
+    settings = deps.settings
+    process_id = check_ids(workspace_id, process_id)
+    client_name = file.filename or ""
+    if not client_name:
+        raise ApiError(400, "missing_filename", "The uploaded file has no name.")
+    ext = Path(client_name).suffix.lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise ApiError(415, "unsupported_type", f"Unsupported file type {ext or '(none)'!r}; allowed: "
+                       + ", ".join(sorted(ALLOWED_EXTENSIONS)) + ".")
+    if deps.ingestor is None:
+        raise ApiError(503, "ingestor_not_configured", "No ingestion backend is wired.")
+
+    file_id, path, size = storage.save_upload(file.file, settings, workspace_id, client_name)
+    try:
+        result = deps.ingestor.ingest(path, workspace_id, process_id)
+    except IngestionError as exc:
+        path.unlink(missing_ok=True)
+        raise ApiError(422, "ingestion_failed", str(exc)) from exc
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+
+    info = FileInfo(
+        file_id=file_id,
+        original_filename=Path(client_name.replace("\\", "/")).name,
+        content_type=file.content_type or "application/octet-stream",
+        size_bytes=size,
+        workspace_id=workspace_id,
+        process_id=process_id,
+        uploaded_at=datetime.now(timezone.utc).isoformat(),
+    )
+    storage.add_file(settings, info.model_dump())
+    log.info("upload workspace=%s file=%s chunks=%d", workspace_id, info.original_filename, len(result.chunks))
+    return UploadResponse(
+        **info.model_dump(),
+        document_id=result.document_id,
+        format=result.format.value,
+        chunk_count=len(result.chunks),
+        counts_by_type=result.counts_by_type,
+        warnings=result.warnings,
+    )
+
+
+@router.get("/api/files", response_model=list[FileInfo])
+def list_files(request: Request, workspace_id: str) -> list[FileInfo]:
+    check_ids(workspace_id)
+    return [FileInfo(**r) for r in storage.list_files(request.app.state.deps.settings, workspace_id)]

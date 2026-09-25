@@ -1,0 +1,76 @@
+"""Raw-file storage and the per-workspace metadata index (TASK-303).
+
+Layout (same as the README and the TASK-201 branch):
+    <data_dir>/raw_docs/<workspace_id>/<uuid>__<safe_name>
+    <data_dir>/metadata/<workspace_id>.json
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import threading
+import uuid
+from pathlib import Path
+from typing import BinaryIO
+
+from .deps import Settings
+from .errors import ApiError
+
+CHUNK_BYTES = 1024 * 1024
+_UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
+_lock = threading.Lock()
+
+
+def safe_name(client_name: str) -> str:
+    """Never trust the client file name: drop any directory part, replace
+    unsafe characters."""
+    base = Path(client_name.replace("\\", "/")).name
+    cleaned = _UNSAFE.sub("_", base).strip(".") or "file"
+    return cleaned[:120]
+
+
+def save_upload(source: BinaryIO, settings: Settings, workspace_id: str, client_name: str) -> tuple[str, Path, int]:
+    """Stream `source` to disk in 1 MB blocks, counting bytes.
+
+    Returns (file_id, path, size). Past the size limit the partial file is
+    removed and 413 is raised.
+    """
+    file_id = uuid.uuid4().hex
+    folder = settings.raw_docs_dir / workspace_id
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{file_id}__{safe_name(client_name)}"
+    size = 0
+    try:
+        with path.open("wb") as out:
+            while block := source.read(CHUNK_BYTES):
+                size += len(block)
+                if size > settings.max_upload_bytes:
+                    raise ApiError(413, "file_too_large", f"File exceeds the {settings.max_upload_mb} MB limit.")
+                out.write(block)
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+    return file_id, path, size
+
+
+def _index_path(settings: Settings, workspace_id: str) -> Path:
+    return settings.metadata_dir / f"{workspace_id}.json"
+
+
+def list_files(settings: Settings, workspace_id: str) -> list[dict]:
+    path = _index_path(settings, workspace_id)
+    if not path.exists():
+        return []
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def add_file(settings: Settings, record: dict) -> None:
+    path = _index_path(settings, record["workspace_id"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _lock:
+        records = list_files(settings, record["workspace_id"])
+        records.append(record)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, path)

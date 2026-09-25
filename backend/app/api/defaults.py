@@ -6,6 +6,7 @@ time: the OpenAI client is built on the first call.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from .deps import Deps, Settings
 from .ports import ChatMessage, LLMError
 
 log = logging.getLogger(__name__)
+_STORED_PREFIX = re.compile(r"^[0-9a-f]{32}__")  # added by storage.save_upload
 
 
 class DocumentIngestor:
@@ -25,7 +27,13 @@ class DocumentIngestor:
     """
 
     def ingest(self, path: Path, workspace_id: str, process_id: str) -> IngestionResult:
-        return ingest_document(path, workspace_id, process_id)
+        result = ingest_document(path, workspace_id, process_id)
+        # Citations should show the file the user uploaded, not the stored name.
+        original = _STORED_PREFIX.sub("", path.name)
+        result.source_filename = original
+        for chunk in result.chunks:
+            chunk.source_filename = original
+        return result
 
 
 class OpenAILLM:
