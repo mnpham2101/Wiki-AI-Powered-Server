@@ -7,8 +7,8 @@
   * 1.1.2. Xác định các loại tài liệu đầu vào (SRS, SYS, SWE, AUTOSAR XML/PDF/Docx).
   * 1.1.3. Lên danh sách tính năng cốt lõi (Workspace, Ingestion, RAG Chat, Audit).
 * **1.2. Thiết kế Kiến trúc hệ thống (System Architecture Design)**
-  * 1.2.1. Thiết kế luồng dữ liệu End-to-End (Frontend -> FastAPI -> FAISS -> OpenAI API).
-  * 1.2.2. Thiết kế cấu trúc cơ sở dữ liệu Vector (FAISS Index + Metadata Structuring).
+  * 1.2.1. Thiết kế luồng dữ liệu End-to-End (Frontend -> FastAPI -> Qdrant -> OpenAI API).
+  * 1.2.2. Thiết kế cấu trúc cơ sở dữ liệu Vector (Qdrant collection + payload metadata).
   * 1.2.3. Thiết kế giao diện theo phong cách DeepWiki.
 * **1.3. Khởi tạo dự án & Quản lý cấu hình (Setup & Baseline)**
   * 1.3.1. Thiết lập Git Repository trên GitLab FSoft.
@@ -34,7 +34,7 @@
 
 * **3.1. Xây dựng AI Backend Infrastructure**
   * 3.1.1. Tích hợp OpenAI Embedding API (`text-embedding-3-small`).
-  * 3.1.2. Xây dựng module quản lý FAISS Vector DB (`faiss-cpu`) lưu trữ và tải index local theo Workspace.
+  * 3.1.2. Xây dựng module quản lý Qdrant Vector DB (`qdrant-client`) lưu trữ và tải index local theo Workspace.
 * **3.2. Phát triển RAG Engine & Custom Prompts**
   * 3.2.1. Xây dựng thuật toán Vector Search tìm kiếm các đoạn văn bản tương đồng cao nhất ($k=4$).
   * 3.2.2. Thiết kế System Prompts chuyên biệt cho ASPICE (Kiểm tra *Bidirectional Traceability*, *Consistency*, *Verifiability*).
@@ -78,13 +78,13 @@ Dựa trên danh sách 8 thành viên của bạn, chúng ta chia nhóm và phâ
 
 | Thành viên                    | Đơn vị / Group   | Vai trò chính trong dự án                 | Trách nhiệm chi tiết theo tuần                                                                                                                                                                                                                                                          |
 | :------------------------------ | :------------------ | :-------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Khoa Bui Trong**        | FSOFT - F1 - JDC    | **Lead Developer / AI & RAG Architect** | •**Tuần 1:** Thiết kế kiến trúc tổng thể, sơ đồ luồng dữ liệu.• **Tuần 3:** Xây dựng AI Backend, tích hợp FAISS Vector DB và OpenAI Embeddings.• **Tuần 4 & 5:** Tích hợp End-to-End và xử lý các lỗi kỹ thuật cốt lõi.                 |
+| **Khoa Bui Trong**        | FSOFT - F1 - JDC    | **Lead Developer / AI & RAG Architect** | •**Tuần 1:** Thiết kế kiến trúc tổng thể, sơ đồ luồng dữ liệu.• **Tuần 3:** Xây dựng AI Backend, tích hợp Qdrant Vector DB và OpenAI Embeddings.• **Tuần 4 & 5:** Tích hợp End-to-End và xử lý các lỗi kỹ thuật cốt lõi.                 |
 | **Nghia To Thanh**        | FSOFT - F1 - JDC    | **Backend Developer (FastAPI)**         | •**Tuần 2:** Xây dựng API Upload và Ingestion Pipeline (Đọc PDF, Docx, Chunking).• **Tuần 3:** Phát triển module kết nối RAG Engine với FastAPI.• **Tuần 4:** Viết API Endpoints xử lý query và quản lý Workspace.                                  |
 | **Nhat Bui Khac**         | FSOFT - F1 - JDC    | **Frontend Lead (Next.js & UI)**        | •**Tuần 2:** Khởi tạo cấu trúc Next.js, xây dựng Sidebar Workspace & Process.• **Tuần 4:** Phát triển giao diện Chat DeepWiki style và tích hợp API Client.• **Tuần 5:** Tối ưu hóa giao diện người dùng và responsive.                         |
 | **Giang Tran Thi Thu**    | FSOFT - F1 - JDC    | **Frontend Developer & UI/UX**          | •**Tuần 2:** Thiết kế UI/UX layout cho Workspace và màn hình upload tài liệu.• **Tuần 4:** Xây dựng tính năng hiển thị Source Citations (Trích dẫn nguồn).• **Tuần 5:** Kiểm thử giao diện và fix bug UI.                                       |
 | **Quoc Truong Phu**       | FSOFT - F1 - JDC    | **Data & Compliance Engineer**          | •**Tuần 1:** Nghiên cứu tiêu chuẩn ASPICE (SYS.2, SWE.1...) và cấu trúc tài liệu ô tô.• **Tuần 3:** Xây dựng và tinh chỉnh ASPICE System Prompts (Traceability, Consistency).• **Tuần 4:** Chuẩn bị bộ dữ liệu test mẫu (test datasets).       |
 | **Giang Luong Van**       | FSOFT - FA DF - GEM | **Data Engineer & Testing**             | •**Tuần 2:** Kiểm thử các bộ parser tài liệu (PDF/Docx) để đảm bảo không mất text.• **Tuần 4:** Thực hiện kiểm thử tích hợp (Integration Testing) và đo độ chính xác RAG.• **Tuần 5:** Đánh giá chất lượng câu trả lời của AI.   |
-| **Minh Pham Ngoc**        | FSOFT - FA DF - GEM | **QA & System Integrator**              | •**Tuần 3:** Kiểm tra độ ổn định của FAISS local database và tốc độ truy vấn.• **Tuần 4:** Test các kịch bản lỗi (edge cases) khi upload file lỗi hoặc câu hỏi lạ.• **Tuần 5:** Kiểm thử toàn hệ thống trước khi demo.                  |
+| **Minh Pham Ngoc**        | FSOFT - FA DF - GEM | **QA & System Integrator**              | •**Tuần 3:** Kiểm tra độ ổn định của Qdrant local database và tốc độ truy vấn.• **Tuần 4:** Test các kịch bản lỗi (edge cases) khi upload file lỗi hoặc câu hỏi lạ.• **Tuần 5:** Kiểm thử toàn hệ thống trước khi demo.                  |
 | **Linh Duong Thi Phuong** | FSOFT - FA - CDC    | **Project Manager (PM) / BA**           | •**Tuần 1:** Tổng hợp yêu cầu, làm tài liệu Proposal và phân bổ công việc.• **Tuần 2 & 3:** Theo dõi tiến độ (Tracking progress) qua GitLab/Jira.• **Tuần 4 & 5:** Soạn thảo báo cáo cuối kỳ, chuẩn bị Slide thuyết trình và demo final. |
 
 ---
@@ -102,14 +102,14 @@ graph TD
         API_Up -->|Đọc nội dung và chia nhỏ| Parser[Text Parser & Chunking]
         Parser -->|Gắn Metadata Process ID| Meta[Metadata Tagger]
         Meta -->|Gửi chunks| OpenAI_Emb[OpenAI Embedding API]
-        OpenAI_Emb -->|Vectors| FAISS_Save[(FAISS Vector DB)]
+        OpenAI_Emb -->|Vectors| FAISS_Save[(Qdrant Vector DB)]
     end
 
     %% RAG Query Pipeline (Hỏi đáp & Đánh giá ASPICE)
     subgraph RAG Query Engine [2. RAG & ASPICE Compliance Engine]
         FE -->|POST Query API| API_Q[FastAPI Backend]
         API_Q -->|Tạo vector câu hỏi| OpenAI_QEmb[OpenAI Embedding API]
-        OpenAI_QEmb -->|Query Vector| FAISS_Search[FAISS Vector Search]
+        OpenAI_QEmb -->|Query Vector| FAISS_Search[Qdrant Vector Search]
         FAISS_Search -->|Top-k Chunks| Retrieve[Retrieve Context & Citations]
         
         Retrieve -->|Ghép nối Prompt| Prompt[ASPICE System Prompt<br/>- Traceability<br/>- Consistency<br/>- Verifiability]
