@@ -1,0 +1,60 @@
+"""Settings and the dependency bundle behind `create_app` (TASK-303)."""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .ports import Ingestor, LLMClient, PromptRenderer, Retriever
+
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
+ALLOWED_EXTENSIONS = frozenset({".pdf", ".docx", ".txt", ".md"})
+
+
+@dataclass
+class Settings:
+    """Read from the environment (backend/.env); names match the README."""
+    data_dir: Path = BACKEND_ROOT / "data"
+    max_upload_mb: int = 20
+    cors_origins: tuple[str, ...] = ("http://localhost:3000",)
+    openai_api_key: str = ""
+    llm_model: str = "gpt-4o-mini"
+    llm_timeout_s: float = 60.0
+    default_k: int = 5
+
+    @property
+    def raw_docs_dir(self) -> Path:
+        return self.data_dir / "raw_docs"
+
+    @property
+    def metadata_dir(self) -> Path:
+        return self.data_dir / "metadata"
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        env = os.environ
+        origins = tuple(o.strip() for o in env.get("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip())
+        return cls(
+            data_dir=Path(env["DATA_DIR"]) if env.get("DATA_DIR") else BACKEND_ROOT / "data",
+            max_upload_mb=int(env.get("MAX_UPLOAD_SIZE_MB", "20")),
+            cors_origins=origins,
+            openai_api_key=env.get("OPENAI_API_KEY", ""),
+            llm_model=env.get("LLM_MODEL", "gpt-4o-mini"),
+            llm_timeout_s=float(env.get("LLM_TIMEOUT_S", "60")),
+            default_k=int(env.get("DEFAULT_K", "5")),
+        )
+
+
+@dataclass
+class Deps:
+    """The ports plus settings. A port left as None is 'not wired': the
+    endpoints that need it answer with a clear error instead of crashing."""
+    settings: Settings = field(default_factory=Settings)
+    retriever: Retriever | None = None
+    renderer: PromptRenderer | None = None
+    ingestor: Ingestor | None = None
+    llm: LLMClient | None = None
