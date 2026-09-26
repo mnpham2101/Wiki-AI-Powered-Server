@@ -1,5 +1,6 @@
-import importlib
+import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -31,15 +32,20 @@ def test_docs_and_openapi(make_client):
     assert "/api/health" in client.get("/openapi.json").json()["paths"]
 
 
-def test_main_imports_without_key_or_other_packages(monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    sys.modules.pop("app.main", None)
-    main = importlib.import_module("app.main")
-    for name in ("app.rag", "app.prompts", "app.vectorstore"):
-        assert name not in sys.modules
-    from fastapi.testclient import TestClient
-
-    assert TestClient(main.app).get("/api/health").json()["llm_configured"] is False
+def test_main_imports_without_key_or_other_packages():
+    """Fresh interpreter: other tests import the Phase 3 packages, so sys.modules here is not clean."""
+    code = "; ".join([
+        "import os, sys",
+        "os.environ.pop('OPENAI_API_KEY', None)",
+        "import app.main",
+        "loaded = [n for n in ('app.rag', 'app.prompts', 'app.vectorstore') if n in sys.modules]",
+        "assert not loaded, loaded",
+        "from fastapi.testclient import TestClient",
+        "assert TestClient(app.main.app).get('/api/health').json()['llm_configured'] is False",
+    ])
+    backend = Path(__file__).resolve().parents[2]
+    done = subprocess.run([sys.executable, "-c", code], cwd=backend, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
 
 
 def test_default_deps_wire_llm_only_with_key():

@@ -503,7 +503,7 @@ modules and share only `ports.py`/`schemas.py`).
 - [x] `python -m pytest backend/tests/api` passes and the full backend suite
   still passes.
 - [x] Manual check: `python run.py`, open `/docs`, call health.
-- [ ] Wave 3 (primary session, not this task's agent): wire the real
+- [x] Wave 3 (primary session, not this task's agent): wire the real
   store, retriever and registry into the default `Deps` and add the
   end-to-end test with fake embedder and LLM.
 
