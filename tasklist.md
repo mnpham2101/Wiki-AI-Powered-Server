@@ -11,7 +11,7 @@
 | `TASK-201` | Phát triển API Upload file tài liệu thô (PDF, Docx) | Pham Ngoc Minh | FSOFT - F1 - JDC | 08/09/2026 | 10/09/2026 | Upload API Endpoint | ✅ |
 | `TASK-201-a` | Chunking Markdown tài liệu AUTOSAR bằng module riêng: tách theo cấu trúc (heading) & theo loại nội dung (Text / Table / Diagram) | Pham Ngoc Minh | FSOFT - F1 - JDC | 08/09/2026 | 10/09/2026 | Markdown Chunker Module | ✅ |
 | `TASK-202` | Xây dựng Multi-Modal Ingestion Pipeline (Text & Table Parser) | Pham Ngoc Minh | FSOFT - F1 - JDC | 10/09/2026 | 12/09/2026 | Ingestion Engine Module | ✅ |
-| `TASK-203` | Kiểm thử các bộ parser tài liệu đảm bảo không mất mát text/table | Pham Ngoc Minh | FSOFT - FA DF - GEM | 11/09/2026 | 12/09/2026 | Parser Test Report |  |
+| `TASK-203` | Kiểm thử các bộ parser tài liệu đảm bảo không mất mát text/table | Pham Ngoc Minh | FSOFT - FA DF - GEM | 11/09/2026 | 12/09/2026 | Parser Test Report | ✅ |
 | `TASK-204` | Khởi tạo cấu trúc Next.js & thiết kế Sidebar Workspace Layout | Pham Ngoc Minh | FSOFT - F1 - JDC | 08/09/2026 | 10/09/2026 | Frontend Workspace Shell |  |
 | `TASK-205` | Thiết kế UI/UX layout cho màn hình upload tài liệu & xử lý file | Pham Ngoc Minh | FSOFT - F1 - JDC | 10/09/2026 | 12/09/2026 | UI Components & Layouts |  |
 | **PHASE 3** | **AI Backend, RAG Engine & Prompt Engineering** |  |  | **15/09/2026** | **19/09/2026** |  |  |
