@@ -15,13 +15,13 @@ graph TD
         API -->|Extract text & chunk| Parser[Text Extractor + Chunking]
         Parser -->|Tag workspace_id / process_id| Meta[Metadata Tagger]
         Meta -->|Batch embed| Emb[OpenAI Embeddings API]
-        Emb -->|Vectors| FAISS[(FAISS Index per workspace)]
+        Emb -->|Vectors| Qdrant[(Qdrant collection per workspace)]
     end
 
     subgraph Query[2. RAG Query Engine]
         FE -->|POST /api/query| API2[FastAPI Backend]
         API2 -->|Embed question| Emb2[OpenAI Embeddings API]
-        Emb2 --> Search[FAISS Vector Search top-k]
+        Emb2 --> Search[Qdrant Vector Search top-k]
         Search -->|Retrieved chunks + sources| Prompt[ASPICE System Prompt<br/>Traceability / Consistency / Verifiability]
         Prompt --> Chat[OpenAI Chat Completions API]
         Chat -->|Answer + sources| FE
@@ -34,7 +34,7 @@ graph TD
 |---|---|
 | Frontend | Plain HTML5 + vanilla JavaScript (no build step, no framework) |
 | Backend | Python 3, FastAPI, Uvicorn |
-| Vector store | FAISS (local, per-workspace index files) |
+| Vector store | Qdrant (local embedded mode, one collection per workspace) |
 | Embeddings / Chat | OpenAI API (`text-embedding-3-small`, `gpt-4o-mini`) |
 | Document parsing | `pypdf` (PDF), `python-docx` (DOCX), plain read (TXT/MD) |
 
@@ -45,10 +45,10 @@ backend/
   app/
     config.py       # paths, env vars, CORS origins, upload limits
     main.py         # FastAPI app: /api/health, /api/upload, /api/query
-    rag_pure.py      # PureRAG: chunking, embeddings, FAISS index, chat prompt
+    rag_pure.py      # PureRAG: chunking, embeddings, vector index, chat prompt
   data/
     raw_docs/        # uploaded source files
-    vector_db/       # one FAISS index + metadata.pkl per workspace_id
+    vector_db/       # Qdrant storage (one collection per workspace_id)
   requirements.txt
   run.py             # entrypoint: python run.py
 frontend/
@@ -126,4 +126,4 @@ Environment variables (in `backend/.env`):
 
 ## Data Storage
 
-Each workspace gets its own isolated FAISS index and metadata file under `backend/data/vector_db/<workspace_id>/`, so documents from different workspaces are never mixed in search results.
+Each workspace gets its own isolated Qdrant collection, stored under `backend/data/vector_db/<workspace_id>/`, so documents from different workspaces are never mixed in search results.
