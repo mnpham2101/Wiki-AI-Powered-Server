@@ -1,25 +1,19 @@
 const API_BASE_URL = "http://localhost:8001/api";
 
-const ASPICE_PROCESSES = [
-  { id: "MAN.3", name: "Project Management" },
-  { id: "SYS.2", name: "System Requirements Analysis" },
-  { id: "SYS.3", name: "System Architectural Design" },
-  { id: "SWE.1", name: "Software Requirements Analysis" },
-  { id: "SWE.2", name: "Software Architectural Design" },
-  { id: "SWE.3", name: "Software Detailed Design" },
-  { id: "SWE.4", name: "Software Unit Verification" },
-];
-
 const state = {
   workspaceId: "project_alpha",
   selectedProcess: "SYS.2",
+  selectedDocId: "",        // Rỗng là tìm tất cả, có ID là tìm đích danh 1 file
+  selectedDocName: "Tất cả tài liệu",
   file: null,
   loading: false,
 };
 
 const els = {
   workspaceId: document.getElementById("workspaceId"),
-  processButtons: document.getElementById("processButtons"),
+  processSelect: document.getElementById("processSelect"),
+  currentProcLabel: document.getElementById("currentProcLabel"),
+  docListContainer: document.getElementById("docListContainer"),
   uploadTargetProcess: document.getElementById("uploadTargetProcess"),
   uploadForm: document.getElementById("uploadForm"),
   fileInput: document.getElementById("fileInput"),
@@ -34,65 +28,124 @@ const els = {
   sendBtn: document.getElementById("sendBtn"),
 };
 
-function renderProcessButtons() {
-  els.processButtons.innerHTML = "";
-  for (const proc of ASPICE_PROCESSES) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "process-btn" + (proc.id === state.selectedProcess ? " active" : "");
-    btn.textContent = `${proc.id}: ${proc.name}`;
-    btn.addEventListener("click", () => {
-      state.selectedProcess = proc.id;
-      els.uploadTargetProcess.textContent = proc.id;
-      els.headerProcess.textContent = proc.id;
-      renderProcessButtons();
-    });
-    els.processButtons.appendChild(btn);
+// 1. Tải danh sách tài liệu từ Backend
+async function fetchWorkspaceFiles() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/files?workspace_id=${state.workspaceId}`);
+    if (!res.ok) return [];
+    return await res.json();
+  } catch (err) {
+    console.error("Lỗi khi tải danh sách file:", err);
+    return [];
   }
 }
 
+// 2. Render danh sách tài liệu theo Process đang chọn
+async function renderDocMenu() {
+  els.currentProcLabel.textContent = state.selectedProcess;
+  els.uploadTargetProcess.textContent = state.selectedProcess;
+  if (els.headerProcess) els.headerProcess.textContent = `${state.selectedProcess} > ${state.selectedDocName}`;
+
+  const allFiles = await fetchWorkspaceFiles();
+  const processFiles = allFiles.filter(f => !f.process_id || f.process_id === state.selectedProcess);
+
+  els.docListContainer.innerHTML = "";
+
+  // Mục "Tất cả tài liệu"
+  const allItem = document.createElement("div");
+  allItem.className = `doc-item ${state.selectedDocId === "" ? "active" : ""}`;
+  allItem.innerHTML = `🌐 <span>Tất cả tài liệu (${processFiles.length})</span>`;
+  allItem.addEventListener("click", () => {
+    state.selectedDocId = "";
+    state.selectedDocName = "Tất cả tài liệu";
+    renderDocMenu();
+  });
+  els.docListContainer.appendChild(allItem);
+
+  // Danh sách các file riêng lẻ
+  if (processFiles.length === 0) {
+    const emptyNotice = document.createElement("div");
+    emptyNotice.className = "doc-empty";
+    emptyNotice.textContent = "Chưa có tài liệu nào.";
+    els.docListContainer.appendChild(emptyNotice);
+    return;
+  }
+
+  for (const file of processFiles) {
+    const item = document.createElement("div");
+    item.className = `doc-item ${state.selectedDocId === file.file_id ? "active" : ""}`;
+    item.innerHTML = `📄 <span title="${file.original_filename}">${file.original_filename}</span>`;
+    item.addEventListener("click", () => {
+      state.selectedDocId = file.file_id;
+      state.selectedDocName = file.original_filename;
+      renderDocMenu();
+    });
+    els.docListContainer.appendChild(item);
+  }
+}
+
+// Lắng nghe đổi Process trong dropdown
+els.processSelect.addEventListener("change", (e) => {
+  state.selectedProcess = e.target.value;
+  state.selectedDocId = "";
+  state.selectedDocName = "Tất cả tài liệu";
+  renderDocMenu();
+});
+
 els.workspaceId.addEventListener("input", (e) => {
   state.workspaceId = e.target.value;
-  els.headerWorkspace.textContent = state.workspaceId;
+  if (els.headerWorkspace) els.headerWorkspace.textContent = state.workspaceId;
+  renderDocMenu();
 });
 
 els.fileInput.addEventListener("change", (e) => {
   state.file = e.target.files?.[0] || null;
-  els.uploadBtn.style.display = state.file ? "flex" : "none";
+  els.uploadBtn.style.display = state.file ? "block" : "none";
 });
 
-async function uploadDocument(workspaceId, processId, file) {
-  const formData = new FormData();
-  formData.append("workspace_id", workspaceId);
-  formData.append("process_id", processId);
-  formData.append("file", file);
+// Upload Document
+els.uploadForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!state.file) return;
+  els.uploadStatus.textContent = "Đang tải lên và kiểm tra...";
+  try {
+    const formData = new FormData();
+    formData.append("workspace_id", state.workspaceId);
+    formData.append("process_id", state.selectedProcess);
+    formData.append("file", state.file);
 
-  const res = await fetch(`${API_BASE_URL}/upload`, {
-    method: "POST",
-    body: formData,
-  });
+    const res = await fetch(`${API_BASE_URL}/upload`, { method: "POST", body: formData });
+    const data = await res.json();
 
-  if (!res.ok) {
-    const detail = await res.json().catch(() => null);
-    throw new Error(detail?.detail || "Lỗi khi tải lên tài liệu");
+    if (data.chunk_count === 0 && data.warnings?.length > 0) {
+      els.uploadStatus.textContent = `⚠️ ${data.warnings[0]}`;
+    } else {
+      els.uploadStatus.textContent = `✅ Thành công! Đã lưu ${data.chunk_count} chunks từ file ${data.original_filename}`;
+    }
+
+    state.file = null;
+    els.fileInput.value = "";
+    els.uploadBtn.style.display = "none";
+    await renderDocMenu(); // Cập nhật lại danh sách file ngay lập tức
+  } catch (err) {
+    els.uploadStatus.textContent = err.message || "Lỗi tải lên tài liệu.";
   }
-  return res.json();
-}
+});
 
-async function queryWorkspace(workspaceId, question) {
+// Truy vấn AI (kèm doc_id nếu được chọn)
+async function queryWorkspace(question) {
   const payload = {
-    workspace_id: workspaceId,
+    workspace_id: state.workspaceId,
     question,
     process_id: state.selectedProcess,
+    doc_id: state.selectedDocId || null, // <--- LỌC ĐÍCH DANH FILE
     mode: "general",
-    k: 5,
+    k: 8,
   };
 
   const res = await fetch(`${API_BASE_URL}/query`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
 
@@ -103,28 +156,11 @@ async function queryWorkspace(workspaceId, question) {
   return res.json();
 }
 
-els.uploadForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!state.file) return;
-  els.uploadStatus.textContent = "Đang tải lên và embedding văn bản...";
-  try {
-    const res = await uploadDocument(state.workspaceId, state.selectedProcess, state.file);
-    // [ĐÃ SỬA] Đổi sang chunk_count và original_filename
-    els.uploadStatus.textContent = `Thành công! Đã lưu ${res.chunk_count} chunks từ file ${res.original_filename}`;
-    state.file = null;
-    els.fileInput.value = "";
-    els.uploadBtn.style.display = "none";
-  } catch (err) {
-    els.uploadStatus.textContent = err.message || "Lỗi tải lên tài liệu.";
-  }
-});
-
 function addMessage(role, content, sources) {
-  els.emptyState.style.display = "none";
+  if (els.emptyState) els.emptyState.style.display = "none";
 
   const row = document.createElement("div");
   row.className = `msg-row ${role}`;
-
   const bubble = document.createElement("div");
   bubble.className = "bubble";
 
@@ -135,7 +171,6 @@ function addMessage(role, content, sources) {
   if (sources && sources.length > 0) {
     const sourcesDiv = document.createElement("div");
     sourcesDiv.className = "sources";
-
     const title = document.createElement("span");
     title.className = "src-title";
     title.textContent = "📚 Nguồn tham khảo (ASPICE Traceability):";
@@ -144,7 +179,6 @@ function addMessage(role, content, sources) {
     for (const src of sources) {
       const item = document.createElement("div");
       item.className = "src-item";
-      // [ĐÃ SỬA] Hiển thị đúng label, tên file và mục heading
       const heading = src.heading_path ? ` - ${src.heading_path}` : "";
       item.textContent = `[${src.label}] ${src.source_filename}${heading}`;
       sourcesDiv.appendChild(item);
@@ -160,7 +194,6 @@ function addMessage(role, content, sources) {
 function setLoading(loading) {
   state.loading = loading;
   els.sendBtn.disabled = loading || !els.question.value.trim();
-
   const existing = document.getElementById("loadingBubble");
   if (loading) {
     if (existing) return;
@@ -170,7 +203,7 @@ function setLoading(loading) {
     const bubble = document.createElement("div");
     bubble.className = "bubble";
     bubble.style.opacity = "0.7";
-    bubble.textContent = "Loading...";
+    bubble.textContent = `AI đang quét tài liệu [${state.selectedDocName}]...`;
     row.appendChild(bubble);
     els.chat.appendChild(row);
     els.chat.scrollTop = els.chat.scrollHeight;
@@ -194,7 +227,7 @@ els.chatForm.addEventListener("submit", async (e) => {
   setLoading(true);
 
   try {
-    const res = await queryWorkspace(state.workspaceId, question);
+    const res = await queryWorkspace(question);
     setLoading(false);
     addMessage("assistant", res.answer, res.sources);
   } catch (err) {
@@ -203,4 +236,5 @@ els.chatForm.addEventListener("submit", async (e) => {
   }
 });
 
-renderProcessButtons();
+// Khởi chạy ban đầu
+renderDocMenu();

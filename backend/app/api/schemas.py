@@ -12,6 +12,7 @@ class QueryRequest(BaseModel):
     workspace_id: str
     question: str = Field(min_length=1)
     process_id: str | None = None
+    doc_id: str | None = None
     mode: Mode = "general"
     k: int | None = Field(default=None, ge=1, le=20)  # None: server default (DEFAULT_K, 5)
 

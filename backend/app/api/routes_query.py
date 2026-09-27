@@ -77,9 +77,17 @@ def query(request: Request, body: QueryRequest) -> QueryResponse:
         raise ApiError(404, "workspace_not_found", f"Workspace {body.workspace_id!r} has no indexed documents.")
 
     k = body.k or deps.settings.default_k
+    
+    # Nếu không tìm thấy theo filter, cho phép fallback tìm trên toàn bộ workspace
     filters = {"process_id": process_id} if process_id else None
+
     retrieved = deps.retriever.retrieve(body.workspace_id, body.question, k, filters)
-    # === THÊM 3 DÒNG NÀY ĐỂ DEBUG ===
+    
+    # NẾU KHÔNG CÓ CHUNKS TRONG NHÓM NÀY, TỰ ĐỘNG TÌM TRÊN TOÀN WORKSPACE
+    if not retrieved and process_id:
+        print(f"Không thấy trong nhóm {process_id}, đang tìm trên toàn bộ workspace...")
+        retrieved = deps.retriever.retrieve(body.workspace_id, body.question, k, None)
+
     print(f"\n======== SỐ CHUNKS TÌM ĐƯỢC: {len(retrieved)} ========")
     for idx, r in enumerate(retrieved):
         print(f"--- Chunk {idx+1}: text = {r.chunk.text[:150]!r} | file = {r.chunk.source_filename!r}")

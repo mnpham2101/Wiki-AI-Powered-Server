@@ -46,10 +46,34 @@ def upload(
     client_name = file.filename or ""
     if not client_name:
         raise ApiError(400, "missing_filename", "The uploaded file has no name.")
+    
+    clean_filename = Path(client_name.replace("\\", "/")).name
     ext = Path(client_name).suffix.lower()
     if ext not in ALLOWED_EXTENSIONS:
         raise ApiError(415, "unsupported_type", f"Unsupported file type {ext or '(none)'!r}; allowed: "
                        + ", ".join(sorted(ALLOWED_EXTENSIONS)) + ".")
+
+    # === [KIỂM TRA TRÙNG LẶP] ===
+    existing_files = storage.list_files(settings, workspace_id)
+    for existing in existing_files:
+        if existing.get("original_filename") == clean_filename:
+            log.info("File '%s' already exists in workspace '%s'. Skipping ingestion.", clean_filename, workspace_id)
+            return UploadResponse(
+                file_id=existing.get("file_id", "existing"),
+                original_filename=clean_filename,
+                content_type=file.content_type or "application/octet-stream",
+                size_bytes=existing.get("size_bytes", 0),
+                workspace_id=workspace_id,
+                process_id=existing.get("process_id", process_id),
+                uploaded_at=existing.get("uploaded_at", datetime.now(timezone.utc).isoformat()),
+                document_id=existing.get("file_id", "existing"),
+                format="skipped",
+                chunk_count=0,
+                counts_by_type={},
+                warnings=[f"Tài liệu '{clean_filename}' đã tồn tại trong workspace này. Đã bỏ qua bước embedding để chống trùng lặp!"],
+            )
+    # ==============================
+
     if deps.ingestor is None:
         raise ApiError(503, "ingestor_not_configured", "No ingestion backend is wired.")
 
@@ -67,7 +91,7 @@ def upload(
 
     info = FileInfo(
         file_id=file_id,
-        original_filename=Path(client_name.replace("\\", "/")).name,
+        original_filename=clean_filename,
         content_type=file.content_type or "application/octet-stream",
         size_bytes=size,
         workspace_id=workspace_id,
@@ -84,7 +108,6 @@ def upload(
         counts_by_type=result.counts_by_type,
         warnings=result.warnings,
     )
-
 
 @router.get("/api/files", response_model=list[FileInfo])
 def list_files(request: Request, workspace_id: str) -> list[FileInfo]:

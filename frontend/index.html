@@ -8,7 +8,7 @@
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
     background: #030712;
     color: #f3f4f6;
     height: 100vh;
@@ -18,46 +18,63 @@
 
   /* Sidebar */
   aside {
-    width: 320px;
+    width: 340px;
     background: #111827;
     border-right: 1px solid #1f2937;
     display: flex;
     flex-direction: column;
     padding: 16px;
+    gap: 16px;
   }
-  .brand { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; }
-  .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.05em; margin: 0; }
-  .label { font-size: 11px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.05em; margin: 0; color: #fff; }
+  .label { font-size: 11px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; display: block; }
 
   .workspace-box {
-    display: flex; align-items: center; gap: 8px; margin-top: 8px;
-    background: #1f2937; padding: 8px; border-radius: 8px; border: 1px solid #374151;
+    display: flex; align-items: center; gap: 8px;
+    background: #1f2937; padding: 8px 12px; border-radius: 8px; border: 1px solid #374151;
   }
   .workspace-box input {
     background: transparent; border: none; outline: none; color: #fff;
-    font-size: 14px; font-weight: 500; width: 100%;
+    font-size: 13px; font-weight: 500; width: 100%;
   }
 
-  .process-list { flex: 1; overflow-y: auto; margin-top: 8px; }
-  .process-btn {
-    width: 100%; text-align: left; padding: 8px 12px; border-radius: 6px;
-    font-size: 14px; margin-bottom: 4px; border: none; cursor: pointer;
-    background: transparent; color: #d1d5db; transition: background 0.15s;
+  /* Process Selector */
+  .select-box {
+    width: 100%; padding: 8px 12px; background: #1f2937; color: #60a5fa;
+    border: 1px solid #3b82f6; border-radius: 8px; font-size: 13px; font-weight: 600;
+    outline: none; cursor: pointer;
   }
-  .process-btn:hover { background: #1f2937; }
-  .process-btn.active { background: #2563eb; color: #fff; font-weight: 500; }
+  .select-box option { background: #111827; color: #f3f4f6; }
 
-  .upload-box { margin-top: 16px; padding-top: 16px; border-top: 1px solid #1f2937; }
-  .upload-box input[type="file"] { width: 100%; font-size: 12px; color: #9ca3af; margin-top: 8px; }
+  /* Document Menu List */
+  .doc-section { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .doc-list {
+    flex: 1; overflow-y: auto; background: #0b0f19; border: 1px solid #1f2937;
+    border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .doc-item {
+    padding: 8px 10px; border-radius: 6px; font-size: 13px; cursor: pointer;
+    color: #9ca3af; display: flex; align-items: center; gap: 8px; transition: all 0.15s;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .doc-item:hover { background: #1f2937; color: #f3f4f6; }
+  .doc-item.active { background: #2563eb; color: #fff; font-weight: 600; }
+  .doc-item span { overflow: hidden; text-overflow: ellipsis; }
+  .doc-empty { font-size: 12px; color: #6b7280; text-align: center; padding: 20px 8px; }
+
+  /* Upload Box */
+  .upload-box { padding-top: 12px; border-top: 1px solid #1f2937; }
+  .upload-box input[type="file"] { width: 100%; font-size: 12px; color: #9ca3af; margin-top: 6px; }
   .upload-btn {
-    width: 100%; margin-top: 8px; padding: 6px; border: none; border-radius: 6px;
+    width: 100%; margin-top: 8px; padding: 8px; border: none; border-radius: 6px;
     background: #16a34a; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
     display: none;
   }
   .upload-btn:hover { background: #15803d; }
-  #uploadStatus { font-size: 12px; color: #93c5fd; margin-top: 8px; }
+  #uploadStatus { font-size: 12px; margin-top: 8px; line-height: 1.4; }
 
-  /* Chat section */
+  /* Chat Section */
   section { flex: 1; display: flex; flex-direction: column; }
   header {
     height: 56px; border-bottom: 1px solid #1f2937; padding: 0 24px;
@@ -76,15 +93,15 @@
   .msg-row { display: flex; flex-direction: column; }
   .msg-row.user { align-items: flex-end; }
   .msg-row.assistant { align-items: flex-start; }
-  .bubble { max-width: 640px; border-radius: 16px; padding: 12px 16px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+  .bubble { max-width: 720px; border-radius: 16px; padding: 14px 18px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
   .msg-row.user .bubble { background: #2563eb; color: #fff; border-bottom-right-radius: 2px; }
   .msg-row.assistant .bubble { background: #111827; border: 1px solid #1f2937; color: #e5e7eb; border-bottom-left-radius: 2px; }
 
   .sources { margin-top: 12px; padding-top: 12px; border-top: 1px solid #1f2937; font-size: 12px; color: #9ca3af; }
   .sources .src-title { font-weight: 600; color: #d1d5db; display: block; margin-bottom: 4px; }
-  .sources .src-item { color: #60a5fa; font-family: monospace; }
+  .sources .src-item { color: #60a5fa; font-family: monospace; margin-top: 2px; }
 
-  footer { padding: 16px; border-top: 1px solid #1f2937; background: rgba(17,24,39,0.5); }
+  footer { padding: 16px 24px; border-top: 1px solid #1f2937; background: rgba(17,24,39,0.5); }
   #chatForm { max-width: 900px; margin: 0 auto; display: flex; gap: 8px; }
   #question {
     flex: 1; background: #1f2937; border: 1px solid #374151; border-radius: 12px;
@@ -93,8 +110,8 @@
   #question::placeholder { color: #6b7280; }
   #question:focus { border-color: #3b82f6; }
   #sendBtn {
-    background: #2563eb; border: none; border-radius: 12px; padding: 0 20px;
-    color: #fff; cursor: pointer; font-size: 14px;
+    background: #2563eb; border: none; border-radius: 12px; padding: 0 24px;
+    color: #fff; cursor: pointer; font-size: 14px; font-weight: 600;
   }
   #sendBtn:hover:not(:disabled) { background: #1d4ed8; }
   #sendBtn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -107,20 +124,40 @@
       <h1>ASPICE Workspace</h1>
     </div>
 
+    <!-- 1. Workspace ID -->
     <div>
-      <div class="label">Workspace (Project)</div>
+      <span class="label">Workspace (Project)</span>
       <div class="workspace-box">
         <input type="text" id="workspaceId" value="project_alpha">
       </div>
     </div>
 
-    <div class="process-list">
-      <div class="label" style="margin-top:16px;">ASPICE Process Groups</div>
-      <div id="processButtons" style="margin-top:8px;"></div>
+    <!-- 2. ASPICE Process Group Dropdown -->
+    <div>
+      <span class="label">ASPICE Process Group</span>
+      <select id="processSelect" class="select-box">
+        <option value="MAN.3">MAN.3: Project Management</option>
+        <option value="SYS.2" selected>SYS.2: System Requirements Analysis</option>
+        <option value="SYS.3">SYS.3: System Architectural Design</option>
+        <option value="SWE.1">SWE.1: Software Requirements Analysis</option>
+        <option value="SWE.2">SWE.2: Software Architectural Design</option>
+        <option value="SWE.3">SWE.3: Software Detailed Design</option>
+        <option value="SWE.4">SWE.4: Software Unit Verification</option>
+      </select>
     </div>
 
+    <!-- 3. Document Menu List -->
+    <div class="doc-section">
+      <span class="label">Tài liệu trong <span id="currentProcLabel" style="color:#60a5fa;">SYS.2</span></span>
+      <div id="docListContainer" class="doc-list">
+        <!-- Render tự động qua app.js -->
+        <div class="doc-item active" data-doc-id="">🌐 <span>Tất cả tài liệu</span></div>
+      </div>
+    </div>
+
+    <!-- 4. Upload File Box -->
     <div class="upload-box">
-      <div class="label">Upload Doc to <span id="uploadTargetProcess">SYS.2</span></div>
+      <span class="label">Upload vào <span id="uploadTargetProcess" style="color:#60a5fa;">SYS.2</span></span>
       <form id="uploadForm">
         <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md">
         <button type="submit" class="upload-btn" id="uploadBtn">Upload &amp; Embed</button>
@@ -132,22 +169,22 @@
   <section>
     <header>
       <div style="display:flex; align-items:center; gap:8px;">
-        <span class="badge">Active Process: <span id="headerProcess">SYS.2</span></span>
+        <span class="badge" id="headerProcess">SYS.2 > Tất cả tài liệu</span>
         <span class="ws-name">Workspace: <strong id="headerWorkspace">project_alpha</strong></span>
       </div>
-      <div style="font-size:12px; color:#9ca3af; font-family:monospace;">Offline RAG Engine (OpenAI + FAISS)</div>
+      <div style="font-size:12px; color:#9ca3af; font-family:monospace;">Qdrant + Gemini RAG Engine</div>
     </header>
 
     <div id="chat">
       <div class="empty-state" id="emptyState">
         <h3>Chưa có cuộc hội thoại nào</h3>
-        <p>Hãy upload tài liệu vào từng Process ASPICE bên trái và bắt đầu tra cứu, kiểm định tính Traceability, Consistency với AI.</p>
+        <p>Chọn quy trình ASPICE và tài liệu cụ thể bên trái để bắt đầu tra cứu chính xác 100% với AI.</p>
       </div>
     </div>
 
     <footer>
       <form id="chatForm">
-        <input type="text" id="question" placeholder="Nhập câu hỏi (Ví dụ: Kiểm tra tính traceability của yêu cầu SYS.2 với SYS.3)..." autocomplete="off">
+        <input type="text" id="question" placeholder="Nhập câu hỏi tra cứu theo tài liệu đã chọn..." autocomplete="off">
         <button type="submit" id="sendBtn">Gửi</button>
       </form>
     </footer>
