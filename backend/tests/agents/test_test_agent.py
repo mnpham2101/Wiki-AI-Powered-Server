@@ -80,3 +80,18 @@ def test_run_wraps_llm_failure_as_agent_error():
     agent = TestAgent(_Retriever([_chunk(1)]), _Renderer(), _LLM(error=LLMError("boom")))
     with pytest.raises(AgentError, match="could not get an answer"):
         agent.run("ws", "q")
+
+
+def test_run_wraps_retriever_failure_as_agent_error():
+    # A down embedder or vector store raises whatever error type the
+    # retriever's own dependencies use (Retriever declares none); this must
+    # become a clean AgentError, not crash the route as an unhandled 500 -
+    # reproduces a real failure seen live: the embedding call inside
+    # retrieval failed with a plain RuntimeError from the provider.
+    class _FailingRetriever:
+        def retrieve(self, workspace_id, query, k=5, filters=None):
+            raise RuntimeError("embedding request failed: 403 key_model_access_denied")
+
+    agent = TestAgent(_FailingRetriever(), _Renderer(), _LLM())
+    with pytest.raises(AgentError, match="could not retrieve context"):
+        agent.run("ws", "q")

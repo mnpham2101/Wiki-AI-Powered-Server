@@ -60,7 +60,12 @@ class TestAgent:
     ) -> tuple[str, list[SourceRef]]:
         """The pipeline's answer and its sources for `question`, unedited."""
         filters = {"process_id": process_id} if process_id else None
-        retrieved = self._retriever.retrieve(workspace_id, question, k or self._default_k, filters)
+        try:
+            retrieved = self._retriever.retrieve(workspace_id, question, k or self._default_k, filters)
+        except Exception as exc:  # noqa: BLE001 - Retriever declares no error type; any failure here
+            # (a down embedder, a down vector store) must surface as a clean
+            # AgentError, not crash the route as an unhandled 500.
+            raise AgentError(f"test agent could not retrieve context: {exc}") from exc
         if not retrieved:
             return NO_EVIDENCE_ANSWER, []
 
