@@ -4,6 +4,8 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.agents.routes import router as agent_runs_router
+
 from . import routes_files, routes_health, routes_query
 from .defaults import build_default_deps
 from .deps import Deps
@@ -24,4 +26,5 @@ def create_app(deps: Deps | None = None) -> FastAPI:
     app.include_router(routes_health.router)
     app.include_router(routes_files.router)
     app.include_router(routes_query.router)
+    app.include_router(agent_runs_router)
     return app
