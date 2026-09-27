@@ -1,9 +1,11 @@
 """Types of the agent evaluation layer (TASK-405/503).
 
 An AgentRun is one test question run through the RAG pipeline (Test Agent)
-and judged by an LLM reviewer (Reviewer Agent); a human then approves or
-rejects the verdict. `AgentRun` is mutable (unlike the frozen value types
-below) because approve/reject updates it in place before it is re-persisted.
+and judged by one or more LLM reviewers (Reviewer Agents, one per ASPICE
+mode - general/traceability/consistency/verifiability); a human then
+approves or rejects the verdicts. `AgentRun` is mutable (unlike the frozen
+value types below) because approve/reject updates it in place before it is
+re-persisted.
 """
 from __future__ import annotations
 
@@ -32,8 +34,12 @@ class SourceRef:
 
 @dataclass(frozen=True)
 class ReviewResult:
-    """The Reviewer Agent's judgement of one answer. `uncertain` is a valid,
-    intentional outcome: the agent is told to prefer it over guessing."""
+    """One Reviewer Agent's judgement of one answer. `mode` names which
+    persona produced it ("general", "traceability", "consistency",
+    "verifiability", ...) - not to be confused with `AgentRun.reviewer`,
+    the human who later approves/rejects. `uncertain` is a valid, intentional
+    outcome: the agent is told to prefer it over guessing."""
+    mode: str
     faithfulness: Verdict
     relevance: Verdict
     confidence: float  # 0.0-1.0
@@ -42,7 +48,9 @@ class ReviewResult:
 
 @dataclass
 class AgentRun:
-    """One test question, its RAG answer, and its review - end to end."""
+    """One test question, its RAG answer, and every reviewer's verdict on
+    it - end to end. `reviews` holds one `ReviewResult` per mode reviewed
+    (one by default: the mode the answer itself was generated in)."""
     run_id: str
     workspace_id: str
     process_id: str
@@ -50,7 +58,7 @@ class AgentRun:
     expected_answer: str
     answer: str
     sources: list[SourceRef]
-    review: ReviewResult
+    reviews: list[ReviewResult]
     created_at: str
     status: RunStatus = "pending_review"
     reviewer: str = ""

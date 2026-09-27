@@ -68,6 +68,7 @@ def test_load_personas_dir_rejects_duplicate_names(tmp_path):
 
 def test_shipped_personas_load_and_are_named_correctly():
     personas = load_personas_dir(PERSONAS_DIR)
-    assert set(personas) == {"test_agent", "reviewer_agent"}
+    assert set(personas) == {"test_agent", "general", "traceability", "consistency", "verifiability"}
     assert "Test Agent" in personas["test_agent"].system_prompt
-    assert "Business Analyst" in personas["reviewer_agent"].system_prompt
+    for mode in ("general", "traceability", "consistency", "verifiability"):
+        assert "Business Analyst" in personas[mode].system_prompt

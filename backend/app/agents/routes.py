@@ -19,7 +19,7 @@ from app.api.routes_files import check_ids
 
 from .manager import AgentManager, BatchCase
 from .models import AgentError, AgentRun
-from .reviewer_agent import ReviewerAgent
+from .reviewer_agent import build_reviewers
 from .schemas import (AgentRunBatchRequest, AgentRunBatchResponse, AgentRunRequest, AgentRunResponse,
                        BatchErrorOut, DecisionRequest)
 from .storage import get_run, list_runs, update_run
@@ -37,11 +37,19 @@ def _manager(request: Request) -> AgentManager:
         raise ApiError(503, "agents_not_configured", "Retrieval, prompts or the LLM are not wired yet.")
     manager = AgentManager(
         TestAgent(deps.retriever, deps.renderer, deps.llm),
-        ReviewerAgent(deps.llm),
+        build_reviewers(deps.llm),
         deps.settings.data_dir,
     )
     request.app.state.agent_manager = manager
     return manager
+
+
+@router.get("/api/agent-runs/review-modes", response_model=list[str])
+def list_review_modes(request: Request) -> list[str]:
+    """Every ASPICE mode with a registered specialist reviewer - lets a
+    caller build `review_modes` for a full multi-specialist audit without
+    hardcoding the list."""
+    return _manager(request).review_modes
 
 
 def _to_response(run: AgentRun) -> AgentRunResponse:
@@ -62,7 +70,7 @@ def create_run(request: Request, body: AgentRunRequest) -> AgentRunResponse:
     try:
         run = manager.run_case(
             body.workspace_id, body.question, process_id=process_id,
-            mode=body.mode, expected_answer=body.expected_answer,
+            mode=body.mode, expected_answer=body.expected_answer, review_modes=body.review_modes,
         )
     except AgentError as exc:
         raise ApiError(502, "agent_run_failed", str(exc)) from exc
@@ -75,7 +83,8 @@ def create_batch(request: Request, body: AgentRunBatchRequest) -> AgentRunBatchR
     manager = _manager(request)
     _require_workspace(request, body.workspace_id)
     cases = [BatchCase(question=c.question, process_id=c.process_id, mode=c.mode,
-                        expected_answer=c.expected_answer) for c in body.cases]
+                        expected_answer=c.expected_answer,
+                        review_modes=tuple(c.review_modes) if c.review_modes else None) for c in body.cases]
     result = manager.run_batch(body.workspace_id, cases)
     return AgentRunBatchResponse(
         runs=[_to_response(r) for r in result.runs],

@@ -13,6 +13,7 @@ class SourceOut(BaseModel):
 
 
 class ReviewOut(BaseModel):
+    mode: str
     faithfulness: str
     relevance: str
     confidence: float
@@ -25,6 +26,7 @@ class AgentRunRequest(BaseModel):
     process_id: str = ""
     mode: str = "general"
     expected_answer: str = ""
+    review_modes: list[str] | None = None  # default: review with `mode` only
 
 
 class AgentRunResponse(BaseModel):
@@ -35,7 +37,7 @@ class AgentRunResponse(BaseModel):
     expected_answer: str
     answer: str
     sources: list[SourceOut]
-    review: ReviewOut
+    reviews: list[ReviewOut]
     status: str
     created_at: str
     reviewer: str = ""
@@ -48,6 +50,7 @@ class BatchCaseIn(BaseModel):
     process_id: str = ""
     mode: str = "general"
     expected_answer: str = ""
+    review_modes: list[str] | None = None
 
 
 class AgentRunBatchRequest(BaseModel):

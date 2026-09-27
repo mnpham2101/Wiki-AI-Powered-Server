@@ -21,7 +21,7 @@ def _runs_path(data_dir: Path, workspace_id: str) -> Path:
 def _from_dict(data: dict) -> AgentRun:
     data = dict(data)
     data["sources"] = [SourceRef(**s) for s in data["sources"]]
-    data["review"] = ReviewResult(**data["review"])
+    data["reviews"] = [ReviewResult(**r) for r in data["reviews"]]
     return AgentRun(**data)
 
 

@@ -8,7 +8,7 @@ def _run(run_id="r1", workspace_id="ws"):
     return AgentRun(
         run_id=run_id, workspace_id=workspace_id, process_id="", question="q", expected_answer="",
         answer="a", sources=[SourceRef(1, "spec.md", "Spec > 1", "text", "Evidence.")],
-        review=ReviewResult("pass", "pass", 0.9, "ok"), created_at="2026-01-01T00:00:00+00:00",
+        reviews=[ReviewResult("general", "pass", "pass", 0.9, "ok")], created_at="2026-01-01T00:00:00+00:00",
     )
 
 
@@ -17,7 +17,7 @@ def test_save_and_list_round_trips_nested_dataclasses(tmp_path):
     [run] = list_runs(tmp_path, "ws")
     assert run.run_id == "r1"
     assert run.sources[0].source_filename == "spec.md"
-    assert run.review.confidence == 0.9
+    assert run.reviews[0].mode == "general" and run.reviews[0].confidence == 0.9
 
 
 def test_list_runs_is_empty_for_an_unknown_workspace(tmp_path):

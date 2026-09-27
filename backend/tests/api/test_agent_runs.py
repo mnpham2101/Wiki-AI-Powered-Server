@@ -36,9 +36,36 @@ def test_create_run_end_to_end_returns_pending_review(make_client, seed_workspac
     body = r.json()
     assert body["answer"] == "The answer [1]."
     assert body["status"] == "pending_review"
-    assert body["review"] == {"faithfulness": "pass", "relevance": "pass", "confidence": 0.9,
-                               "reasoning": "Grounded and relevant."}
+    assert body["reviews"] == [{"mode": "general", "faithfulness": "pass", "relevance": "pass",
+                                 "confidence": 0.9, "reasoning": "Grounded and relevant."}]
     assert len(body["sources"]) == 1 and body["sources"][0]["label"] == 1
+
+
+def test_review_modes_lists_every_registered_specialist(make_client, seed_workspace):
+    client, _ = _rig(make_client, seed_workspace, llm=_SequenceLLM([]))
+    r = client.get("/api/agent-runs/review-modes")
+    assert r.status_code == 200
+    assert set(r.json()) == {"general", "traceability", "consistency", "verifiability"}
+
+
+def test_create_run_with_traceability_mode_uses_the_traceability_specialist(make_client, seed_workspace):
+    client, _ = _rig(make_client, seed_workspace, llm=_SequenceLLM(["The answer [1].", VERDICT_JSON]))
+    r = client.post("/api/agent-runs", json={"workspace_id": "demo", "question": "q", "mode": "traceability"})
+    assert r.status_code == 200, r.text
+    assert r.json()["reviews"][0]["mode"] == "traceability"
+
+
+def test_create_run_with_explicit_review_modes_runs_every_one(make_client, seed_workspace):
+    verdict = lambda mode: f'{{"faithfulness":"pass","relevance":"pass","confidence":0.8,"reasoning":"{mode}"}}'
+    llm = _SequenceLLM(["The answer [1].", verdict("g"), verdict("t"), verdict("c")])
+    client, _ = _rig(make_client, seed_workspace, llm=llm)
+    r = client.post("/api/agent-runs", json={
+        "workspace_id": "demo", "question": "q",
+        "review_modes": ["general", "traceability", "consistency"],
+    })
+    assert r.status_code == 200, r.text
+    modes = [rv["mode"] for rv in r.json()["reviews"]]
+    assert modes == ["general", "traceability", "consistency"]
 
 
 def test_create_run_persists_so_it_can_be_listed_and_fetched(make_client, seed_workspace):
