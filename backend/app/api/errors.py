@@ -59,5 +59,8 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception) -> JSONResponse:
+        if exc.__class__.__name__ == "EmbeddingError":
+            log.error("Embedding failure: %s", exc)
+            return error_response(503, "embedding_failed", str(exc) or "The embedding service failed; check the OpenAI API key and try again.")
         log.exception("Unhandled error on %s %s", request.method, request.url.path)
         return error_response(500, "internal_error", "Internal server error.")

@@ -5,7 +5,13 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 from .ports import Ingestor, LLMClient, PromptRenderer, Retriever
+
+for env_file in (Path(__file__).resolve().parents[3] / ".env", Path(__file__).resolve().parents[2] / ".env"):
+    if env_file.exists():
+        load_dotenv(env_file)
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 ALLOWED_EXTENSIONS = frozenset({".pdf", ".docx", ".txt", ".md"})
@@ -16,7 +22,12 @@ class Settings:
     """Read from the environment (backend/.env); names match the README."""
     data_dir: Path = BACKEND_ROOT / "data"
     max_upload_mb: int = 20
-    cors_origins: tuple[str, ...] = ("http://localhost:3000",)
+    cors_origins: tuple[str, ...] = (
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    )
     openai_api_key: str = ""
     llm_model: str = "gpt-4o-mini"
     llm_timeout_s: float = 60.0
@@ -37,7 +48,8 @@ class Settings:
     @classmethod
     def from_env(cls) -> "Settings":
         env = os.environ
-        origins = tuple(o.strip() for o in env.get("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip())
+        defaults = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8000,http://127.0.0.1:8000"
+        origins = tuple(o.strip() for o in env.get("CORS_ORIGINS", defaults).split(",") if o.strip())
         return cls(
             data_dir=Path(env["DATA_DIR"]) if env.get("DATA_DIR") else BACKEND_ROOT / "data",
             max_upload_mb=int(env.get("MAX_UPLOAD_SIZE_MB", "20")),

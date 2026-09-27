@@ -106,10 +106,18 @@ class OpenAILLM:
         return text
 
 
+def _has_valid_openai_key(value: str | None) -> bool:
+    if value is None:
+        return False
+    key = value.strip()
+    return len(key) >= 20 and key.startswith("sk-")
+
+
 def build_default_deps(settings: Settings | None = None) -> Deps:
     """Real wiring: ingest with indexing, hybrid retrieval, the prompt registry
     and OpenAI chat. Every heavy piece is created lazily, on first use."""
     settings = settings or Settings.from_env()
-    llm = OpenAILLM(settings.openai_api_key, settings.llm_model) if settings.openai_api_key else None
+    api_key = settings.openai_api_key.strip() if settings.openai_api_key else ""
+    llm = OpenAILLM(api_key, settings.llm_model) if _has_valid_openai_key(api_key) else None
     return Deps(settings=settings, ingestor=IndexingIngestor(), retriever=LazyRetriever(),
                 renderer=LazyRenderer(), llm=llm)

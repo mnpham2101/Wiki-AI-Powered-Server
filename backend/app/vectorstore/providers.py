@@ -9,16 +9,36 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from .embedder import Embedder, OpenAIEmbedder
+from .embedder import Embedder, FakeEmbedder, OpenAIEmbedder
+from .embedding_tool import EmbeddingTool
 from .qdrant_store import QdrantStore
 from .settings import VectorStoreSettings
 from .store import VectorStore
 
 
+def _has_valid_openai_key(value: str | None) -> bool:
+    if not value:
+        return False
+    key = value.strip()
+    return len(key) >= 20 and key.startswith("sk-")
+
+
+@lru_cache(maxsize=1)
+def get_embedding_tool() -> EmbeddingTool:
+    """The dedicated backend tool used to call the OpenAI embeddings API."""
+    settings = VectorStoreSettings.from_env()
+    if not _has_valid_openai_key(settings.openai_api_key):
+        raise RuntimeError("OPENAI_API_KEY is missing or invalid; local embedding fallback is active.")
+    return EmbeddingTool.from_env()
+
+
 @lru_cache(maxsize=1)
 def get_embedder() -> Embedder:
-    """The configured OpenAI embedder (raises EmbeddingError without OPENAI_API_KEY)."""
-    return OpenAIEmbedder.from_settings(VectorStoreSettings.from_env())
+    """Use the OpenAI embedder when a valid key exists; otherwise use a local hash-based fallback."""
+    settings = VectorStoreSettings.from_env()
+    if _has_valid_openai_key(settings.openai_api_key):
+        return OpenAIEmbedder.from_settings(settings)
+    return FakeEmbedder(settings.embedding_dim)
 
 
 @lru_cache(maxsize=1)
@@ -32,6 +52,7 @@ def get_store() -> VectorStore:
 
 def reset_providers() -> None:
     """Forget the singletons (tests, or after changing the environment)."""
+    get_embedding_tool.cache_clear()
     get_embedder.cache_clear()
     get_store.cache_clear()
 

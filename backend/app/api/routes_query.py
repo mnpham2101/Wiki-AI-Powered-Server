@@ -61,7 +61,7 @@ def query(request: Request, body: QueryRequest) -> QueryResponse:
     deps = request.app.state.deps
     process_id = check_ids(body.workspace_id, body.process_id)
     if deps.llm is None:
-        raise ApiError(500, "llm_not_configured", "No LLM is configured; set OPENAI_API_KEY in backend/.env.")
+        raise ApiError(500, "llm_not_configured", "No LLM is configured; set a valid OPENAI_API_KEY in backend/.env.")
     if deps.retriever is None or deps.renderer is None:
         raise ApiError(503, "rag_not_configured", "The retrieval backend is not wired yet.")
     if not storage.list_files(deps.settings, body.workspace_id):
@@ -71,7 +71,7 @@ def query(request: Request, body: QueryRequest) -> QueryResponse:
     filters = {"process_id": process_id} if process_id else None
     retrieved = deps.retriever.retrieve(body.workspace_id, body.question, k, filters)
     if not retrieved:
-        return QueryResponse(answer=NO_EVIDENCE_ANSWER, sources=[])
+        return QueryResponse(answer=NO_EVIDENCE_ANSWER, sources=[], grounded=False, evidence_count=0)
 
     messages = deps.renderer.render(
         body.mode,
@@ -80,5 +80,17 @@ def query(request: Request, body: QueryRequest) -> QueryResponse:
         process_id=process_id or None,
     )
     answer = deps.llm.complete(messages, timeout=deps.settings.llm_timeout_s)
-    log.info("query workspace=%s mode=%s k=%d sources=%d", body.workspace_id, body.mode, k, len(retrieved))
-    return QueryResponse(answer=answer, sources=build_sources(retrieved))
+    normalized = answer.strip().lower()
+    grounded = (
+        len(retrieved) > 0
+        and "not found in the provided documents" not in normalized
+        and "not found" not in normalized
+        and "insufficient" not in normalized
+    )
+    log.info("query workspace=%s mode=%s k=%d sources=%d grounded=%s", body.workspace_id, body.mode, k, len(retrieved), grounded)
+    return QueryResponse(
+        answer=answer,
+        sources=build_sources(retrieved),
+        grounded=grounded,
+        evidence_count=len(retrieved),
+    )

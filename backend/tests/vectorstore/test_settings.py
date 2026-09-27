@@ -10,6 +10,17 @@ def test_defaults():
 
 
 def test_reads_environment():
-    s = VectorStoreSettings.from_env({"OPENAI_API_KEY": "k", "EMBEDDING_MODEL": "m",
-                                      "EMBEDDING_DIM": "8", "VECTOR_DB_PATH": ":memory:"})
-    assert (s.openai_api_key, s.embedding_model, s.embedding_dim, s.vector_db_path) == ("k", "m", 8, ":memory:")
+    s = VectorStoreSettings.from_env({
+        "OPENAI_API_KEY": "  sk-1234567890abcdefghij  ",
+        "EMBEDDING_MODEL": "m",
+        "EMBEDDING_DIM": "8",
+        "VECTOR_DB_PATH": ":memory:",
+    })
+    assert (s.openai_api_key, s.embedding_model, s.embedding_dim, s.vector_db_path) == (
+        "sk-1234567890abcdefghij", "m", 8, ":memory:"
+    )
+
+
+def test_rejects_invalid_or_blank_keys():
+    assert VectorStoreSettings.from_env({"OPENAI_API_KEY": "   "}).openai_api_key == ""
+    assert VectorStoreSettings.from_env({"OPENAI_API_KEY": "not-a-key"}).openai_api_key == ""
