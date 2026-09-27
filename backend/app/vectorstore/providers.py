@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from .embedder import Embedder, FakeEmbedder, OpenAIEmbedder
+from .embedder import Embedder, FakeEmbedder, GeminiEmbedder, OpenAIEmbedder
 from .embedding_tool import EmbeddingTool
 from .qdrant_store import QdrantStore
 from .settings import VectorStoreSettings
@@ -23,10 +23,19 @@ def _has_valid_openai_key(value: str | None) -> bool:
     return len(key) >= 20 and key.startswith("sk-")
 
 
+def _has_valid_gemini_key(value: str | None) -> bool:
+    if not value:
+        return False
+    key = value.strip()
+    return len(key) >= 20 and key.startswith(("AIza", "AQ."))
+
+
 @lru_cache(maxsize=1)
 def get_embedding_tool() -> EmbeddingTool:
-    """The dedicated backend tool used to call the OpenAI embeddings API."""
+    """The dedicated backend tool used to call the active embeddings API."""
     settings = VectorStoreSettings.from_env()
+    if _has_valid_gemini_key(settings.gemini_api_key):
+        raise RuntimeError("Gemini embeddings use the direct SDK path; use get_embedder() instead.")
     if not _has_valid_openai_key(settings.openai_api_key):
         raise RuntimeError("OPENAI_API_KEY is missing or invalid; local embedding fallback is active.")
     return EmbeddingTool.from_env()
@@ -34,8 +43,10 @@ def get_embedding_tool() -> EmbeddingTool:
 
 @lru_cache(maxsize=1)
 def get_embedder() -> Embedder:
-    """Use the OpenAI embedder when a valid key exists; otherwise use a local hash-based fallback."""
+    """Use the OpenAI or Gemini embedder when a valid key exists; otherwise use a local hash-based fallback."""
     settings = VectorStoreSettings.from_env()
+    if _has_valid_gemini_key(settings.gemini_api_key):
+        return GeminiEmbedder(settings.gemini_api_key, settings.embedding_model, settings.embedding_dim)
     if _has_valid_openai_key(settings.openai_api_key):
         return OpenAIEmbedder.from_settings(settings)
     return FakeEmbedder(settings.embedding_dim)

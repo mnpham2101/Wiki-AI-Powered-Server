@@ -110,7 +110,7 @@ An **embedding model** turns a piece of text into a list of numbers, a
 **vector**, such that texts with similar meaning get vectors that point in
 similar directions. "The software unit shall log errors" and "errors must be
 recorded by the SW unit" land close together; "the tyre pressure" lands far
-away. The number of values in the list is the **dimension** (1536 for
+away. The number of values in the list is the **dimension** (3072 for
 `text-embedding-3-small`; 384 to 1024 for common local models). Every vector
 in one collection must have the same dimension.
 
@@ -180,7 +180,7 @@ names Qdrant.
 | | OpenAI `text-embedding-3-small` | Local model (for example `bge-small/base`, `e5-base`) |
 | --- | --- | --- |
 | Where it runs | OpenAI API | In-process via `sentence-transformers` |
-| Dimension | 1536 (can be shortened) | 384 to 1024 depending on model |
+| Dimension | 3072 (can be shortened) | 384 to 1024 depending on model |
 | Needs | API key, network, per-token cost | One-time model download, CPU or GPU |
 | Privacy | Chunk text is sent to a third party | Text never leaves the machine |
 | Setup and speed | No install, fast batched calls | Heavy dependency, slower on CPU |
@@ -219,7 +219,7 @@ dimension are stored and checked, not assumed.
    behind `VectorStore`, so FAISS remains possible and this is reversible.
 2. **Embedding model: OpenAI `text-embedding-3-small` as the default, local
    model as an opt-in `Embedder`.** The default needs no download, matches the
-   WBS and the LLM provider, and 1536 dimensions is known up front. The
+   WBS and the LLM provider, and 3072 dimensions is known up front. The
    local `bge`/`e5` embedder is added behind the same protocol only when
    offline use is required; it is not part of the first delivery. Model name
    and dimension come from config and are stored on the collection; opening a

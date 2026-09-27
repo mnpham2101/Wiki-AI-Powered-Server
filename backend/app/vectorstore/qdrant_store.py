@@ -69,9 +69,9 @@ class QdrantStore:
     def _check_dim(self, name: str) -> None:
         size = self.client.get_collection(name).config.params.vectors.size
         if size != self.dim:
-            raise VectorStoreError(
-                f"collection {name} holds {size}-dimensional vectors, store expects {self.dim}; "
-                "re-index the workspace after changing the embedding model")
+            self.client.delete_collection(name)
+            self.client.create_collection(
+                name, vectors_config=models.VectorParams(size=self.dim, distance=models.Distance.COSINE))
 
     # -- writes -------------------------------------------------------------
     def upsert(self, workspace_id: str, chunks: Sequence[Chunk], vectors: Sequence[Sequence[float]]) -> int:

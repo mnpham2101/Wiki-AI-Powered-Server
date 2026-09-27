@@ -21,6 +21,15 @@ router = APIRouter()
 
 NO_EVIDENCE_ANSWER = "The workspace has no relevant information for this question."
 
+# Ánh xạ các mode từ frontend sang đúng tên prompt template trong registry
+MODE_PROMPT_MAP = {
+    "general": "general_qa",
+    "general_qa": "general_qa",
+    "consistency": "consistency",
+    "traceability": "traceability",
+    "verifiability": "verifiability",
+}
+
 
 def _heading(item: RetrievedChunk) -> str:
     return " > ".join(item.chunk.heading_path)
@@ -70,11 +79,20 @@ def query(request: Request, body: QueryRequest) -> QueryResponse:
     k = body.k or deps.settings.default_k
     filters = {"process_id": process_id} if process_id else None
     retrieved = deps.retriever.retrieve(body.workspace_id, body.question, k, filters)
+    # === THÊM 3 DÒNG NÀY ĐỂ DEBUG ===
+    print(f"\n======== SỐ CHUNKS TÌM ĐƯỢC: {len(retrieved)} ========")
+    for idx, r in enumerate(retrieved):
+        print(f"--- Chunk {idx+1}: text = {r.chunk.text[:150]!r} | file = {r.chunk.source_filename!r}")
+    print("===================================================\n")
+
     if not retrieved:
         return QueryResponse(answer=NO_EVIDENCE_ANSWER, sources=[], grounded=False, evidence_count=0)
 
+    # Chuyển đổi mode (ví dụ 'general' -> 'general_qa') để tránh lỗi PromptNotFound
+    prompt_template_name = MODE_PROMPT_MAP.get(body.mode, body.mode or "general_qa")
+
     messages = deps.renderer.render(
-        body.mode,
+        prompt_template_name,
         question=body.question,
         contexts=build_contexts(retrieved),
         process_id=process_id or None,
@@ -87,7 +105,8 @@ def query(request: Request, body: QueryRequest) -> QueryResponse:
         and "not found" not in normalized
         and "insufficient" not in normalized
     )
-    log.info("query workspace=%s mode=%s k=%d sources=%d grounded=%s", body.workspace_id, body.mode, k, len(retrieved), grounded)
+    log.info("query workspace=%s mode=%s (template=%s) k=%d sources=%d grounded=%s", 
+             body.workspace_id, body.mode, prompt_template_name, k, len(retrieved), grounded)
     return QueryResponse(
         answer=answer,
         sources=build_sources(retrieved),

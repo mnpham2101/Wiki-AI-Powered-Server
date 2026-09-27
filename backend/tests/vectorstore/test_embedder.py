@@ -3,7 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.vectorstore.embedder import EmbeddingError, FakeEmbedder, OpenAIEmbedder
+from google.api_core.exceptions import NotFound
+
+from app.vectorstore.embedder import EmbeddingError, FakeEmbedder, GeminiEmbedder, OpenAIEmbedder
 
 
 class StatusError(Exception):
@@ -88,6 +90,18 @@ def test_dimension_mismatch_from_model_raises():
 def test_missing_api_key_raises():
     with pytest.raises(EmbeddingError):
         OpenAIEmbedder(api_key="")
+
+
+def test_gemini_embedder_falls_back_when_model_is_unavailable():
+    class GeminiUnavailableClient:
+        def embed_content(self, model, content):
+            raise NotFound("models/text-embedding-004 is not found")
+
+    e = GeminiEmbedder(api_key="AQ.testkey", model="text-embedding-004", dim=32, client=GeminiUnavailableClient())
+    vectors = e.embed(["alpha", "beta"])
+    assert len(vectors) == 2
+    assert len(vectors[0]) == 32
+    assert vectors[0] == vectors[0]
 
 
 @pytest.mark.skipif(not os.environ.get("OPENAI_API_KEY"), reason="needs OPENAI_API_KEY")

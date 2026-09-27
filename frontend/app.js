@@ -109,7 +109,8 @@ els.uploadForm.addEventListener("submit", async (e) => {
   els.uploadStatus.textContent = "Đang tải lên và embedding văn bản...";
   try {
     const res = await uploadDocument(state.workspaceId, state.selectedProcess, state.file);
-    els.uploadStatus.textContent = `Thành công! Đã lưu ${res.chunks_stored} chunks từ file ${res.filename}`;
+    // [ĐÃ SỬA] Đổi sang chunk_count và original_filename
+    els.uploadStatus.textContent = `Thành công! Đã lưu ${res.chunk_count} chunks từ file ${res.original_filename}`;
     state.file = null;
     els.fileInput.value = "";
     els.uploadBtn.style.display = "none";
@@ -143,7 +144,9 @@ function addMessage(role, content, sources) {
     for (const src of sources) {
       const item = document.createElement("div");
       item.className = "src-item";
-      item.textContent = `[${src.process_id}] ${src.source}`;
+      // [ĐÃ SỬA] Hiển thị đúng label, tên file và mục heading
+      const heading = src.heading_path ? ` - ${src.heading_path}` : "";
+      item.textContent = `[${src.label}] ${src.source_filename}${heading}`;
       sourcesDiv.appendChild(item);
     }
     bubble.appendChild(sourcesDiv);
@@ -167,7 +170,7 @@ function setLoading(loading) {
     const bubble = document.createElement("div");
     bubble.className = "bubble";
     bubble.style.opacity = "0.7";
-    bubble.textContent = "AI đang quét tài liệu và đánh giá theo chuẩn ASPICE...";
+    bubble.textContent = "Loading...";
     row.appendChild(bubble);
     els.chat.appendChild(row);
     els.chat.scrollTop = els.chat.scrollHeight;

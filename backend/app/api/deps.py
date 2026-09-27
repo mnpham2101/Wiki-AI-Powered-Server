@@ -29,6 +29,8 @@ class Settings:
         "http://127.0.0.1:8000",
     )
     openai_api_key: str = ""
+    gemini_api_key: str = ""
+    provider: str = "openai"
     llm_model: str = "gpt-4o-mini"
     llm_timeout_s: float = 60.0
     default_k: int = 5
@@ -50,12 +52,18 @@ class Settings:
         env = os.environ
         defaults = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8000,http://127.0.0.1:8000"
         origins = tuple(o.strip() for o in env.get("CORS_ORIGINS", defaults).split(",") if o.strip())
+        openai_key = (env.get("OPENAI_API_KEY", "") or "").strip()
+        gemini_key = (env.get("GEMINI_API_KEY", "") or "").strip()
+        provider = "gemini" if gemini_key and not openai_key else ("openai" if openai_key else "offline")
+        llm_model = env.get("GEMINI_CHAT_MODEL", "gemini-2.0-flash") if provider == "gemini" else env.get("LLM_MODEL", "gpt-4o-mini")
         return cls(
             data_dir=Path(env["DATA_DIR"]) if env.get("DATA_DIR") else BACKEND_ROOT / "data",
             max_upload_mb=int(env.get("MAX_UPLOAD_SIZE_MB", "20")),
             cors_origins=origins,
-            openai_api_key=env.get("OPENAI_API_KEY", ""),
-            llm_model=env.get("LLM_MODEL", "gpt-4o-mini"),
+            openai_api_key=openai_key,
+            gemini_api_key=gemini_key,
+            provider=provider,
+            llm_model=llm_model,
             llm_timeout_s=float(env.get("LLM_TIMEOUT_S", "60")),
             default_k=int(env.get("DEFAULT_K", "5")),
         )

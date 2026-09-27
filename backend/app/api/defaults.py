@@ -106,6 +106,31 @@ class OpenAILLM:
         return text
 
 
+class GeminiLLM:
+    """LLMClient over the Google Gemini API; failures become LLMError."""
+
+    def __init__(self, api_key: str, model: str) -> None:
+        self._api_key, self._model = api_key, model
+        self._client = None
+
+    def complete(self, messages: Sequence[ChatMessage], *, timeout: float) -> str:
+        try:
+            if self._client is None:
+                import google.generativeai as genai
+
+                genai.configure(api_key=self._api_key)
+                self._client = genai.GenerativeModel(self._model)
+            prompt = "\n".join(f"{m.role}: {m.content}" for m in messages)
+            response = self._client.generate_content(prompt)
+            text = getattr(response, "text", None) or ""
+        except Exception as exc:
+            log.error("Gemini LLM call failed: %s: %s", type(exc).__name__, exc)
+            raise LLMError(type(exc).__name__) from exc
+        if not text or not text.strip():
+            raise LLMError("empty completion")
+        return text
+
+
 def _has_valid_openai_key(value: str | None) -> bool:
     if value is None:
         return False
@@ -113,11 +138,24 @@ def _has_valid_openai_key(value: str | None) -> bool:
     return len(key) >= 20 and key.startswith("sk-")
 
 
+def _has_valid_gemini_key(value: str | None) -> bool:
+    if value is None:
+        return False
+    key = value.strip()
+    return len(key) >= 20 and key.startswith(("AIza", "AQ."))
+
+
 def build_default_deps(settings: Settings | None = None) -> Deps:
-    """Real wiring: ingest with indexing, hybrid retrieval, the prompt registry
-    and OpenAI chat. Every heavy piece is created lazily, on first use."""
+    """Real wiring: ingest with indexing, hybrid retrieval, the prompt registry.
+    Picks the first valid provider in order: Gemini, OpenAI, then offline fallback.
+    """
     settings = settings or Settings.from_env()
     api_key = settings.openai_api_key.strip() if settings.openai_api_key else ""
-    llm = OpenAILLM(api_key, settings.llm_model) if _has_valid_openai_key(api_key) else None
+    gemini_key = settings.gemini_api_key.strip() if settings.gemini_api_key else ""
+    llm = None
+    if _has_valid_gemini_key(gemini_key):
+        llm = GeminiLLM(gemini_key, settings.llm_model)
+    elif _has_valid_openai_key(api_key):
+        llm = OpenAILLM(api_key, settings.llm_model)
     return Deps(settings=settings, ingestor=IndexingIngestor(), retriever=LazyRetriever(),
                 renderer=LazyRenderer(), llm=llm)

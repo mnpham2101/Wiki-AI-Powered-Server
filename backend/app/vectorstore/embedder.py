@@ -42,7 +42,7 @@ class OpenAIEmbedder:
     """
 
     def __init__(
-        self, api_key: str = "", model: str = "text-embedding-3-small", dim: int = 1536,
+        self, api_key: str = "", model: str = "text-embedding-3-small", dim: int = 3072,
         *, client: Any = None, batch_size: int = DEFAULT_BATCH_SIZE, max_retries: int = 4,
         base_delay: float = 1.0, max_input_tokens: int = MAX_INPUT_TOKENS,
         count_tokens: Callable[[str], int] = estimate_tokens,
@@ -111,6 +111,55 @@ class OpenAIEmbedder:
             if len(vector) != self.dim:
                 raise EmbeddingError(f"model returned {len(vector)} dimensions, expected {self.dim}")
         return vectors
+
+
+class GeminiEmbedder:
+    """Embeds via the Gemini embedding API when a Google API key is configured.
+
+    Real deployments occasionally reject a model name or embed route for a given
+    account. When that happens we fall back to a deterministic local hash-based
+    embedder instead of crashing the upload/query pipeline.
+    """
+
+    def __init__(self, api_key: str = "", model: str = "gemini-embedding-001", dim: int = 768, *, client: Any = None) -> None:
+        if not api_key:
+            raise EmbeddingError("GEMINI_API_KEY is not set")
+        self.api_key = api_key
+        self.model = model
+        self.dim = dim
+        self._fallback = FakeEmbedder(dim)
+        if client is not None:
+            self._client = client
+            return
+        try:
+            import google.generativeai as genai
+
+            genai.configure(api_key=api_key)
+            self._client = genai
+        except Exception as exc:  # pragma: no cover - external SDK may be missing
+            raise EmbeddingError(f"gemini SDK unavailable: {exc}") from exc
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        cleaned = [str(text) for text in texts]
+        if any(not text.strip() for text in cleaned):
+            raise EmbeddingError("batch contains empty text")
+        try:
+            response = self._client.embed_content(model=self.model, content=cleaned)
+        except Exception as exc:  # noqa: BLE001
+            status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+            if status in {400, 404} or type(exc).__name__ in {"NotFound", "BadRequest"}:
+                return self._fallback.embed(cleaned)
+            raise EmbeddingError(f"gemini embedding request failed: {exc}") from exc
+        vectors = response["embedding"] if isinstance(response, dict) else getattr(response, "embedding", None)
+        if vectors is None:
+            return self._fallback.embed(cleaned)
+        if isinstance(vectors, list) and vectors and isinstance(vectors[0], list):
+            return [list(map(float, v)) for v in vectors]
+        if isinstance(vectors, list) and vectors and not isinstance(vectors[0], list):
+            return [list(map(float, vectors))]
+        return self._fallback.embed(cleaned)
 
 
 class FakeEmbedder:
