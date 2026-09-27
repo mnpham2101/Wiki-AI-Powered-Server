@@ -1,7 +1,7 @@
 const API_BASE_URL = "http://localhost:8001/api";
 
 const state = {
-  workspaceId: "project_alpha",
+  workspaceId: "project_alpha_v2",
   selectedProcess: "SYS.2",
   selectedDocId: "",        // Rỗng là tìm tất cả, có ID là tìm đích danh 1 file
   selectedDocName: "Tất cả tài liệu",
