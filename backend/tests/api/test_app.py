@@ -7,6 +7,7 @@ import pytest
 from app.api.defaults import OpenAILLM, build_default_deps
 from app.api.deps import Settings
 from app.api.ports import ChatMessage, LLMError
+from app.vectorstore.embedder import EmbeddingError
 
 
 class _Llm:
@@ -52,6 +53,22 @@ def test_default_deps_wire_llm_only_with_key():
     assert build_default_deps(Settings()).llm is None
     deps = build_default_deps(Settings(openai_api_key="k"))
     assert deps.llm is not None and deps.ingestor is not None
+
+
+def test_upload_reports_embedding_service_errors(make_client):
+    class BrokenIngestor:
+        def ingest(self, path, workspace_id, process_id):
+            raise EmbeddingError("OPENAI_API_KEY is not set")
+
+    r = make_client(ingestor=BrokenIngestor()).post(
+        "/api/upload",
+        data={"workspace_id": "demo", "process_id": "SWE.3"},
+        files={"file": ("sample.md", "# Hello\n", "text/markdown")},
+    )
+    assert r.status_code == 503, r.text
+    body = r.json()["error"]
+    assert body["code"] == "embedding_failed"
+    assert "OPENAI_API_KEY" in body["message"] or "embedding" in body["message"].lower()
 
 
 class _Completions:

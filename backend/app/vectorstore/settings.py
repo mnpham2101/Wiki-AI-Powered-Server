@@ -8,6 +8,12 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+for env_file in (Path(__file__).resolve().parents[3] / ".env", Path(__file__).resolve().parents[2] / ".env"):
+    if env_file.exists():
+        load_dotenv(env_file)
+
 DEFAULT_VECTOR_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "vector_db"
 DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"
 DEFAULT_EMBEDDING_DIM = 1536

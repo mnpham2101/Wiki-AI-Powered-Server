@@ -29,6 +29,8 @@ class Source(BaseModel):
 class QueryResponse(BaseModel):
     answer: str
     sources: list[Source]
+    grounded: bool = False
+    evidence_count: int = 0
 
 
 class FileInfo(BaseModel):

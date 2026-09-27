@@ -8,6 +8,7 @@ from typing import Any, Callable, Protocol, Sequence
 
 from app.chunking._helpers import estimate_tokens
 
+from .embedding_tool import EmbeddingTool, EmbeddingToolError
 from .settings import VectorStoreSettings
 
 MAX_INPUT_TOKENS = 8191  # input limit of the OpenAI embedding models
@@ -50,8 +51,11 @@ class OpenAIEmbedder:
         if client is None:
             if not api_key:
                 raise EmbeddingError("OPENAI_API_KEY is not set")
+            self._embedding_tool = EmbeddingTool(api_key=api_key, model=model)
             from openai import OpenAI
             client = OpenAI(api_key=api_key)
+        else:
+            self._embedding_tool = None
         self.client = client
         self.model = model
         self.dim = dim
@@ -81,6 +85,16 @@ class OpenAIEmbedder:
         return vectors
 
     def _embed_batch(self, batch: list[str]) -> list[list[float]]:
+        if self._embedding_tool is not None:
+            try:
+                vectors = self._embedding_tool.embed_batch(batch)
+            except EmbeddingToolError as exc:
+                raise EmbeddingError(str(exc)) from exc
+            for vector in vectors:
+                if len(vector) != self.dim:
+                    raise EmbeddingError(f"model returned {len(vector)} dimensions, expected {self.dim}")
+            return vectors
+
         for attempt in range(self.max_retries + 1):
             try:
                 response = self.client.embeddings.create(model=self.model, input=batch)

@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:8000/api";
+const API_BASE_URL = "http://localhost:8001/api";
 
 const ASPICE_PROCESSES = [
   { id: "MAN.3", name: "Project Management" },
@@ -80,13 +80,20 @@ async function uploadDocument(workspaceId, processId, file) {
 }
 
 async function queryWorkspace(workspaceId, question) {
-  const formData = new FormData();
-  formData.append("workspace_id", workspaceId);
-  formData.append("question", question);
+  const payload = {
+    workspace_id: workspaceId,
+    question,
+    process_id: state.selectedProcess,
+    mode: "general",
+    k: 5,
+  };
 
   const res = await fetch(`${API_BASE_URL}/query`, {
     method: "POST",
-    body: formData,
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
   });
 
   if (!res.ok) {

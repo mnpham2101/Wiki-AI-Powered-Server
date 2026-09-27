@@ -59,8 +59,10 @@ def upload(
     except IngestionError as exc:
         path.unlink(missing_ok=True)
         raise ApiError(422, "ingestion_failed", str(exc)) from exc
-    except BaseException:
+    except Exception as exc:
         path.unlink(missing_ok=True)
+        if exc.__class__.__name__ == "EmbeddingError":
+            raise ApiError(503, "embedding_failed", str(exc) or "The embedding service failed; check the OpenAI API key.") from exc
         raise
 
     info = FileInfo(
