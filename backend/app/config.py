@@ -24,7 +24,7 @@ METADATA_DIR.mkdir(parents=True, exist_ok=True)
 
 # TASK-201: chỉ nhận tài liệu thô dạng PDF, Docx, TXT, MD
 def _valid_api_key(value: str | None) -> str | None:
-    if not value:
+    if value is None:
         return None
     key = value.strip()
     return key if len(key) >= 20 and key.startswith("sk-") else None

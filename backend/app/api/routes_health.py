@@ -9,7 +9,7 @@ router = APIRouter()
 
 
 def _has_valid_openai_key(value: str | None) -> bool:
-    if not value:
+    if value is None:
         return False
     key = value.strip()
     return len(key) >= 20 and key.startswith("sk-")
