@@ -85,3 +85,24 @@ def add_file(settings: Settings, record: dict) -> None:
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(tmp, path)
+
+
+def update_file(settings: Settings, workspace_id: str, file_id: str, **changes: object) -> dict | None:
+    """Apply `changes` (e.g. `status=`) to a file registry record and
+    re-persist it; returns the updated record, or None if `file_id` is
+    unknown. Used by the document review gate to flip a file's status once a
+    human approves or rejects it (see `app.review.routes`)."""
+    path = _index_path(settings, workspace_id)
+    with _lock:
+        records = list_files(settings, workspace_id)
+        updated: dict | None = None
+        for record in records:
+            if record["file_id"] == file_id:
+                record.update(changes)
+                updated = record
+                break
+        if updated is not None:
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(tmp, path)
+        return updated
