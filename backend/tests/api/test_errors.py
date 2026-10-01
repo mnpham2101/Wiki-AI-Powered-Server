@@ -70,7 +70,14 @@ def test_500_llm_not_configured_but_app_still_serves(make_client, seed_workspace
     client = make_client(retriever=FakeRetriever(), renderer=FakeRenderer(), ingestor=FakeIngestor())
     err = _assert_contract(_query(client), 500, "llm_not_configured")
     assert "OPENAI_API_KEY" in err["message"]
-    assert client.get("/api/health").json() == {"status": "ok", "llm_configured": False}
+    assert client.get("/api/health").json() == {
+        "status": "ok",
+        "llm_configured": False,
+        "provider": "offline",
+        "fallback_provider": None,
+        "embedding_provider": "fake",
+        "vector_store_ok": True,
+    }
     assert _upload(client, "a.md", MARKDOWN).status_code == 200
 
 

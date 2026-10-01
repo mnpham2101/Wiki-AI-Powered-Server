@@ -5,13 +5,7 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from dotenv import load_dotenv
-
-from .ports import Ingestor, LLMClient, PromptRenderer, Retriever
-
-for env_file in (Path(__file__).resolve().parents[3] / ".env", Path(__file__).resolve().parents[2] / ".env"):
-    if env_file.exists():
-        load_dotenv(env_file)
+from .ports import Ingestor, LLMClient, PromptRenderer, Retriever, WorkspaceStore
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 ALLOWED_EXTENSIONS = frozenset({".pdf", ".docx", ".txt", ".md"})
@@ -78,3 +72,4 @@ class Deps:
     renderer: PromptRenderer | None = None
     ingestor: Ingestor | None = None
     llm: LLMClient | None = None
+    store: WorkspaceStore | None = None

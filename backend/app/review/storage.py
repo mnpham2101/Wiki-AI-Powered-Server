@@ -53,6 +53,13 @@ def save_review(data_dir: Path, review: DocumentReview) -> None:
         _atomic_write(path, reviews)
 
 
+def delete_reviews(data_dir: Path, workspace_id: str) -> None:
+    """Remove the workspace's review history (called on workspace delete,
+    mirroring `app.agents.storage.delete_runs`)."""
+    with _lock:
+        _reviews_path(data_dir, workspace_id).unlink(missing_ok=True)
+
+
 def update_review(data_dir: Path, workspace_id: str, review_id: str, **changes: object) -> DocumentReview | None:
     """Apply `changes` (e.g. `status=`, `chunks=`, `reviewer=`) to the stored
     review and re-persist it; returns the updated review, or None if

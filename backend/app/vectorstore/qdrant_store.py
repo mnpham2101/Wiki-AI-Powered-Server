@@ -37,17 +37,19 @@ class QdrantStore:
         self.path = path
         self._custom_client = client
         self._local = threading.local()  # Quản lý client riêng biệt cho từng Thread
+        self._shared_memory_client: QdrantClient | None = None
 
     @property
     def client(self) -> QdrantClient:
-        """Đảm bảo mỗi Thread trong FastAPI có 1 kết nối Qdrant/SQLite an toàn."""
+        """Use one shared in-memory database for ':memory:' so the same workspace is visible across threads."""
         if self._custom_client is not None:
             return self._custom_client
+        if self.path == ":memory:":
+            if self._shared_memory_client is None:
+                self._shared_memory_client = QdrantClient(":memory:")
+            return self._shared_memory_client
         if not hasattr(self._local, "client"):
-            if self.path == ":memory:":
-                self._local.client = QdrantClient(":memory:")
-            else:
-                self._local.client = QdrantClient(path=self.path)
+            self._local.client = QdrantClient(path=self.path)
         return self._local.client
 
     # -- workspaces ---------------------------------------------------------
@@ -78,10 +80,8 @@ class QdrantStore:
     def _check_dim(self, name: str) -> None:
         size = self.client.get_collection(name).config.params.vectors.size
         if size != self.dim:
-            # Tự động tạo lại nếu lệch kích thước
-            self.client.delete_collection(name)
-            self.client.create_collection(
-                name, vectors_config=models.VectorParams(size=self.dim, distance=models.Distance.COSINE)
+            raise VectorStoreError(
+                f"collection {name!r} has {size} dimensions, expected {self.dim}; re-index the workspace before use"
             )
 
     # -- writes -------------------------------------------------------------

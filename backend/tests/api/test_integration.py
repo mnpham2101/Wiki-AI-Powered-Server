@@ -89,8 +89,9 @@ def test_query_before_approval_finds_no_evidence(make_client):
 
     r = client.post("/api/query", json={"workspace_id": "demo", "question": "How fast is release?"})
     assert r.status_code == 200
-    assert r.json() == {"answer": "The workspace has no relevant information for this question.",
-                        "sources": [], "grounded": False, "evidence_count": 0}
+    body = r.json()
+    assert body["answer"] == "The workspace has no relevant information for this question."
+    assert body["sources"] == [] and body["grounded"] is False and body["evidence_count"] == 0
 
 
 def test_rejected_review_is_never_embedded(make_client):

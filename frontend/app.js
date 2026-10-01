@@ -360,7 +360,175 @@ async function queryWorkspace(question) {
   return res.json();
 }
 
-function addMessage(role, content, sources) {
+// --- Citation UI (TASK-404) ------------------------------------------------
+
+const CITATION_PREVIEW_COUNT = 3;
+let citationMsgCounter = 0;
+
+function chunkTypeIcon(chunkType) {
+  switch (chunkType) {
+    case "table": return "📊";
+    case "diagram": return "🖼️";
+    case "text": return "📝";
+    default: return "📄";
+  }
+}
+
+// Splits the answer on "[n]" and turns markers that match a known source
+// label into a clickable badge; unknown markers are left as plain text.
+function renderAnswerWithInlineCitations(container, text, sourcesByLabel, msgId) {
+  const re = /\[(\d+)\]/g;
+  let lastIndex = 0;
+  let match;
+  while ((match = re.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+    }
+    const label = Number(match[1]);
+    const src = sourcesByLabel.get(label);
+    if (src) {
+      const badge = document.createElement("button");
+      badge.type = "button";
+      badge.className = "cite-badge";
+      badge.textContent = match[1];
+      badge.title = src.source_filename;
+      badge.addEventListener("click", () => focusCitationCard(msgId, label));
+      container.appendChild(badge);
+    } else {
+      container.appendChild(document.createTextNode(match[0]));
+    }
+    lastIndex = re.lastIndex;
+  }
+  container.appendChild(document.createTextNode(text.slice(lastIndex)));
+}
+
+function toggleCitationCard(card) {
+  const body = card.querySelector(".citation-card-body");
+  const chevron = card.querySelector(".citation-chevron");
+  const willExpand = body.hidden;
+  body.hidden = !willExpand;
+  card.setAttribute("aria-expanded", String(willExpand));
+  if (chevron) chevron.textContent = willExpand ? "▾" : "▸";
+}
+
+function focusCitationCard(msgId, label) {
+  const card = document.getElementById(`citation-${msgId}-${label}`);
+  if (!card) return;
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (card.querySelector(".citation-card-body").hidden) toggleCitationCard(card);
+  card.classList.add("flash");
+  setTimeout(() => card.classList.remove("flash"), 1200);
+}
+
+function buildCitationCard(src, msgId, maxScore) {
+  const card = document.createElement("div");
+  card.className = "citation-card";
+  card.id = `citation-${msgId}-${src.label}`;
+  card.setAttribute("aria-expanded", "false");
+
+  const header = document.createElement("button");
+  header.type = "button";
+  header.className = "citation-card-header";
+  header.addEventListener("click", () => toggleCitationCard(card));
+
+  const badge = document.createElement("span");
+  badge.className = "citation-card-badge";
+  badge.textContent = `[${src.label}]`;
+
+  const icon = document.createElement("span");
+  icon.className = "citation-card-icon";
+  icon.textContent = chunkTypeIcon(src.chunk_type);
+  icon.title = src.chunk_type;
+
+  const meta = document.createElement("span");
+  meta.className = "citation-card-meta";
+  const name = document.createElement("span");
+  name.className = "citation-card-name";
+  name.textContent = src.source_filename;
+  name.title = src.source_filename;
+  const loc = document.createElement("span");
+  loc.className = "citation-card-loc";
+  loc.textContent = src.heading_path || "Không có vị trí cụ thể";
+  meta.appendChild(name);
+  meta.appendChild(loc);
+
+  const scoreWrap = document.createElement("span");
+  scoreWrap.className = "citation-card-score";
+  const pct = maxScore > 0 ? Math.max(4, Math.round((src.score / maxScore) * 100)) : 0;
+  const scoreBar = document.createElement("span");
+  scoreBar.className = "score-bar";
+  const scoreFill = document.createElement("span");
+  scoreFill.className = "score-fill";
+  scoreFill.style.width = `${pct}%`;
+  scoreBar.appendChild(scoreFill);
+  const scoreLabel = document.createElement("span");
+  scoreLabel.className = "score-label";
+  scoreLabel.textContent = src.score.toFixed(3);
+  scoreWrap.appendChild(scoreBar);
+  scoreWrap.appendChild(scoreLabel);
+
+  const chevron = document.createElement("span");
+  chevron.className = "citation-chevron";
+  chevron.textContent = "▸";
+
+  header.append(badge, icon, meta, scoreWrap, chevron);
+
+  const body = document.createElement("div");
+  body.className = "citation-card-body";
+  body.hidden = true;
+  const excerpt = document.createElement("p");
+  excerpt.className = "citation-card-excerpt";
+  excerpt.textContent = src.text;
+  body.appendChild(excerpt);
+
+  card.append(header, body);
+  return card;
+}
+
+function buildCitationList(sources, msgId) {
+  const wrap = document.createElement("div");
+  wrap.className = "citation-list";
+
+  const titleRow = document.createElement("div");
+  titleRow.className = "citation-list-title";
+  titleRow.textContent = `📚 Nguồn tham khảo (${sources.length})`;
+  wrap.appendChild(titleRow);
+
+  const cardsEl = document.createElement("div");
+  cardsEl.className = "citation-cards";
+  wrap.appendChild(cardsEl);
+
+  const maxScore = Math.max(...sources.map((s) => s.score), 0);
+  const visible = sources.slice(0, CITATION_PREVIEW_COUNT);
+  const hidden = sources.slice(CITATION_PREVIEW_COUNT);
+
+  for (const src of visible) cardsEl.appendChild(buildCitationCard(src, msgId, maxScore));
+
+  if (hidden.length > 0) {
+    const moreBtn = document.createElement("button");
+    moreBtn.type = "button";
+    moreBtn.className = "citation-more-btn";
+    moreBtn.textContent = `Xem thêm ${hidden.length} nguồn`;
+    let expanded = false;
+    moreBtn.addEventListener("click", () => {
+      expanded = !expanded;
+      if (expanded) {
+        for (const src of hidden) cardsEl.appendChild(buildCitationCard(src, msgId, maxScore));
+        moreBtn.textContent = "Thu gọn";
+      } else {
+        for (const src of hidden) {
+          document.getElementById(`citation-${msgId}-${src.label}`)?.remove();
+        }
+        moreBtn.textContent = `Xem thêm ${hidden.length} nguồn`;
+      }
+    });
+    wrap.appendChild(moreBtn);
+  }
+
+  return wrap;
+}
+
+function addMessage(role, content, sources, grounded = true, citationIssues = []) {
   if (els.emptyState) els.emptyState.style.display = "none";
 
   const row = document.createElement("div");
@@ -368,26 +536,79 @@ function addMessage(role, content, sources) {
   const bubble = document.createElement("div");
   bubble.className = "bubble";
 
+  if (role === "assistant") {
+    const status = document.createElement("div");
+    status.className = `grounding-status ${grounded ? "ok" : "warn"}`;
+    status.textContent = grounded ? "Grounded" : "Needs review";
+    bubble.appendChild(status);
+
+    if (!grounded && sources && sources.length > 0) {
+      const warning = document.createElement("div");
+      warning.className = "grounding-warning";
+      warning.textContent = citationIssues.length > 0
+        ? `⚠️ Grounding warning: ${citationIssues[0]}`
+        : "⚠️ Grounding warning: answer is not properly cited to the retrieved evidence.";
+      bubble.appendChild(warning);
+    }
+  }
+
   const contentDiv = document.createElement("div");
-  contentDiv.textContent = content;
-  bubble.appendChild(contentDiv);
+  contentDiv.className = "msg-content";
 
   if (sources && sources.length > 0) {
-    const sourcesDiv = document.createElement("div");
-    sourcesDiv.className = "sources";
-    const title = document.createElement("span");
-    title.className = "src-title";
-    title.textContent = "📚 Nguồn tham khảo (ASPICE Traceability):";
-    sourcesDiv.appendChild(title);
+    const answerPanel = document.createElement("div");
+    answerPanel.className = "answer-panel";
 
-    for (const src of sources) {
-      const item = document.createElement("div");
-      item.className = "src-item";
-      const heading = src.heading_path ? ` - ${src.heading_path}` : "";
-      item.textContent = `[${src.label}] ${src.source_filename}${heading}`;
-      sourcesDiv.appendChild(item);
+    const answerLabel = document.createElement("div");
+    answerLabel.className = "answer-label";
+    answerLabel.textContent = "Answer";
+    answerPanel.appendChild(answerLabel);
+
+    const answerBody = document.createElement("div");
+    answerBody.className = `answer-body ${grounded ? "" : "needs-review"}`.trim();
+    citationMsgCounter += 1;
+    const msgId = citationMsgCounter;
+    const sourcesByLabel = new Map(sources.map((s) => [s.label, s]));
+    renderAnswerWithInlineCitations(answerBody, content, sourcesByLabel, msgId);
+    answerPanel.appendChild(answerBody);
+
+    const evidencePanel = document.createElement("div");
+    evidencePanel.className = "evidence-panel";
+    const citationList = buildCitationList(sources, msgId);
+    const titleRow = citationList.querySelector(".citation-list-title");
+    if (titleRow) {
+      const tag = document.createElement("span");
+      tag.className = `citation-status-tag ${grounded ? "" : "warn"}`.trim();
+      tag.textContent = grounded ? "Valid citations" : "Needs review";
+      titleRow.appendChild(tag);
     }
-    bubble.appendChild(sourcesDiv);
+
+    const actions = document.createElement("div");
+    actions.className = "evidence-actions";
+    const expandBtn = document.createElement("button");
+    expandBtn.type = "button";
+    expandBtn.className = "expand-all-btn";
+    expandBtn.textContent = "Expand all";
+    expandBtn.addEventListener("click", () => {
+      const cards = citationList.querySelectorAll(".citation-card");
+      cards.forEach((card) => {
+        const body = card.querySelector(".citation-card-body");
+        const header = card.querySelector(".citation-card-header");
+        if (body && !body.hidden) return;
+        if (body) body.hidden = false;
+        if (header) header.setAttribute("aria-expanded", "true");
+        card.querySelector(".citation-chevron").textContent = "▾";
+      });
+    });
+    actions.appendChild(expandBtn);
+
+    evidencePanel.appendChild(citationList);
+    evidencePanel.appendChild(actions);
+    answerPanel.appendChild(evidencePanel);
+    bubble.appendChild(answerPanel);
+  } else {
+    contentDiv.textContent = content;
+    bubble.appendChild(contentDiv);
   }
 
   row.appendChild(bubble);
@@ -433,7 +654,7 @@ els.chatForm.addEventListener("submit", async (e) => {
   try {
     const res = await queryWorkspace(question);
     setLoading(false);
-    addMessage("assistant", res.answer, res.sources);
+    addMessage("assistant", res.answer, res.sources, res.grounded, res.citation_issues || []);
   } catch (err) {
     setLoading(false);
     addMessage("assistant", "Đã xảy ra lỗi khi kết nối tới AI RAG Engine.");

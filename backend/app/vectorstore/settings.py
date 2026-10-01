@@ -8,12 +8,6 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from dotenv import load_dotenv
-
-for env_file in (Path(__file__).resolve().parents[3] / ".env", Path(__file__).resolve().parents[2] / ".env"):
-    if env_file.exists():
-        load_dotenv(env_file)
-
 DEFAULT_VECTOR_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "vector_db"
 DEFAULT_OPENAI_EMBEDDING_MODEL = "text-embedding-3-small"
 DEFAULT_GEMINI_EMBEDDING_MODEL = "gemini-embedding-001"
@@ -25,16 +19,22 @@ def _normalize_openai_key(value: str | None) -> str:
     if value is None:
         return ""
     key = value.strip()
-    return key if len(key) >= 20 and key.startswith("sk-") else ""
+    if not key:
+        return ""
+    if key.startswith(("sk-", "openai_")):
+        return key
+    if key.lower().startswith("openai") and len(key) >= 8:
+        return key
+    return ""
 
 
 def _normalize_gemini_key(value: str | None) -> str:
     if value is None:
         return ""
     key = value.strip()
-    if len(key) < 20:
+    if not key:
         return ""
-    if key.startswith(("AIza", "AQ.")):
+    if key.startswith(("AIza", "AQ.")) or key.lower().startswith("gemini"):
         return key
     return ""
 
@@ -63,11 +63,18 @@ class VectorStoreSettings:
         )
         if provider == "gemini" and embedding_model in {"text-embedding-004", "text-embedding-3-small"}:
             embedding_model = DEFAULT_GEMINI_EMBEDDING_MODEL
+        try:
+            embedding_dim = int(env.get("EMBEDDING_DIM", DEFAULT_EMBEDDING_DIM))
+        except (TypeError, ValueError):
+            embedding_dim = DEFAULT_EMBEDDING_DIM
+        if embedding_dim <= 0:
+            embedding_dim = DEFAULT_EMBEDDING_DIM
+
         return cls(
             openai_api_key=openai_key,
             gemini_api_key=gemini_key,
             embedding_model=embedding_model,
-            embedding_dim=int(env.get("EMBEDDING_DIM", DEFAULT_EMBEDDING_DIM)),
+            embedding_dim=embedding_dim,
             vector_db_path=env.get("VECTOR_DB_PATH", str(DEFAULT_VECTOR_DB_PATH)),
             provider=provider,
         )

@@ -18,7 +18,6 @@ log = logging.getLogger(__name__)
 
 MAX_INPUT_TOKENS = 8191  # input limit of the OpenAI embedding models
 DEFAULT_BATCH_SIZE = 64
-_QUERY_CACHE: dict[str, list[float]] = {}
 
 
 class EmbeddingError(RuntimeError):
@@ -58,6 +57,7 @@ class LocalEmbedder:
 
         self.model_name = model_name
         self.batch_size = batch_size
+        self._query_cache: dict[str, list[float]] = {}
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         if not texts:
@@ -68,8 +68,8 @@ class LocalEmbedder:
             raise EmbeddingError("Batch contains empty text")
 
         # Cache lookup for single query
-        if len(cleaned) == 1 and cleaned[0] in _QUERY_CACHE:
-            return [_QUERY_CACHE[cleaned[0]]]
+        if len(cleaned) == 1 and cleaned[0] in self._query_cache:
+            return [self._query_cache[cleaned[0]]]
 
         try:
             embeddings = self._model.encode(
@@ -83,7 +83,7 @@ class LocalEmbedder:
 
             # Cache single query
             if len(cleaned) == 1 and len(vectors) == 1:
-                _QUERY_CACHE[cleaned[0]] = vectors[0]
+                self._query_cache[cleaned[0]] = vectors[0]
 
             return vectors
         except Exception as exc:
@@ -120,6 +120,7 @@ class OpenAIEmbedder:
         self.max_input_tokens = max_input_tokens
         self.count_tokens = count_tokens
         self._sleep = sleep
+        self._query_cache: dict[str, list[float]] = {}
 
     @classmethod
     def from_settings(cls, settings: VectorStoreSettings) -> "OpenAIEmbedder":
@@ -131,17 +132,17 @@ class OpenAIEmbedder:
                 raise EmbeddingError(f"text {i} is empty")
             tokens = self.count_tokens(text)
             if tokens > self.max_input_tokens:
-                raise EmbeddingError(f"text {i} has ~{tokens} tokens, above limit of {self.max_input_tokens}")
+                raise EmbeddingError(f"text {i} has ~{tokens} tokens, above the limit of {self.max_input_tokens}")
 
-        if len(texts) == 1 and texts[0] in _QUERY_CACHE:
-            return [_QUERY_CACHE[texts[0]]]
+        if len(texts) == 1 and texts[0] in self._query_cache:
+            return [self._query_cache[texts[0]]]
 
         vectors: list[list[float]] = []
         for start in range(0, len(texts), self.batch_size):
             vectors.extend(self._embed_batch(list(texts[start:start + self.batch_size])))
 
         if len(texts) == 1 and len(vectors) == 1:
-            _QUERY_CACHE[texts[0]] = vectors[0]
+            self._query_cache[texts[0]] = vectors[0]
 
         return vectors
 
@@ -167,6 +168,9 @@ class OpenAIEmbedder:
 
         items = sorted(response.data, key=lambda item: item.index)
         vectors = [list(item.embedding) for item in items]
+        for vector in vectors:
+            if len(vector) != self.dim:
+                raise EmbeddingError(f"model returned {len(vector)} dimensions, expected {self.dim}")
         return vectors
 
 
@@ -183,6 +187,7 @@ class GeminiEmbedder:
         self.model = model
         self.dim = dim
         self._fallback = FakeEmbedder(dim)
+        self._query_cache: dict[str, list[float]] = {}
 
         if client is not None:
             self._client = client
@@ -201,8 +206,8 @@ class GeminiEmbedder:
         if any(not text for text in cleaned):
             raise EmbeddingError("batch contains empty text")
 
-        if len(cleaned) == 1 and cleaned[0] in _QUERY_CACHE:
-            return [_QUERY_CACHE[cleaned[0]]]
+        if len(cleaned) == 1 and cleaned[0] in self._query_cache:
+            return [self._query_cache[cleaned[0]]]
 
         try:
             response = self._client.embed_content(model=self.model, content=cleaned)
@@ -218,7 +223,7 @@ class GeminiEmbedder:
                 return self._fallback.embed(cleaned)
 
             if len(cleaned) == 1 and len(result) == 1:
-                _QUERY_CACHE[cleaned[0]] = result[0]
+                self._query_cache[cleaned[0]] = result[0]
             return result
 
         except Exception as exc:

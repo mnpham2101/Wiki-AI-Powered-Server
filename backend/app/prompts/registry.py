@@ -19,6 +19,12 @@ from .models import ChatMessage, ContextItem, PromptNotFound, PromptRenderError,
 # Placeholders the registry fills on render.
 SUPPORTED_VARIABLES = frozenset({"context", "question", "process_guidance"})
 DEFAULT_CONTEXT_BUDGET = 12000  # characters of formatted context
+PROMPT_ALIASES = {
+    "general": "general_qa",
+    "general_qa": "general_qa",
+    "qa": "general_qa",
+    "default": "general_qa",
+}
 
 
 def template_variables(text: str) -> set[str]:
@@ -57,16 +63,22 @@ class PromptRegistry:
                 raise PromptRenderError(f"duplicate template {template.name}@{template.version}")
             versions[int(template.version)] = template
 
+    @staticmethod
+    def _resolve_name(name: str) -> str:
+        return PROMPT_ALIASES.get(name.strip().lower(), name)
+
     def names(self) -> list[str]:
         return sorted(self._templates)
 
     def versions(self, name: str) -> list[str]:
-        if name not in self._templates:
+        resolved_name = self._resolve_name(name)
+        if resolved_name not in self._templates:
             raise PromptNotFound(f"unknown prompt template {name!r}; known: {self.names()}")
-        return [str(v) for v in sorted(self._templates[name])]
+        return [str(v) for v in sorted(self._templates[resolved_name])]
 
     def get(self, name: str, version: str | None = None) -> PromptTemplate:
-        versions = self._templates.get(name)
+        resolved_name = self._resolve_name(name)
+        versions = self._templates.get(resolved_name)
         if versions is None:
             raise PromptNotFound(f"unknown prompt template {name!r}; known: {self.names()}")
         if version is None:

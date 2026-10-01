@@ -72,3 +72,22 @@ class DecisionRequest(BaseModel):
     workspace_id: str
     reviewer: str = Field(min_length=1)
     note: str = ""
+
+
+class QualityMetricSummary(BaseModel):
+    total_reviews: int = 0
+    faithfulness_passes: int = 0
+    relevance_passes: int = 0
+    faithfulness_pass_rate: float = 0.0
+    relevance_pass_rate: float = 0.0
+
+
+class ModeQualitySummary(QualityMetricSummary):
+    runs: int = 0
+
+
+class AgentRunSummaryResponse(BaseModel):
+    workspace_id: str
+    approved_runs: int = 0
+    overall: QualityMetricSummary
+    modes: dict[str, ModeQualitySummary] = {}

@@ -21,7 +21,8 @@ from .manager import AgentManager, BatchCase
 from .models import AgentError, AgentRun
 from .reviewer_agent import build_reviewers
 from .schemas import (AgentRunBatchRequest, AgentRunBatchResponse, AgentRunRequest, AgentRunResponse,
-                       BatchErrorOut, DecisionRequest)
+                       AgentRunSummaryResponse, BatchErrorOut, DecisionRequest, ModeQualitySummary,
+                       QualityMetricSummary)
 from .storage import get_run, list_runs, update_run
 from .test_agent import TestAgent
 
@@ -102,6 +103,20 @@ def list_agent_runs(request: Request, workspace_id: str, status: str | None = No
     return [_to_response(r) for r in runs]
 
 
+@router.get("/api/agent-runs/summary", response_model=AgentRunSummaryResponse)
+def get_agent_run_summary(request: Request, workspace_id: str) -> AgentRunSummaryResponse:
+    check_ids(workspace_id)
+    deps = request.app.state.deps
+    runs = [r for r in list_runs(deps.settings.data_dir, workspace_id) if r.status == "approved"]
+    overall, modes = _summarize_quality(runs)
+    return AgentRunSummaryResponse(
+        workspace_id=workspace_id,
+        approved_runs=len(runs),
+        overall=overall,
+        modes=modes,
+    )
+
+
 @router.get("/api/agent-runs/{run_id}", response_model=AgentRunResponse)
 def get_agent_run(request: Request, run_id: str, workspace_id: str) -> AgentRunResponse:
     check_ids(workspace_id)
@@ -123,6 +138,51 @@ def _decide(request: Request, run_id: str, body: DecisionRequest, *, status: str
     if updated is None:
         raise ApiError(404, "run_not_found", f"No agent run {run_id!r} in workspace {body.workspace_id!r}.")
     return _to_response(updated)
+
+
+def _summarize_quality(runs: list[AgentRun]) -> tuple[QualityMetricSummary, dict[str, ModeQualitySummary]]:
+    mode_stats: dict[str, ModeQualitySummary] = {}
+    total_reviews = 0
+    faithfulness_passes = 0
+    relevance_passes = 0
+
+    for run in runs:
+        seen_modes: set[str] = set()
+        for review in run.reviews:
+            total_reviews += 1
+            if review.faithfulness == "pass":
+                faithfulness_passes += 1
+            if review.relevance == "pass":
+                relevance_passes += 1
+
+            mode_entry = mode_stats.setdefault(review.mode, ModeQualitySummary(mode=review.mode, total_reviews=0,
+                                                                             faithfulness_passes=0,
+                                                                             relevance_passes=0,
+                                                                             faithfulness_pass_rate=0.0,
+                                                                             relevance_pass_rate=0.0,
+                                                                             runs=0))
+            mode_entry.total_reviews += 1
+            if review.faithfulness == "pass":
+                mode_entry.faithfulness_passes += 1
+            if review.relevance == "pass":
+                mode_entry.relevance_passes += 1
+            if review.mode not in seen_modes:
+                mode_entry.runs += 1
+                seen_modes.add(review.mode)
+
+    overall = QualityMetricSummary(
+        total_reviews=total_reviews,
+        faithfulness_passes=faithfulness_passes,
+        relevance_passes=relevance_passes,
+        faithfulness_pass_rate=(faithfulness_passes / total_reviews) if total_reviews else 0.0,
+        relevance_pass_rate=(relevance_passes / total_reviews) if total_reviews else 0.0,
+    )
+
+    for name, stats in mode_stats.items():
+        stats.faithfulness_pass_rate = (stats.faithfulness_passes / stats.total_reviews) if stats.total_reviews else 0.0
+        stats.relevance_pass_rate = (stats.relevance_passes / stats.total_reviews) if stats.total_reviews else 0.0
+
+    return overall, mode_stats
 
 
 @router.post("/api/agent-runs/{run_id}/approve", response_model=AgentRunResponse)
