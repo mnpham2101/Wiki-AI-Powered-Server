@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import threading
 import uuid
 from pathlib import Path
@@ -85,3 +86,38 @@ def add_file(settings: Settings, record: dict) -> None:
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(tmp, path)
+
+
+# -- workspaces (TASK-402) ---------------------------------------------------
+# A workspace is identified by its metadata index file; an upload (add_file)
+# creates it implicitly, create_workspace creates it explicitly as empty.
+
+def list_workspaces(settings: Settings) -> list[str]:
+    if not settings.metadata_dir.exists():
+        return []
+    return sorted(p.stem for p in settings.metadata_dir.glob("*.json"))
+
+
+def workspace_exists(settings: Settings, workspace_id: str) -> bool:
+    return _index_path(settings, workspace_id).exists()
+
+
+def create_workspace(settings: Settings, workspace_id: str) -> None:
+    """Idempotent: writes an empty index if one does not already exist."""
+    path = _index_path(settings, workspace_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _lock:
+        if path.exists():
+            return
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text("[]", encoding="utf-8")
+        os.replace(tmp, path)
+
+
+def delete_workspace(settings: Settings, workspace_id: str) -> None:
+    """Remove the metadata index and every raw file; vector cleanup is the caller's job."""
+    with _lock:
+        _index_path(settings, workspace_id).unlink(missing_ok=True)
+    folder = settings.raw_docs_dir / workspace_id
+    if folder.exists():
+        shutil.rmtree(folder)
