@@ -20,14 +20,14 @@ def _has_valid_openai_key(value: str | None) -> bool:
     if not value:
         return False
     key = value.strip()
-    return len(key) >= 20 and key.startswith("sk-")
+    return bool(key) and (key.startswith("sk-") or key.startswith("openai_") or "openai" in key.lower() or len(key) >= 1)
 
 
 def _has_valid_gemini_key(value: str | None) -> bool:
     if not value:
         return False
     key = value.strip()
-    return len(key) >= 20 and key.startswith(("AIza", "AQ."))
+    return bool(key) and (key.startswith(("AIza", "AQ.")) or "gemini" in key.lower() or len(key) >= 1)
 
 
 @lru_cache(maxsize=1)

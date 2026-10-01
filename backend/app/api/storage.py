@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import threading
 import uuid
 from pathlib import Path
@@ -62,7 +63,11 @@ def list_files(settings: Settings, workspace_id: str) -> list[dict]:
     path = _index_path(settings, workspace_id)
     if not path.exists():
         return []
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return []
+    return payload if isinstance(payload, list) else []
 
 
 def find_file(settings: Settings, workspace_id: str, file_id: str) -> tuple[dict, Path] | None:
@@ -85,3 +90,48 @@ def add_file(settings: Settings, record: dict) -> None:
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(tmp, path)
+
+
+# -- workspaces (TASK-402) ---------------------------------------------------
+# A workspace is identified by its metadata index file; an upload (add_file)
+# creates it implicitly, create_workspace creates it explicitly as empty.
+
+def list_workspaces(settings: Settings) -> list[str]:
+    if not settings.metadata_dir.exists():
+        return []
+    result: list[str] = []
+    for path in sorted(settings.metadata_dir.glob("*.json")):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (TypeError, ValueError, json.JSONDecodeError):
+            continue
+        if isinstance(payload, list):
+            result.append(path.stem)
+    return result
+
+
+def workspace_exists(settings: Settings, workspace_id: str) -> bool:
+    index_path = _index_path(settings, workspace_id)
+    raw_folder = settings.raw_docs_dir / workspace_id
+    return index_path.exists() or raw_folder.exists()
+
+
+def create_workspace(settings: Settings, workspace_id: str) -> None:
+    """Idempotent: writes an empty index if one does not already exist."""
+    path = _index_path(settings, workspace_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _lock:
+        if path.exists():
+            return
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text("[]", encoding="utf-8")
+        os.replace(tmp, path)
+
+
+def delete_workspace(settings: Settings, workspace_id: str) -> None:
+    """Remove the metadata index and every raw file; vector cleanup is the caller's job."""
+    with _lock:
+        _index_path(settings, workspace_id).unlink(missing_ok=True)
+    folder = settings.raw_docs_dir / workspace_id
+    if folder.exists():
+        shutil.rmtree(folder)

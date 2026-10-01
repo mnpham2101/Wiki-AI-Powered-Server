@@ -52,9 +52,26 @@ class UploadResponse(FileInfo):
     warnings: list[str] = []
 
 
+class WorkspaceCreateRequest(BaseModel):
+    workspace_id: str = Field(min_length=1)
+
+
+class WorkspaceInfo(BaseModel):
+    workspace_id: str
+    file_count: int
+    process_ids: list[str]
+    chunk_count: int | None = None  # None when the vector store stat is unavailable
+    created_at: str | None = None  # earliest upload time, None for an empty workspace
+    updated_at: str | None = None  # latest upload time, None for an empty workspace
+
+
 class HealthResponse(BaseModel):
     status: str
     llm_configured: bool
+    provider: str = "offline"
+    fallback_provider: str | None = None
+    embedding_provider: str = "fake"
+    vector_store_ok: bool = False
 
 
 class ErrorBody(BaseModel):

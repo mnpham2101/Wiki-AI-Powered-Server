@@ -97,3 +97,24 @@ class FakeLLM:
         if self.error:
             raise self.error
         return self.answer
+
+
+class FakeWorkspaceStore:
+    """In-memory WorkspaceStore (TASK-402): a chunk count per workspace plus
+    which workspaces were deleted."""
+
+    def __init__(self, counts: dict[str, int] | None = None, error: Exception | None = None) -> None:
+        self.counts = dict(counts or {})
+        self.deleted: list[str] = []
+        self.error = error
+
+    def count(self, workspace_id: str) -> int:
+        if self.error:
+            raise self.error
+        return self.counts.get(workspace_id, 0)
+
+    def delete_workspace(self, workspace_id: str) -> None:
+        if self.error:
+            raise self.error
+        self.deleted.append(workspace_id)
+        self.counts.pop(workspace_id, None)

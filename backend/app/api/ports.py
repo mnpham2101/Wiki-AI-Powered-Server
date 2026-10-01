@@ -67,3 +67,12 @@ class Ingestor(Protocol):
 
 class LLMClient(Protocol):
     def complete(self, messages: Sequence[ChatMessage], *, timeout: float) -> str: ...
+
+
+class WorkspaceStore(Protocol):
+    """The subset of TASK-301's `VectorStore` that workspace management needs
+    (TASK-402): an optional stat and best-effort cleanup, never required to
+    list, create or delete a workspace's files."""
+
+    def count(self, workspace_id: str) -> int: ...
+    def delete_workspace(self, workspace_id: str) -> None: ...

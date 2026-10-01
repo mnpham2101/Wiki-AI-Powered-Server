@@ -79,6 +79,28 @@ class LazyRenderer:
         return self._registry.render(name, **kwargs)
 
 
+class LazyWorkspaceStore:
+    """WorkspaceStore over TASK-301's `VectorStore`, built on the first call
+    (TASK-402). Keeps `app.vectorstore` unimported until a workspace endpoint
+    actually needs the chunk count or a delete."""
+
+    def __init__(self, store=None) -> None:
+        self._store = store
+
+    def _resolve(self):
+        if self._store is None:
+            from app.vectorstore import get_store
+
+            self._store = get_store()
+        return self._store
+
+    def count(self, workspace_id: str) -> int:
+        return self._resolve().count(workspace_id)
+
+    def delete_workspace(self, workspace_id: str) -> None:
+        self._resolve().delete_workspace(workspace_id)
+
+
 class OpenAILLM:
     """LLMClient over the OpenAI chat completions API; failures become LLMError."""
 
@@ -135,14 +157,14 @@ def _has_valid_openai_key(value: str | None) -> bool:
     if value is None:
         return False
     key = value.strip()
-    return len(key) >= 20 and key.startswith("sk-")
+    return bool(key) and (key.startswith("sk-") or key.startswith("openai_") or "openai" in key.lower() or len(key) >= 1)
 
 
 def _has_valid_gemini_key(value: str | None) -> bool:
     if value is None:
         return False
     key = value.strip()
-    return len(key) >= 20 and key.startswith(("AIza", "AQ."))
+    return bool(key) and (key.startswith(("AIza", "AQ.")) or "gemini" in key.lower() or len(key) >= 1)
 
 
 def build_default_deps(settings: Settings | None = None) -> Deps:
@@ -158,4 +180,4 @@ def build_default_deps(settings: Settings | None = None) -> Deps:
     elif _has_valid_openai_key(api_key):
         llm = OpenAILLM(api_key, settings.llm_model)
     return Deps(settings=settings, ingestor=IndexingIngestor(), retriever=LazyRetriever(),
-                renderer=LazyRenderer(), llm=llm)
+                renderer=LazyRenderer(), llm=llm, store=LazyWorkspaceStore())

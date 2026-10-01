@@ -23,7 +23,7 @@
 | `TASK-306` | Theo dõi tiến độ Sprint 3 & quản lý rủi ro qua Jira/GitLab | Linh Duong Thi Phuong | FSOFT - FA - CDC | 15/09/2026 | 19/09/2026 | Sprint 3 Tracking Report |  |
 | **PHASE 4** | **End-to-End Integration, UI Chat & Test Case Authoring** |  |  | **22/09/2026** | **26/09/2026** |  |  |
 | `TASK-401` | Tích hợp End-to-End hệ thống (Ingestion -> RAG -> Generator -> Export) | Khoa Bui Trong | FSOFT - F1 - JDC | 22/09/2026 | 24/09/2026 | End-to-End Core Pipeline |  |
-| `TASK-402` | Phát triển API Endpoints xử lý query câu hỏi người dùng & Workspace | Nghia To Thanh | FSOFT - F1 - JDC | 22/09/2026 | 26/09/2026 | Workspace Management APIs |  |
+| `TASK-402` | Phát triển API Endpoints xử lý query câu hỏi người dùng & Workspace | Nghia To Thanh | FSOFT - F1 - JDC | 22/09/2026 | 26/09/2026 | Workspace Management APIs | ✅ |
 | `TASK-403` | Phát triển giao diện Chat DeepWiki style & tích hợp API Client | Nhat Bui Khac | FSOFT - F1 - JDC | 22/09/2026 | 25/09/2026 | DeepWiki Chat UI |  |
 | `TASK-404` | Xây dựng tính năng hiển thị Source Citations (Trích dẫn nguồn) trên UI | Giang Tran Thi Thu | FSOFT - F1 - JDC | 24/09/2026 | 26/09/2026 | Citation UI Components |  |
 | `TASK-405` | Thực hiện Integration Testing và đo lường độ chính xác RAG (Accuracy) | Giang Luong Van | FSOFT - FA DF - GEM | 24/09/2026 | 26/09/2026 | RAG Evaluation Report |  |

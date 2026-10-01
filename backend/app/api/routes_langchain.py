@@ -4,8 +4,6 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
-from app.rag.langchain_chain import create_langchain_rag_chain
-
 router = APIRouter()
 
 
@@ -25,8 +23,10 @@ class LangChainQueryResponse(BaseModel):
 
 @router.post("/api/langchain/query", response_model=LangChainQueryResponse)
 def query_via_langchain(request: Request, body: LangChainQueryRequest) -> LangChainQueryResponse:
+    from app.rag.langchain_chain import create_langchain_rag_chain
+
     deps = request.app.state.deps
-    
+
     # Tạo chain và chạy
     chain = create_langchain_rag_chain(
         native_retriever=deps.retriever,
