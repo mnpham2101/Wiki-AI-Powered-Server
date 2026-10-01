@@ -67,3 +67,9 @@ def update_run(data_dir: Path, workspace_id: str, run_id: str, **changes: object
         if updated is not None:
             _atomic_write(path, runs)
         return updated
+
+
+def delete_runs(data_dir: Path, workspace_id: str) -> None:
+    """Remove the workspace's run history (TASK-402: called on workspace delete)."""
+    with _lock:
+        _runs_path(data_dir, workspace_id).unlink(missing_ok=True)
