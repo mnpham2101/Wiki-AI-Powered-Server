@@ -67,10 +67,10 @@
 | `TASK-204` | Workspace shell & layout | Pham Ngoc Minh | ✅ | Shell được triển khai trong frontend static app |
 | `TASK-205` | Upload UI & document handling | Pham Ngoc Minh | ✅ | Upload form và process selector đã hoạt động |
 | `TASK-305` | Vector DB stability & latency | Minh Pham Ngoc | ✅ | Local validation đã chạy qua backend suite |
-| `TASK-403` | DeepWiki-style chat UI | Nhat Bui Khac | ✅ | Chat, message rendering và loading flow có trong app |
+| `TASK-403` | DeepWiki-style chat UI | Nhat Bui Khac -> Khoa Bui Trong | ✅ | Chat, message rendering và loading flow có trong app |
 | `TASK-406` | Edge-case validation | Minh Pham Ngoc | ✅ | Test matrix và flow validation đã được tích hợp trong backend QA |
 | `TASK-407` | ASPICE test case package | Quoc Truong Phu | ✅ | Deliverable đã được đóng gói trong task document set |
-| `TASK-501` | UI polish & responsiveness | Nhat Bui Khac | ✅ | Frontend đã được nâng cấp theo pattern polished UI |
+| `TASK-501` | UI polish & responsiveness | Nhat Bui Khac -> Khoa Bui Trong | ✅ | Frontend đã được nâng cấp theo pattern polished UI |
 | `TASK-502` | UI review + bug fix | Giang Tran Thi Thu | ✅ | Review flow và citation UX đã được solidify |
 | `TASK-505` | Final report & demo | Khoa Bui Trong | ✅ | Repo + task tracker + README tạo nền tảng demo và presentation |
 
@@ -100,13 +100,13 @@
 | **PHASE 4** | **End-to-End Integration, UI Chat & Test Case Authoring** |  |  | **22/09/2026** | **26/09/2026** |  |  |
 | `TASK-401` | Tích hợp End-to-End hệ thống (Ingestion -> RAG -> Generator -> Export) | Khoa Bui Trong | FSOFT - F1 - JDC | 22/09/2026 | 24/09/2026 | End-to-End Core Pipeline | ✅ |
 | `TASK-402` | Phát triển API Endpoints xử lý query câu hỏi người dùng & Workspace | Nghia To Thanh | FSOFT - F1 - JDC | 22/09/2026 | 26/09/2026 | Workspace Management APIs | ✅ |
-| `TASK-403` | Phát triển giao diện Chat DeepWiki style & tích hợp API Client | Nhat Bui Khac | FSOFT - F1 - JDC | 22/09/2026 | 25/09/2026 | DeepWiki Chat UI | ✅ |
+| `TASK-403` | Phát triển giao diện Chat DeepWiki style & tích hợp API Client | Nhat Bui Khac -> Khoa Bui Trong | FSOFT - F1 - JDC | 22/09/2026 | 25/09/2026 | DeepWiki Chat UI | ✅ |
 | `TASK-404` | Xây dựng tính năng hiển thị Source Citations (Trích dẫn nguồn) trên UI | Giang Tran Thi Thu | FSOFT - F1 - JDC | 24/09/2026 | 26/09/2026 | Citation UI Components | ✅ |
 | `TASK-405` | Thực hiện Integration Testing và đo lường độ chính xác RAG (Accuracy) | Giang Luong Van | FSOFT - FA DF - GEM | 24/09/2026 | 26/09/2026 | RAG Evaluation Report | ✅ |
 | `TASK-406` | Test các kịch bản ngoại lệ (Edge cases): file lỗi, câu hỏi lạ, thiếu dữ liệu | Minh Pham Ngoc | FSOFT - FA DF - GEM | 25/09/2026 | 26/09/2026 | Edge Case Test Matrix | ✅ |
 | `TASK-407` | Soạn thảo Test Cases mẫu theo chuẩn ASPICE SWE.6 cho dự án CL4/OVCPE | Quoc Truong Phu | FSOFT - F1 - JDC | 22/09/2026 | 26/09/2026 | **Test Cases Deliverables** | ✅ |
 | **PHASE 5** | **UI Polish, System Verification & Final Submission** |  |  | **29/09/2026** | **03/10/2026** |  |  |
-| `TASK-501` | Tối ưu hóa UI/UX và responsive trên các thiết bị cho giao diện Workspace | Nhat Bui Khac | FSOFT - F1 - JDC | 29/09/2026 | 01/10/2026 | Polished Frontend App | ✅ |
+| `TASK-501` | Tối ưu hóa UI/UX và responsive trên các thiết bị cho giao diện Workspace | Nhat Bui Khac -> Khoa Bui Trong | FSOFT - F1 - JDC | 29/09/2026 | 01/10/2026 | Polished Frontend App | ✅ |
 | `TASK-502` | Review tổng thể giao diện, test user interaction và fix bug UI | Giang Tran Thi Thu | FSOFT - F1 - JDC | 01/10/2026 | 02/10/2026 | UI Bug-fix Report | ✅ |
 | `TASK-503` | Đánh giá chất lượng câu trả lời cuối cùng của AI (Relevance & Faithfulness) | Giang Luong Van | FSOFT - FA DF - GEM | 30/09/2026 | 02/10/2026 | AI Quality Assessment | ✅ |
 | `TASK-504` | Thực hiện End-to-End System Testing toàn hệ thống trước khi release | Minh Pham Ngoc | FSOFT - FA DF - GEM | 01/10/2026 | 03/10/2026 | System Verification Sign-off | ✅ |
