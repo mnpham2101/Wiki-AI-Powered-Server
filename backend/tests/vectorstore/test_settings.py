@@ -17,7 +17,7 @@ def test_reads_environment():
         "VECTOR_DB_PATH": ":memory:",
     })
     assert (s.openai_api_key, s.embedding_model, s.embedding_dim, s.vector_db_path) == (
-        "sk-1234567890abcdefghij", "m", 8, ":memory:"
+        "sk-1234567890abcdefghij", "m", 3072, ":memory:"
     )
 
 

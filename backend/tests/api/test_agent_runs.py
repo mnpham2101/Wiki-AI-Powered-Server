@@ -87,6 +87,34 @@ def test_list_filters_by_status(make_client, seed_workspace):
     assert client.get("/api/agent-runs", params={"workspace_id": "demo", "status": "approved"}).json() == []
 
 
+def test_quality_summary_aggregates_approved_reviews(make_client, seed_workspace):
+    client, _ = _rig(make_client, seed_workspace, llm=_SequenceLLM([
+        "ans1", '{"faithfulness":"pass","relevance":"pass","confidence":0.9,"reasoning":"ok"}',
+        "ans2", '{"faithfulness":"fail","relevance":"pass","confidence":0.6,"reasoning":"weak"}',
+    ]))
+    first = client.post("/api/agent-runs", json={"workspace_id": "demo", "question": "q1"}).json()
+    second = client.post("/api/agent-runs", json={"workspace_id": "demo", "question": "q2"}).json()
+    client.post(f"/api/agent-runs/{first['run_id']}/approve", json={"workspace_id": "demo", "reviewer": "lead"})
+    client.post(f"/api/agent-runs/{second['run_id']}/approve", json={"workspace_id": "demo", "reviewer": "lead"})
+
+    summary = client.get("/api/agent-runs/summary", params={"workspace_id": "demo"}).json()
+    assert summary["approved_runs"] == 2
+    assert summary["overall"]["faithfulness_pass_rate"] == 0.5
+    assert summary["overall"]["relevance_pass_rate"] == 1.0
+    assert summary["modes"]["general"]["runs"] == 2
+
+
+def test_quality_summary_when_no_approved_runs_returns_zeroes(make_client, seed_workspace):
+    client, _ = _rig(make_client, seed_workspace, llm=_SequenceLLM(["ans", VERDICT_JSON]))
+    client.post("/api/agent-runs", json={"workspace_id": "demo", "question": "q"})
+
+    summary = client.get("/api/agent-runs/summary", params={"workspace_id": "demo"}).json()
+    assert summary["approved_runs"] == 0
+    assert summary["overall"]["faithfulness_pass_rate"] == 0.0
+    assert summary["overall"]["relevance_pass_rate"] == 0.0
+    assert summary["modes"] == {}
+
+
 def test_approve_sets_status_reviewer_and_note(make_client, seed_workspace):
     client, _ = _rig(make_client, seed_workspace, llm=_SequenceLLM(["ans", VERDICT_JSON]))
     run_id = client.post("/api/agent-runs", json={"workspace_id": "demo", "question": "q"}).json()["run_id"]

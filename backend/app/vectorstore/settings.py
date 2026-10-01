@@ -19,7 +19,13 @@ def _normalize_openai_key(value: str | None) -> str:
     if value is None:
         return ""
     key = value.strip()
-    return key if key and (key.startswith("sk-") or key.startswith("openai_") or "openai" in key.lower() or len(key) >= 1) else ""
+    if not key:
+        return ""
+    if key.startswith(("sk-", "openai_")):
+        return key
+    if key.lower().startswith("openai") and len(key) >= 8:
+        return key
+    return ""
 
 
 def _normalize_gemini_key(value: str | None) -> str:
@@ -28,7 +34,7 @@ def _normalize_gemini_key(value: str | None) -> str:
     key = value.strip()
     if not key:
         return ""
-    if key.startswith(("AIza", "AQ.")) or "gemini" in key.lower() or len(key) >= 1:
+    if key.startswith(("AIza", "AQ.")) or key.lower().startswith("gemini"):
         return key
     return ""
 
@@ -57,11 +63,18 @@ class VectorStoreSettings:
         )
         if provider == "gemini" and embedding_model in {"text-embedding-004", "text-embedding-3-small"}:
             embedding_model = DEFAULT_GEMINI_EMBEDDING_MODEL
+        try:
+            embedding_dim = int(env.get("EMBEDDING_DIM", DEFAULT_EMBEDDING_DIM))
+        except (TypeError, ValueError):
+            embedding_dim = DEFAULT_EMBEDDING_DIM
+        if embedding_dim <= 0:
+            embedding_dim = DEFAULT_EMBEDDING_DIM
+
         return cls(
             openai_api_key=openai_key,
             gemini_api_key=gemini_key,
             embedding_model=embedding_model,
-            embedding_dim=int(env.get("EMBEDDING_DIM", DEFAULT_EMBEDDING_DIM)),
+            embedding_dim=embedding_dim,
             vector_db_path=env.get("VECTOR_DB_PATH", str(DEFAULT_VECTOR_DB_PATH)),
             provider=provider,
         )
