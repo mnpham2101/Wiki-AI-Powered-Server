@@ -79,6 +79,28 @@ class LazyRenderer:
         return self._registry.render(name, **kwargs)
 
 
+class LazyWorkspaceStore:
+    """WorkspaceStore over TASK-301's `VectorStore`, built on the first call
+    (TASK-402). Keeps `app.vectorstore` unimported until a workspace endpoint
+    actually needs the chunk count or a delete."""
+
+    def __init__(self, store=None) -> None:
+        self._store = store
+
+    def _resolve(self):
+        if self._store is None:
+            from app.vectorstore import get_store
+
+            self._store = get_store()
+        return self._store
+
+    def count(self, workspace_id: str) -> int:
+        return self._resolve().count(workspace_id)
+
+    def delete_workspace(self, workspace_id: str) -> None:
+        self._resolve().delete_workspace(workspace_id)
+
+
 class OpenAILLM:
     """LLMClient over the OpenAI chat completions API; failures become LLMError."""
 
@@ -158,4 +180,4 @@ def build_default_deps(settings: Settings | None = None) -> Deps:
     elif _has_valid_openai_key(api_key):
         llm = OpenAILLM(api_key, settings.llm_model)
     return Deps(settings=settings, ingestor=IndexingIngestor(), retriever=LazyRetriever(),
-                renderer=LazyRenderer(), llm=llm)
+                renderer=LazyRenderer(), llm=llm, store=LazyWorkspaceStore())
