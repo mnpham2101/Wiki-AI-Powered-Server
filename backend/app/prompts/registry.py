@@ -21,6 +21,7 @@ SUPPORTED_VARIABLES = frozenset({"context", "question", "process_guidance"})
 DEFAULT_CONTEXT_BUDGET = 12000  # characters of formatted context
 PROMPT_ALIASES = {
     "general": "general_qa",
+    "general_qa": "general_qa",
     "qa": "general_qa",
     "default": "general_qa",
 }

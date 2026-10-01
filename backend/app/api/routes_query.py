@@ -24,8 +24,8 @@ NO_EVIDENCE_ANSWER = "The workspace has no relevant information for this questio
 
 # Ánh xạ các mode từ frontend sang đúng tên prompt template trong registry
 MODE_PROMPT_MAP = {
-    "general": "general_qa",
-    "general_qa": "general_qa",
+    "general": "general",
+    "general_qa": "general",
     "consistency": "consistency",
     "traceability": "traceability",
     "verifiability": "verifiability",

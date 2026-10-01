@@ -6,8 +6,8 @@ from app.prompts import (ChatMessage, ContextItem, PromptNotFound, PromptRegistr
 CTX = [ContextItem(1, "a.md", "A > B", "text", "REQ-1: shall $x {y}")]
 
 
-def tpl(version="1", system="sys", user="Q: $question\n$context", variables=("question", "context")):
-    return PromptTemplate("demo", version, system, user, tuple(variables))
+def tpl(version="1", system="sys", user="Q: $question\n$context", variables=("question", "context"), name="demo"):
+    return PromptTemplate(name, version, system, user, tuple(variables))
 
 
 def test_names_get_latest_and_explicit_version():
@@ -26,6 +26,12 @@ def test_unknown_name_and_version():
         reg.get("demo", "9")
     with pytest.raises(PromptNotFound):
         reg.render("nope", question="q", contexts=[])
+
+
+def test_prompt_aliases_resolve_to_registered_templates():
+    reg = PromptRegistry([tpl(name="general_qa"), tpl(name="traceability", version="2")])
+    assert reg.get("general") == reg.get("general_qa")
+    assert reg.get("general", "1") == reg.get("general_qa", "1")
 
 
 def test_loader_rejects_undeclared_unsupported_and_stray_dollar():
