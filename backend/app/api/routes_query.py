@@ -7,6 +7,7 @@ its threadpool.
 from __future__ import annotations
 
 import logging
+import re
 
 from fastapi import APIRouter, Request
 
@@ -23,12 +24,31 @@ NO_EVIDENCE_ANSWER = "The workspace has no relevant information for this questio
 
 # Ánh xạ các mode từ frontend sang đúng tên prompt template trong registry
 MODE_PROMPT_MAP = {
-    "general": "general_qa",
-    "general_qa": "general_qa",
+    "general": "general",
+    "general_qa": "general",
     "consistency": "consistency",
     "traceability": "traceability",
     "verifiability": "verifiability",
 }
+
+
+def _extract_citation_labels(answer: str) -> list[int]:
+    return [int(match) for match in re.findall(r"\[(\d+)\]", answer)]
+
+
+def _validate_citations(answer: str, sources: list[Source]) -> tuple[bool, list[str]]:
+    issues: list[str] = []
+    labels = _extract_citation_labels(answer)
+    available = {source.label for source in sources}
+
+    if sources and not labels:
+        issues.append("Answer is missing inline citations for the retrieved evidence.")
+
+    for label in labels:
+        if label not in available:
+            issues.append(f"Answer cites source [{label}] which is not in the available evidence set {sorted(available)}.")
+
+    return not issues, issues
 
 
 def _heading(item: RetrievedChunk) -> str:
@@ -94,10 +114,16 @@ def query(request: Request, body: QueryRequest) -> QueryResponse:
     print("===================================================\n")
 
     if not retrieved:
-        return QueryResponse(answer=NO_EVIDENCE_ANSWER, sources=[], grounded=False, evidence_count=0)
+        return QueryResponse(
+            answer=NO_EVIDENCE_ANSWER,
+            sources=[],
+            grounded=False,
+            evidence_count=0,
+            citation_valid=False,
+            citation_issues=["No evidence was retrieved for this query."],
+        )
 
-    # Chuyển đổi mode (ví dụ 'general' -> 'general_qa') để tránh lỗi PromptNotFound
-    prompt_template_name = MODE_PROMPT_MAP.get(body.mode, body.mode or "general_qa")
+    prompt_template_name = MODE_PROMPT_MAP.get(body.mode, body.mode or "general")
 
     messages = deps.renderer.render(
         prompt_template_name,
@@ -106,18 +132,23 @@ def query(request: Request, body: QueryRequest) -> QueryResponse:
         process_id=process_id or None,
     )
     answer = deps.llm.complete(messages, timeout=deps.settings.llm_timeout_s)
+    sources = build_sources(retrieved)
+    citation_valid, citation_issues = _validate_citations(answer, sources)
     normalized = answer.strip().lower()
     grounded = (
         len(retrieved) > 0
+        and citation_valid
         and "not found in the provided documents" not in normalized
         and "not found" not in normalized
         and "insufficient" not in normalized
     )
-    log.info("query workspace=%s mode=%s (template=%s) k=%d sources=%d grounded=%s", 
-             body.workspace_id, body.mode, prompt_template_name, k, len(retrieved), grounded)
+    log.info("query workspace=%s mode=%s (template=%s) k=%d sources=%d grounded=%s citation_valid=%s issues=%s",
+             body.workspace_id, body.mode, prompt_template_name, k, len(retrieved), grounded, citation_valid, citation_issues)
     return QueryResponse(
         answer=answer,
-        sources=build_sources(retrieved),
+        sources=sources,
         grounded=grounded,
         evidence_count=len(retrieved),
+        citation_valid=citation_valid,
+        citation_issues=citation_issues,
     )

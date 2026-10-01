@@ -58,6 +58,24 @@ def test_no_evidence_skips_the_llm(make_client, seed_workspace):
     assert p["llm"].calls == [] and p["renderer"].calls == []
 
 
+def test_citation_validation_flags_missing_or_invalid_labels(make_client, seed_workspace):
+    client, _ = _rig(make_client, seed_workspace, llm=FakeLLM(answer="Grounded answer without a citation."))
+    missing = client.post("/api/query", json={"workspace_id": "demo", "question": "q"})
+    assert missing.status_code == 200
+    body = missing.json()
+    assert body["grounded"] is False
+    assert body["citation_valid"] is False
+    assert any("missing" in issue.lower() for issue in body["citation_issues"])
+
+    client, _ = _rig(make_client, seed_workspace, llm=FakeLLM(answer="Grounded answer [99]."))
+    invalid = client.post("/api/query", json={"workspace_id": "demo", "question": "q"})
+    assert invalid.status_code == 200
+    body = invalid.json()
+    assert body["grounded"] is False
+    assert body["citation_valid"] is False
+    assert any("99" in issue for issue in body["citation_issues"])
+
+
 def test_blocking_ports_run_off_the_event_loop(make_client, seed_workspace):
     client, p = _rig(make_client, seed_workspace)
     client.post("/api/query", json={"workspace_id": "demo", "question": "q"})

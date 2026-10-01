@@ -32,6 +32,8 @@ class QueryResponse(BaseModel):
     sources: list[Source]
     grounded: bool = False
     evidence_count: int = 0
+    citation_valid: bool = True
+    citation_issues: list[str] = []
 
 
 class FileInfo(BaseModel):
