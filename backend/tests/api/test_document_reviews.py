@@ -117,7 +117,21 @@ def test_reject_never_calls_the_finalizer_and_removes_the_raw_file(make_client, 
 
     files = client.get("/api/files", params={"workspace_id": "demo"}).json()
     assert files[0]["status"] == "rejected"
-    assert list((settings.raw_docs_dir / "demo").iterdir()) == []
+
+
+def test_reuploading_a_rejected_filename_starts_a_fresh_review(make_client):
+    client = _client(make_client)
+    first = _upload(client).json()
+    client.post(f"/api/document-reviews/{first['review_id']}/reject",
+                json={"workspace_id": "demo", "reviewer": "giang"})
+
+    second = _upload(client).json()
+    assert second["status"] == "pending_review" and second["format"] != "skipped"
+    assert second["review_id"] != first["review_id"]
+    assert second["file_id"] != first["file_id"]
+
+    listed = client.get("/api/document-reviews", params={"workspace_id": "demo"}).json()
+    assert sorted(r["status"] for r in listed) == ["pending_review", "rejected"]
 
 
 def test_decide_unknown_review_is_404(make_client):

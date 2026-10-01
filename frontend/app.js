@@ -40,6 +40,18 @@ const reviewState = {
   selectedId: null,
 };
 
+// Document/chunk content is untrusted (parsed from uploaded files, which can
+// legitimately contain "<...>"-shaped text, e.g. AUTOSAR signal names like
+// <CAN_ID>) - never interpolate it into innerHTML/attributes unescaped.
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // 1. Tải danh sách tài liệu từ Backend
 async function fetchWorkspaceFiles() {
   try {
@@ -59,7 +71,11 @@ async function renderDocMenu() {
   if (els.headerProcess) els.headerProcess.textContent = `${state.selectedProcess} > ${state.selectedDocName}`;
 
   const allFiles = await fetchWorkspaceFiles();
-  const processFiles = allFiles.filter(f => !f.process_id || f.process_id === state.selectedProcess);
+  // Only approved files are actually embedded/queryable; pending/rejected
+  // ones belong in the "Duyệt tài liệu" tab, not the chat source list.
+  const processFiles = allFiles.filter(f =>
+    (!f.process_id || f.process_id === state.selectedProcess) && f.status === "approved"
+  );
 
   els.docListContainer.innerHTML = "";
 
@@ -86,7 +102,8 @@ async function renderDocMenu() {
   for (const file of processFiles) {
     const item = document.createElement("div");
     item.className = `doc-item ${state.selectedDocId === file.file_id ? "active" : ""}`;
-    item.innerHTML = `📄 <span title="${file.original_filename}">${file.original_filename}</span>`;
+    const safeName = escapeHtml(file.original_filename);
+    item.innerHTML = `📄 <span title="${safeName}">${safeName}</span>`;
     item.addEventListener("click", () => {
       state.selectedDocId = file.file_id;
       state.selectedDocName = file.original_filename;
@@ -164,7 +181,8 @@ function renderReviewList() {
   for (const review of sorted) {
     const item = document.createElement("div");
     item.className = `doc-item rv-item ${review.review_id === reviewState.selectedId ? "active" : ""}`;
-    item.innerHTML = `📄 <span title="${review.original_filename}">${review.original_filename}</span>
+    const safeName = escapeHtml(review.original_filename);
+    item.innerHTML = `📄 <span title="${safeName}">${safeName}</span>
       <span class="rv-status ${review.status}">${STATUS_LABEL[review.status] || review.status}</span>`;
     item.addEventListener("click", () => {
       reviewState.selectedId = review.review_id;
@@ -187,10 +205,10 @@ function renderReviewDetail(review) {
   wrap.style.height = "100%";
 
   const warningsHtml = review.warnings.length
-    ? `<p style="color:#f59e0b;">⚠️ ${review.warnings.join(" | ")}</p>` : "";
+    ? `<p style="color:#f59e0b;">⚠️ ${escapeHtml(review.warnings.join(" | "))}</p>` : "";
   wrap.innerHTML = `
     <div class="rv-detail-header">
-      <h2>${review.original_filename} <span class="rv-status ${review.status}">${STATUS_LABEL[review.status] || review.status}</span></h2>
+      <h2>${escapeHtml(review.original_filename)} <span class="rv-status ${review.status}">${STATUS_LABEL[review.status] || review.status}</span></h2>
       <p>Định dạng: ${review.format} · ${review.chunks.length} đoạn trích (${Object.entries(review.counts_by_type).map(([k, v]) => `${k}: ${v}`).join(", ")})</p>
       ${warningsHtml}
     </div>
@@ -208,13 +226,13 @@ function renderReviewDetail(review) {
   review.chunks.forEach((chunk) => {
     const card = document.createElement("div");
     card.className = "chunk-card";
-    const heading = chunk.heading_path.join(" > ") || "(không có tiêu đề)";
+    const heading = escapeHtml(chunk.heading_path.join(" > ") || "(không có tiêu đề)");
     card.innerHTML = `
       <div class="chunk-card-head">
-        <span class="chunk-type-badge">${chunk.chunk_type}</span>
+        <span class="chunk-type-badge">${escapeHtml(chunk.chunk_type)}</span>
         <span>${heading}</span>
       </div>
-      <textarea class="chunk-textarea" ${isPending ? "" : "disabled"}>${chunk.text}</textarea>
+      <textarea class="chunk-textarea" ${isPending ? "" : "disabled"}>${escapeHtml(chunk.text)}</textarea>
       ${isPending ? `<button type="button" class="chunk-save-btn">💾 Lưu đoạn này</button>` : ""}
     `;
     if (isPending) {

@@ -58,9 +58,12 @@ def upload(
                        + ", ".join(sorted(ALLOWED_EXTENSIONS)) + ".")
 
     # === [KIỂM TRA TRÙNG LẶP] ===
+    # A rejected file never got embedded, so re-uploading the same filename
+    # (e.g. a corrected version) must start a fresh review, not be silently
+    # skipped as if it were already indexed.
     existing_files = storage.list_files(settings, workspace_id)
     for existing in existing_files:
-        if existing.get("original_filename") == clean_filename:
+        if existing.get("original_filename") == clean_filename and existing.get("status", "approved") != "rejected":
             log.info("File '%s' already exists in workspace '%s'. Skipping ingestion.", clean_filename, workspace_id)
             return UploadResponse(
                 file_id=existing.get("file_id", "existing"),
