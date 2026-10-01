@@ -63,7 +63,11 @@ def list_files(settings: Settings, workspace_id: str) -> list[dict]:
     path = _index_path(settings, workspace_id)
     if not path.exists():
         return []
-    return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return []
+    return payload if isinstance(payload, list) else []
 
 
 def find_file(settings: Settings, workspace_id: str, file_id: str) -> tuple[dict, Path] | None:
@@ -95,11 +99,21 @@ def add_file(settings: Settings, record: dict) -> None:
 def list_workspaces(settings: Settings) -> list[str]:
     if not settings.metadata_dir.exists():
         return []
-    return sorted(p.stem for p in settings.metadata_dir.glob("*.json"))
+    result: list[str] = []
+    for path in sorted(settings.metadata_dir.glob("*.json")):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (TypeError, ValueError, json.JSONDecodeError):
+            continue
+        if isinstance(payload, list):
+            result.append(path.stem)
+    return result
 
 
 def workspace_exists(settings: Settings, workspace_id: str) -> bool:
-    return _index_path(settings, workspace_id).exists()
+    index_path = _index_path(settings, workspace_id)
+    raw_folder = settings.raw_docs_dir / workspace_id
+    return index_path.exists() or raw_folder.exists()
 
 
 def create_workspace(settings: Settings, workspace_id: str) -> None:

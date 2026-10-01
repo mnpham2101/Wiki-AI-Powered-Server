@@ -66,6 +66,23 @@ def test_chunk_count_is_none_when_the_store_fails(make_client, seed_workspace):
     assert body["chunk_count"] is None
 
 
+def test_list_ignores_broken_workspace_metadata(make_client, settings):
+    metadata_dir = settings.metadata_dir
+    metadata_dir.mkdir(parents=True, exist_ok=True)
+    (metadata_dir / "broken.json").write_text("{not valid", encoding="utf-8")
+    (metadata_dir / "demo.json").write_text("[]", encoding="utf-8")
+
+    body = make_client().get("/api/workspaces").json()
+    assert [w["workspace_id"] for w in body] == ["demo"]
+
+
+def test_workspace_exists_when_raw_docs_folder_is_left_behind(settings):
+    from app.api import storage
+
+    (settings.raw_docs_dir / "demo").mkdir(parents=True, exist_ok=True)
+    assert storage.workspace_exists(settings, "demo") is True
+
+
 def test_delete_removes_files_and_metadata(make_client, seed_workspace, settings):
     seed_workspace("demo")
     client = make_client()

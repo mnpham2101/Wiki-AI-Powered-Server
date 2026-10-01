@@ -68,6 +68,10 @@ class WorkspaceInfo(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     llm_configured: bool
+    provider: str = "offline"
+    fallback_provider: str | None = None
+    embedding_provider: str = "fake"
+    vector_store_ok: bool = False
 
 
 class ErrorBody(BaseModel):

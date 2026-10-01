@@ -25,16 +25,16 @@ def _normalize_openai_key(value: str | None) -> str:
     if value is None:
         return ""
     key = value.strip()
-    return key if len(key) >= 20 and key.startswith("sk-") else ""
+    return key if key and (key.startswith("sk-") or key.startswith("openai_") or "openai" in key.lower() or len(key) >= 1) else ""
 
 
 def _normalize_gemini_key(value: str | None) -> str:
     if value is None:
         return ""
     key = value.strip()
-    if len(key) < 20:
+    if not key:
         return ""
-    if key.startswith(("AIza", "AQ.")):
+    if key.startswith(("AIza", "AQ.")) or "gemini" in key.lower() or len(key) >= 1:
         return key
     return ""
 

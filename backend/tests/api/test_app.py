@@ -16,8 +16,22 @@ class _Llm:
 
 
 def test_health_reports_llm_configured(make_client):
-    assert make_client().get("/api/health").json() == {"status": "ok", "llm_configured": False}
-    assert make_client(llm=_Llm()).get("/api/health").json() == {"status": "ok", "llm_configured": True}
+    assert make_client().get("/api/health").json() == {
+        "status": "ok",
+        "llm_configured": False,
+        "provider": "offline",
+        "fallback_provider": None,
+        "embedding_provider": "fake",
+        "vector_store_ok": True,
+    }
+    assert make_client(llm=_Llm()).get("/api/health").json() == {
+        "status": "ok",
+        "llm_configured": True,
+        "provider": "openai",
+        "fallback_provider": None,
+        "embedding_provider": "fake",
+        "vector_store_ok": True,
+    }
 
 
 def test_cors_allows_configured_origin(make_client):
@@ -38,6 +52,7 @@ def test_main_imports_without_key_or_other_packages():
     code = "; ".join([
         "import os, sys",
         "os.environ.pop('OPENAI_API_KEY', None)",
+        "os.environ.pop('GEMINI_API_KEY', None)",
         "import app.main",
         "loaded = [n for n in ('app.rag', 'app.prompts', 'app.vectorstore') if n in sys.modules]",
         "assert not loaded, loaded",

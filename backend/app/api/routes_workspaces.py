@@ -77,17 +77,27 @@ def get_workspace(request: Request, workspace_id: str) -> WorkspaceInfo:
     return _workspace_info(deps, workspace_id)
 
 
+def _cleanup_workspace(deps, workspace_id: str) -> None:
+    """Best-effort cleanup for metadata, raw files, agent history and vector store."""
+    steps = [
+        ("metadata_and_files", lambda: storage.delete_workspace(deps.settings, workspace_id)),
+        ("agent_runs", lambda: agent_storage.delete_runs(deps.settings.data_dir, workspace_id)),
+    ]
+    if deps.store is not None:
+        steps.append(("vector_store", lambda: deps.store.delete_workspace(workspace_id)))
+
+    for name, step in steps:
+        try:
+            step()
+        except Exception as exc:  # noqa: BLE001 - best effort, request should still succeed
+            log.warning("workspace cleanup step failed: name=%s workspace=%s error=%s", name, workspace_id, exc)
+
+
 @router.delete("/api/workspaces/{workspace_id}", response_model=None, status_code=status.HTTP_204_NO_CONTENT)
 def delete_workspace(request: Request, workspace_id: str) -> None:
     deps = request.app.state.deps
     check_ids(workspace_id)
     if not storage.workspace_exists(deps.settings, workspace_id):
         raise ApiError(404, "workspace_not_found", f"Workspace {workspace_id!r} does not exist.")
-    storage.delete_workspace(deps.settings, workspace_id)
-    agent_storage.delete_runs(deps.settings.data_dir, workspace_id)
-    if deps.store is not None:
-        try:
-            deps.store.delete_workspace(workspace_id)
-        except Exception as exc:  # noqa: BLE001 - files are already gone; log and continue
-            log.warning("vector cleanup failed for workspace=%s: %s", workspace_id, exc)
+    _cleanup_workspace(deps, workspace_id)
     log.info("workspace deleted id=%s", workspace_id)
