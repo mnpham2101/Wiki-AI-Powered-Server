@@ -324,7 +324,7 @@ function buildCitationList(sources, msgId) {
   return wrap;
 }
 
-function addMessage(role, content, sources) {
+function addMessage(role, content, sources, grounded = true, citationIssues = []) {
   if (els.emptyState) els.emptyState.style.display = "none";
 
   const row = document.createElement("div");
@@ -332,16 +332,76 @@ function addMessage(role, content, sources) {
   const bubble = document.createElement("div");
   bubble.className = "bubble";
 
+  if (role === "assistant") {
+    const status = document.createElement("div");
+    status.className = `grounding-status ${grounded ? "ok" : "warn"}`;
+    status.textContent = grounded ? "Grounded" : "Needs review";
+    bubble.appendChild(status);
+
+    if (!grounded && sources && sources.length > 0) {
+      const warning = document.createElement("div");
+      warning.className = "grounding-warning";
+      warning.textContent = citationIssues.length > 0
+        ? `⚠️ Grounding warning: ${citationIssues[0]}`
+        : "⚠️ Grounding warning: answer is not properly cited to the retrieved evidence.";
+      bubble.appendChild(warning);
+    }
+  }
+
   const contentDiv = document.createElement("div");
   contentDiv.className = "msg-content";
 
   if (sources && sources.length > 0) {
+    const answerPanel = document.createElement("div");
+    answerPanel.className = "answer-panel";
+
+    const answerLabel = document.createElement("div");
+    answerLabel.className = "answer-label";
+    answerLabel.textContent = "Answer";
+    answerPanel.appendChild(answerLabel);
+
+    const answerBody = document.createElement("div");
+    answerBody.className = `answer-body ${grounded ? "" : "needs-review"}`.trim();
     citationMsgCounter += 1;
     const msgId = citationMsgCounter;
     const sourcesByLabel = new Map(sources.map((s) => [s.label, s]));
-    renderAnswerWithInlineCitations(contentDiv, content, sourcesByLabel, msgId);
-    bubble.appendChild(contentDiv);
-    bubble.appendChild(buildCitationList(sources, msgId));
+    renderAnswerWithInlineCitations(answerBody, content, sourcesByLabel, msgId);
+    answerPanel.appendChild(answerBody);
+
+    const evidencePanel = document.createElement("div");
+    evidencePanel.className = "evidence-panel";
+    const citationList = buildCitationList(sources, msgId);
+    const titleRow = citationList.querySelector(".citation-list-title");
+    if (titleRow) {
+      const tag = document.createElement("span");
+      tag.className = `citation-status-tag ${grounded ? "" : "warn"}`.trim();
+      tag.textContent = grounded ? "Valid citations" : "Needs review";
+      titleRow.appendChild(tag);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "evidence-actions";
+    const expandBtn = document.createElement("button");
+    expandBtn.type = "button";
+    expandBtn.className = "expand-all-btn";
+    expandBtn.textContent = "Expand all";
+    expandBtn.addEventListener("click", () => {
+      const cards = citationList.querySelectorAll(".citation-card");
+      cards.forEach((card) => {
+        const body = card.querySelector(".citation-card-body");
+        const header = card.querySelector(".citation-card-header");
+        if (body && !body.hidden) return;
+        if (body) body.hidden = false;
+        if (header) header.setAttribute("aria-expanded", "true");
+        card.querySelector(".citation-chevron").textContent = "▾";
+      });
+    });
+    actions.appendChild(expandBtn);
+
+    evidencePanel.appendChild(citationList);
+    evidencePanel.appendChild(actions);
+    answerPanel.appendChild(evidencePanel);
+    bubble.appendChild(answerPanel);
   } else {
     contentDiv.textContent = content;
     bubble.appendChild(contentDiv);
@@ -390,7 +450,7 @@ els.chatForm.addEventListener("submit", async (e) => {
   try {
     const res = await queryWorkspace(question);
     setLoading(false);
-    addMessage("assistant", res.answer, res.sources);
+    addMessage("assistant", res.answer, res.sources, res.grounded, res.citation_issues || []);
   } catch (err) {
     setLoading(false);
     addMessage("assistant", "Đã xảy ra lỗi khi kết nối tới AI RAG Engine.");
