@@ -84,7 +84,7 @@
 | `TASK-103` | Soạn thảo Business Description, tài liệu Proposal & phân bổ Backlog | Linh Duong Thi Phuong -> Khoa Bui Trong | FSOFT - F1 - CDC | 01/09/2026 | 05/09/2026 | **Business Description Document** | ✅ |
 | `TASK-104` | Thiết lập Jira/GitLab Backlog & phân chia Milestone theo Task List | Linh Duong Thi Phuong -> Khoa Bui Trong | FSOFT - F1 - CDC | 03/09/2026 | 05/09/2026 | **Task List File (Jira/Excel)** | ✅ |
 | **PHASE 2** | **Infrastructure, Ingestion & Frontend Layout Setup** |  |  | **08/09/2026** | **12/09/2026** |  |  |
-| `TASK-201` | Phát triển API Upload file tài liệu thô (PDF, Docx) | Pham Ngoc Minh | FSOFT - F1 - JDC | 08/09/2026 | 10/09/2026 | Upload API Endpoint | ✅ |
+| `TASK-201` | Phát triển API Upload file tài liệu thô (PDF, Docx) | PNghia To Thanh | FSOFT - F1 - JDC | 08/09/2026 | 10/09/2026 | Upload API Endpoint | ✅ |
 | `TASK-201-a` | Chunking Markdown tài liệu AUTOSAR bằng module riêng: tách theo cấu trúc (heading) & theo loại nội dung (Text / Table / Diagram) | Pham Ngoc Minh | FSOFT - F1 - JDC | 08/09/2026 | 10/09/2026 | Markdown Chunker Module | ✅ |
 | `TASK-202` | Xây dựng Multi-Modal Ingestion Pipeline (Text & Table Parser) | Pham Ngoc Minh | FSOFT - F1 - JDC | 10/09/2026 | 12/09/2026 | Ingestion Engine Module | ✅ |
 | `TASK-203` | Kiểm thử các bộ parser tài liệu đảm bảo không mất mát text/table | Pham Ngoc Minh | FSOFT - FA DF - GEM | 11/09/2026 | 12/09/2026 | Parser Test Report | ✅ |
