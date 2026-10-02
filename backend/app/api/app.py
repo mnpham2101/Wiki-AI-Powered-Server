@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.agents.routes import router as agent_runs_router
+from app.review.routes import router as document_reviews_router
 
 from . import routes_files, routes_health, routes_langchain, routes_query, routes_workspaces
 from .defaults import build_default_deps
@@ -29,4 +30,5 @@ def create_app(deps: Deps | None = None) -> FastAPI:
     app.include_router(routes_workspaces.router)
     app.include_router(routes_langchain.router)
     app.include_router(agent_runs_router)
+    app.include_router(document_reviews_router)
     return app

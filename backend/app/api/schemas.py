@@ -44,6 +44,10 @@ class FileInfo(BaseModel):
     workspace_id: str
     process_id: str = ""
     uploaded_at: str
+    # Records written before the review gate existed have no "status" key;
+    # they were already indexed under the old synchronous upload, so they
+    # default to "approved" rather than reappearing as pending.
+    status: str = "approved"
 
 
 class UploadResponse(FileInfo):
@@ -52,6 +56,7 @@ class UploadResponse(FileInfo):
     chunk_count: int
     counts_by_type: dict[str, int]
     warnings: list[str] = []
+    review_id: str = ""  # POST /api/document-reviews/{review_id}/approve to index these chunks
 
 
 class WorkspaceCreateRequest(BaseModel):

@@ -16,6 +16,7 @@ import logging
 from fastapi import APIRouter, Request, status
 
 from app.agents import storage as agent_storage
+from app.review import storage as review_storage
 
 from . import storage
 from .errors import ApiError
@@ -82,6 +83,7 @@ def _cleanup_workspace(deps, workspace_id: str) -> None:
     steps = [
         ("metadata_and_files", lambda: storage.delete_workspace(deps.settings, workspace_id)),
         ("agent_runs", lambda: agent_storage.delete_runs(deps.settings.data_dir, workspace_id)),
+        ("document_reviews", lambda: review_storage.delete_reviews(deps.settings.data_dir, workspace_id)),
     ]
     if deps.store is not None:
         steps.append(("vector_store", lambda: deps.store.delete_workspace(workspace_id)))

@@ -50,6 +50,28 @@ class IndexingIngestor(DocumentIngestor):
         return result
 
 
+class ReviewFinalizer:
+    """Embeds and stores a document review's chunks once a human approves it
+    (`app.review.routes`). The only place embedding happens now: `upload()`
+    stops at `DocumentIngestor` (parse + chunk, no embed), so nothing reaches
+    the vector store without going through this - and unlike the old
+    `IndexingIngestor`, a failed batch is not swallowed: `index_chunks`'s
+    report is checked and a failure raises `EmbeddingError` (-> a clean 503).
+    """
+
+    def __init__(self, embedder=None, store=None) -> None:
+        self._embedder, self._store = embedder, store
+
+    def finalize(self, workspace_id: str, chunks):
+        from app.vectorstore import EmbeddingError, get_embedder, get_store, index_chunks
+
+        report = index_chunks(workspace_id, chunks, self._embedder or get_embedder(), self._store or get_store())
+        if not report.ok:
+            reasons = "; ".join(f"batch@{i}: {msg}" for i, msg in report.failed_batches[:3])
+            raise EmbeddingError(f"{len(report.failed_batches)} batch(es) failed to embed: {reasons}")
+        return report
+
+
 class LazyRetriever:
     """Retriever over TASK-302's hybrid retriever, built on the first query."""
 
@@ -168,7 +190,8 @@ def _has_valid_gemini_key(value: str | None) -> bool:
 
 
 def build_default_deps(settings: Settings | None = None) -> Deps:
-    """Real wiring: ingest with indexing, hybrid retrieval, the prompt registry.
+    """Real wiring: parse+chunk on upload (embedding waits for review
+    approval - see `ReviewFinalizer`), hybrid retrieval, the prompt registry.
     Picks the first valid provider in order: Gemini, OpenAI, then offline fallback.
     """
     settings = settings or Settings.from_env()
@@ -179,5 +202,8 @@ def build_default_deps(settings: Settings | None = None) -> Deps:
         llm = GeminiLLM(gemini_key, settings.llm_model)
     elif _has_valid_openai_key(api_key):
         llm = OpenAILLM(api_key, settings.llm_model)
-    return Deps(settings=settings, ingestor=IndexingIngestor(), retriever=LazyRetriever(),
+    # ingestor=DocumentIngestor(): parse + chunk only, no embed - upload no
+    # longer indexes a document straight away (see ReviewFinalizer above);
+    # it waits for a human to approve its app.review.DocumentReview.
+    return Deps(settings=settings, ingestor=DocumentIngestor(), retriever=LazyRetriever(),
                 renderer=LazyRenderer(), llm=llm, store=LazyWorkspaceStore())

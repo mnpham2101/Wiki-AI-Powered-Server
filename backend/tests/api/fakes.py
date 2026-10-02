@@ -85,6 +85,20 @@ class FakeRenderer:
         return [ChatMessage("system", f"mode={name}"), ChatMessage("user", question)]
 
 
+class FakeReviewFinalizer:
+    """Records `finalize()` calls instead of really embedding, for document
+    review approve tests (tests/api/test_document_reviews.py)."""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+        self.calls: list[tuple] = []
+
+    def finalize(self, workspace_id, chunks):
+        self.calls.append((workspace_id, list(chunks)))
+        if self.error:
+            raise self.error
+
+
 class FakeLLM:
     def __init__(self, answer="Answer [1] [2].", error: Exception | None = None):
         self.answer, self.error = answer, error

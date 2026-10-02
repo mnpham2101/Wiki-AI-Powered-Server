@@ -9,10 +9,14 @@ import logging
 from datetime import datetime, timezone
 from pathlib import Path
 
+import uuid
+
 from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from app.ingestion import IngestionError
+from app.review.models import DocumentReview
+from app.review.storage import save_review as save_document_review
 
 from . import storage
 from .deps import ALLOWED_EXTENSIONS
@@ -54,9 +58,12 @@ def upload(
                        + ", ".join(sorted(ALLOWED_EXTENSIONS)) + ".")
 
     # === [KIỂM TRA TRÙNG LẶP] ===
+    # A rejected file never got embedded, so re-uploading the same filename
+    # (e.g. a corrected version) must start a fresh review, not be silently
+    # skipped as if it were already indexed.
     existing_files = storage.list_files(settings, workspace_id)
     for existing in existing_files:
-        if existing.get("original_filename") == clean_filename:
+        if existing.get("original_filename") == clean_filename and existing.get("status", "approved") != "rejected":
             log.info("File '%s' already exists in workspace '%s'. Skipping ingestion.", clean_filename, workspace_id)
             return UploadResponse(
                 file_id=existing.get("file_id", "existing"),
@@ -71,6 +78,8 @@ def upload(
                 chunk_count=0,
                 counts_by_type={},
                 warnings=[f"Tài liệu '{clean_filename}' đã tồn tại trong workspace này. Đã bỏ qua bước embedding để chống trùng lặp!"],
+                status=existing.get("status", "approved"),
+                review_id="",  # no new review is created for a skipped duplicate
             )
     # ==============================
 
@@ -79,15 +88,13 @@ def upload(
 
     file_id, path, size = storage.save_upload(file.file, settings, workspace_id, client_name)
     try:
+        # Parse + chunk only (deps.ingestor is a DocumentIngestor): embedding
+        # happens later, in app.review.routes, once a human approves this
+        # document's review - see ReviewFinalizer in app.api.defaults.
         result = deps.ingestor.ingest(path, workspace_id, process_id)
     except IngestionError as exc:
         path.unlink(missing_ok=True)
         raise ApiError(422, "ingestion_failed", str(exc)) from exc
-    except Exception as exc:
-        path.unlink(missing_ok=True)
-        if exc.__class__.__name__ == "EmbeddingError":
-            raise ApiError(503, "embedding_failed", str(exc) or "The embedding service failed; check the OpenAI API key.") from exc
-        raise
 
     info = FileInfo(
         file_id=file_id,
@@ -97,9 +104,25 @@ def upload(
         workspace_id=workspace_id,
         process_id=process_id,
         uploaded_at=datetime.now(timezone.utc).isoformat(),
+        status="pending_review",
     )
     storage.add_file(settings, info.model_dump())
-    log.info("upload workspace=%s file=%s chunks=%d", workspace_id, info.original_filename, len(result.chunks))
+    review = DocumentReview(
+        review_id=uuid.uuid4().hex,
+        file_id=file_id,
+        workspace_id=workspace_id,
+        process_id=process_id,
+        original_filename=clean_filename,
+        format=result.format.value,
+        document_id=result.document_id,
+        chunks=result.chunks,
+        counts_by_type=result.counts_by_type,
+        warnings=result.warnings,
+        created_at=info.uploaded_at,
+    )
+    save_document_review(settings.data_dir, review)
+    log.info("upload workspace=%s file=%s chunks=%d review=%s", workspace_id, info.original_filename,
+              len(result.chunks), review.review_id)
     return UploadResponse(
         **info.model_dump(),
         document_id=result.document_id,
@@ -107,6 +130,7 @@ def upload(
         chunk_count=len(result.chunks),
         counts_by_type=result.counts_by_type,
         warnings=result.warnings,
+        review_id=review.review_id,
     )
 
 @router.get("/api/files", response_model=list[FileInfo])
