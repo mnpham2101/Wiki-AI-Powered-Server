@@ -145,7 +145,7 @@ cannot sit on disk forever just because it can't be parsed.
 
 Each subtask = one objective = one commit-sized unit, tests alongside.
 
-## [ ] Subtask 1 — Types
+## ✅ [x] Subtask 1 — Types
 
 **Objective:** the value types every other piece shares, with the
 image/code prohibition enforced at construction.
@@ -156,7 +156,7 @@ image/code prohibition enforced at construction.
   `session_id`, `workspace_id`, `created_at`, `chunks`; `expires_at`
   property, `is_expired(now=None)`).
 
-## [ ] Subtask 2 — Sanitizer
+## ✅ [x] Subtask 2 — Sanitizer
 
 **Objective:** one shared gate that strips code and images, usable both by
 the condenser and by `SessionChunk`'s own validation.
@@ -166,7 +166,7 @@ the condenser and by `SessionChunk`'s own validation.
   left behind); `contains_code_or_image(text)` (the boolean check backing
   `SessionChunk`'s validation).
 
-## [ ] Subtask 3 — Condenser
+## ✅ [x] Subtask 3 — Condenser
 
 **Objective:** turn a session's turns into the two allowed chunk kinds.
 
@@ -178,7 +178,7 @@ the condenser and by `SessionChunk`'s own validation.
   `build_session_chunks(turns)` (summary chunk followed by every reference
   chunk).
 
-## [ ] Subtask 4 — Storage
+## ✅ [x] Subtask 4 — Storage
 
 **Objective:** one timestamped folder per session, atomic write, and the
 24-hour retention sweep.
@@ -190,7 +190,7 @@ the condenser and by `SessionChunk`'s own validation.
   `purge_expired_sessions(base_dir, now=None)` (deletes expired or
   unreadable folders, returns the session ids removed).
 
-## [ ] Subtask 5 — Consent gate and service entry point
+## ✅ [x] Subtask 5 — Consent gate and service entry point
 
 **Objective:** the single call site that decides whether anything is ever
 written to disk.
@@ -199,7 +199,7 @@ written to disk.
   session_id="", created_at=None)` — returns the saved `SessionContext`, or
   `None` when consent was withheld or there were no turns to condense.
 
-## [ ] Subtask 6 — Tests
+## ✅ [x] Subtask 6 — Tests
 
 **Objective:** verify behaviour with no network and no filesystem outside
 `tmp_path`.
