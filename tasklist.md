@@ -9,9 +9,9 @@
 | Phase 1 | 4 | 4 | 0 | 100% |
 | Phase 2 | 6 | 6 | 0 | 100% |
 | Phase 3 | 6 | 6 | 0 | 100% |
-| Phase 4 | 7 | 7 | 0 | 100% |
+| Phase 4 | 8 | 7 | 1 | 88% |
 | Phase 5 | 5 | 5 | 0 | 100% |
-| **Tổng** | **28** | **28** | **0** | **100%** |
+| **Tổng** | **29** | **28** | **1** | **97%** |
 
 ## 2) Thống kê commit theo account và tên người
 
@@ -105,6 +105,7 @@
 | `TASK-405` | Thực hiện Integration Testing và đo lường độ chính xác RAG (Accuracy) | Giang Luong Van | FSOFT - FA DF - GEM | 24/09/2026 | 26/09/2026 | RAG Evaluation Report | ✅ |
 | `TASK-406` | Test các kịch bản ngoại lệ (Edge cases): file lỗi, câu hỏi lạ, thiếu dữ liệu | Minh Pham Ngoc | FSOFT - FA DF - GEM | 25/09/2026 | 26/09/2026 | Edge Case Test Matrix | ✅ |
 | `TASK-407` | Soạn thảo Test Cases mẫu theo chuẩn ASPICE SWE.6 cho dự án CL4/OVCPE | Quoc Truong Phu | FSOFT - F1 - JDC | 22/09/2026 | 26/09/2026 | **Test Cases Deliverables** | ✅ |
+| `TASK-408` | Lưu trữ Session Context: tóm tắt + tham chiếu tài liệu AUTOSAR theo từng phiên, lưu theo thư mục ngày-giờ, chỉ lưu khi người dùng đồng ý, tự xoá sau 24h (backend logic only) | Minh Pham Ngoc | FSOFT - FA DF - GEM | 02/10/2026 | 02/10/2026 | Session Context Storage Module | 🚧 |
 | **PHASE 5** | **UI Polish, System Verification & Final Submission** |  |  | **29/09/2026** | **03/10/2026** |  |  |
 | `TASK-501` | Tối ưu hóa UI/UX và responsive trên các thiết bị cho giao diện Workspace | Nhat Bui Khac -> Khoa Bui Trong | FSOFT - F1 - JDC | 29/09/2026 | 01/10/2026 | Polished Frontend App | ✅ |
 | `TASK-502` | Review tổng thể giao diện, test user interaction và fix bug UI | Giang Tran Thi Thu | FSOFT - F1 - JDC | 01/10/2026 | 02/10/2026 | UI Bug-fix Report | ✅ |
