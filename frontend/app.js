@@ -7,6 +7,7 @@ const state = {
   selectedDocName: "Tất cả tài liệu",
   file: null,
   loading: false,
+  chatSessionId: "",
 };
 
 const els = {
@@ -26,6 +27,7 @@ const els = {
   chatForm: document.getElementById("chatForm"),
   question: document.getElementById("question"),
   sendBtn: document.getElementById("sendBtn"),
+  newChatBtn: document.getElementById("newChatBtn"),
   tabBtns: document.querySelectorAll(".tab-btn"),
   chatView: document.getElementById("chatView"),
   reviewView: document.getElementById("reviewView"),
@@ -76,6 +78,12 @@ async function renderDocMenu() {
   const processFiles = allFiles.filter(f =>
     (!f.process_id || f.process_id === state.selectedProcess) && f.status === "approved"
   );
+
+  if (processFiles.length === 0) {
+    els.uploadStatus.textContent = `📦 Chưa có tài liệu nào được embed cho ${state.selectedProcess}.`; 
+  } else {
+    els.uploadStatus.textContent = `✅ ${processFiles.length} tài liệu đã sẵn sàng cho ${state.selectedProcess}.`;
+  }
 
   els.docListContainer.innerHTML = "";
 
@@ -131,13 +139,17 @@ els.workspaceId.addEventListener("input", (e) => {
 
 // ---- Tab switching -------------------------------------------------------
 els.tabBtns.forEach((btn) => {
-  btn.addEventListener("click", () => {
+  btn.addEventListener("click", async () => {
     els.tabBtns.forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     const tab = btn.dataset.tab;
     els.chatView.style.display = tab === "chat" ? "flex" : "none";
     els.reviewView.style.display = tab === "review" ? "flex" : "none";
-    if (tab === "review") fetchAndRenderReviews();
+    if (tab === "chat") {
+      await renderDocMenu();
+    } else if (tab === "review") {
+      await fetchAndRenderReviews();
+    }
   });
 });
 
@@ -292,6 +304,9 @@ async function decideReview(reviewId, action) {
     if (msgEl) msgEl.textContent = action === "approve"
       ? "✅ Đã duyệt và embedding thành công. Tài liệu sẵn sàng để hỏi ở tab Chat."
       : "❌ Đã từ chối tài liệu.";
+    els.uploadStatus.textContent = action === "approve"
+      ? "✅ Tài liệu đã được duyệt và sẵn sàng cho Chat RAG."
+      : "⚠️ Tài liệu đã bị từ chối và không được embed vào Chat RAG.";
     await fetchAndRenderReviews();
     await renderDocMenu(); // trạng thái file ở sidebar Chat cũng đổi theo
   } catch (err) {
@@ -358,6 +373,49 @@ async function queryWorkspace(question) {
     throw new Error(detail?.detail || "Lỗi khi truy vấn AI");
   }
   return res.json();
+}
+
+async function fetchSimilarMemories(question) {
+  try {
+    const url = new URL(`${API_BASE_URL}/feedback-memory/similar`);
+    url.searchParams.set("workspace_id", state.workspaceId);
+    url.searchParams.set("question", question);
+    url.searchParams.set("limit", "3");
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    console.warn("Không tải được memory tương tự:", error);
+    return [];
+  }
+}
+
+function addSimilarMemoryBanner(memories) {
+  if (!Array.isArray(memories) || memories.length === 0) return;
+  const row = document.createElement("div");
+  row.className = "msg-row assistant";
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble memory-hint-bubble";
+
+  const header = document.createElement("div");
+  header.className = "memory-hint-header";
+  header.textContent = "🧠 Memory tương tự";
+  bubble.appendChild(header);
+
+  const list = document.createElement("ul");
+  list.className = "memory-hint-list";
+  memories.slice(0, 3).forEach((memory) => {
+    const item = document.createElement("li");
+    const summary = memory.comment?.trim() || memory.answer?.trim() || "Không có ghi chú chi tiết.";
+    item.innerHTML = `<strong>${escapeHtml(memory.feedback === "not_helpful" ? "Lỗi cũ" : "Feedback cũ")}</strong>: ${escapeHtml(summary)}`;
+    list.appendChild(item);
+  });
+  bubble.appendChild(list);
+  row.appendChild(bubble);
+  els.chat.appendChild(row);
+  els.chat.scrollTop = els.chat.scrollHeight;
 }
 
 // --- Citation UI (TASK-404) ------------------------------------------------
@@ -528,11 +586,97 @@ function buildCitationList(sources, msgId) {
   return wrap;
 }
 
-function addMessage(role, content, sources, grounded = true, citationIssues = []) {
+async function createChatSession() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/chat-sessions/new`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workspace_id: state.workspaceId }),
+    });
+    if (!response.ok) throw new Error("Không tạo được chat session mới.");
+    const data = await response.json();
+    state.chatSessionId = data.session_id;
+    return data;
+  } catch (err) {
+    console.error(err);
+    state.chatSessionId = "anonymous";
+    return { session_id: "anonymous" };
+  }
+}
+
+function resetChat() {
+  state.chatSessionId = "";
+  els.chat.innerHTML = `
+    <div class="empty-state" id="emptyState">
+      <h3>Chưa có cuộc hội thoại nào</h3>
+      <p>Chọn quy trình ASPICE và tài liệu cụ thể bên trái để bắt đầu tra cứu chính xác 100% với AI.</p>
+    </div>
+  `;
+  createChatSession();
+}
+
+function openFeedbackModal() {
+  return new Promise((resolve) => {
+    const modal = document.getElementById("feedbackModal");
+    const input = document.getElementById("feedbackCommentInput");
+    const close = (value) => {
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+      document.getElementById("feedbackCancelBtn").onclick = null;
+      document.getElementById("feedbackSubmitBtn").onclick = null;
+      document.getElementById("feedbackCloseBtn").onclick = null;
+      input.value = "";
+      resolve(value);
+    };
+
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    input.focus();
+    input.value = "";
+
+    document.getElementById("feedbackCancelBtn").onclick = () => close(null);
+    document.getElementById("feedbackCloseBtn").onclick = () => close(null);
+    document.getElementById("feedbackSubmitBtn").onclick = () => close(input.value.trim());
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) close(null);
+    }, { once: true });
+  });
+}
+
+async function submitFeedback(feedback, question, answer, sources) {
+  const payload = {
+    workspace_id: state.workspaceId,
+    session_id: state.chatSessionId || "anonymous",
+    question,
+    answer,
+    feedback,
+    comment: "",
+    source_labels: (sources || []).map((s) => s.label),
+  };
+
+  const comment = await openFeedbackModal();
+  if (comment !== null) payload.comment = comment;
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/feedback-memory`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) throw new Error("Lỗi khi lưu feedback.");
+    return await response.json();
+  } catch (err) {
+    console.error(err);
+    return null;
+  }
+}
+
+function addMessage(role, content, sources, grounded = true, citationIssues = [], meta = {}) {
   if (els.emptyState) els.emptyState.style.display = "none";
 
   const row = document.createElement("div");
   row.className = `msg-row ${role}`;
+  row._meta = meta;
   const bubble = document.createElement("div");
   bubble.className = "bubble";
 
@@ -550,6 +694,35 @@ function addMessage(role, content, sources, grounded = true, citationIssues = []
         : "⚠️ Grounding warning: answer is not properly cited to the retrieved evidence.";
       bubble.appendChild(warning);
     }
+
+    const feedbackRow = document.createElement("div");
+    feedbackRow.className = "feedback-row";
+
+    const helpfulBtn = document.createElement("button");
+    helpfulBtn.type = "button";
+    helpfulBtn.className = "feedback-btn";
+    helpfulBtn.textContent = "👍 Hữu ích";
+    helpfulBtn.addEventListener("click", async () => {
+      helpfulBtn.disabled = true;
+      helpfulBtn.classList.add("saved");
+      helpfulBtn.textContent = "✅ Đã lưu";
+      await submitFeedback("helpful", meta.question || "", meta.answer || content, sources || []);
+    });
+
+    const notHelpfulBtn = document.createElement("button");
+    notHelpfulBtn.type = "button";
+    notHelpfulBtn.className = "feedback-btn";
+    notHelpfulBtn.textContent = "👎 Chưa đúng";
+    notHelpfulBtn.addEventListener("click", async () => {
+      notHelpfulBtn.disabled = true;
+      notHelpfulBtn.classList.add("saved");
+      notHelpfulBtn.textContent = "✅ Đã lưu";
+      await submitFeedback("not_helpful", meta.question || "", meta.answer || content, sources || []);
+    });
+
+    feedbackRow.appendChild(helpfulBtn);
+    feedbackRow.appendChild(notHelpfulBtn);
+    bubble.appendChild(feedbackRow);
   }
 
   const contentDiv = document.createElement("div");
@@ -641,6 +814,11 @@ els.question.addEventListener("input", () => {
   els.sendBtn.disabled = state.loading || !els.question.value.trim();
 });
 
+els.newChatBtn.addEventListener("click", async () => {
+  resetChat();
+  await createChatSession();
+});
+
 els.chatForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const question = els.question.value.trim();
@@ -649,12 +827,24 @@ els.chatForm.addEventListener("submit", async (e) => {
   els.question.value = "";
   els.sendBtn.disabled = true;
   addMessage("user", question);
+  if (!state.chatSessionId) await createChatSession();
+  const similarMemories = await fetchSimilarMemories(question);
+  if (similarMemories.length > 0) {
+    addSimilarMemoryBanner(similarMemories);
+  }
   setLoading(true);
 
   try {
     const res = await queryWorkspace(question);
     setLoading(false);
-    addMessage("assistant", res.answer, res.sources, res.grounded, res.citation_issues || []);
+    addMessage(
+      "assistant",
+      res.answer,
+      res.sources,
+      res.grounded,
+      res.citation_issues || [],
+      { question, answer: res.answer }
+    );
   } catch (err) {
     setLoading(false);
     addMessage("assistant", "Đã xảy ra lỗi khi kết nối tới AI RAG Engine.");
@@ -662,5 +852,6 @@ els.chatForm.addEventListener("submit", async (e) => {
 });
 
 // Khởi chạy ban đầu
+createChatSession();
 renderDocMenu();
 fetchAndRenderReviews();

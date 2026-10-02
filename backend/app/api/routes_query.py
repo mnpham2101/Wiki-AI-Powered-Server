@@ -14,6 +14,7 @@ from fastapi import APIRouter, Request
 from . import storage
 from .errors import ApiError
 from .ports import ContextItem, RetrievedChunk
+from .routes_chat_memory import save_feedback_memory_record
 from .routes_files import check_ids
 from .schemas import QueryRequest, QueryResponse, Source
 
@@ -114,13 +115,27 @@ def query(request: Request, body: QueryRequest) -> QueryResponse:
     print("===================================================\n")
 
     if not retrieved:
+        issue_text = "No evidence was retrieved for this query."
+        try:
+            save_feedback_memory_record(
+                deps.settings,
+                body.workspace_id,
+                body.session_id,
+                body.question,
+                NO_EVIDENCE_ANSWER,
+                "not_helpful",
+                issue_text,
+                [],
+            )
+        except Exception as exc:  # pragma: no cover - defensive, should not break the response
+            log.warning("failed to auto-save feedback for missing evidence: %s", exc)
         return QueryResponse(
             answer=NO_EVIDENCE_ANSWER,
             sources=[],
             grounded=False,
             evidence_count=0,
             citation_valid=False,
-            citation_issues=["No evidence was retrieved for this query."],
+            citation_issues=[issue_text],
         )
 
     prompt_template_name = MODE_PROMPT_MAP.get(body.mode, body.mode or "general")
@@ -144,6 +159,21 @@ def query(request: Request, body: QueryRequest) -> QueryResponse:
     )
     log.info("query workspace=%s mode=%s (template=%s) k=%d sources=%d grounded=%s citation_valid=%s issues=%s",
              body.workspace_id, body.mode, prompt_template_name, k, len(retrieved), grounded, citation_valid, citation_issues)
+    if not grounded or citation_issues:
+        issue_text = "; ".join(citation_issues) if citation_issues else "The answer failed grounding validation."
+        try:
+            save_feedback_memory_record(
+                deps.settings,
+                body.workspace_id,
+                body.session_id,
+                body.question,
+                answer,
+                "not_helpful",
+                issue_text,
+                [source.label for source in sources],
+            )
+        except Exception as exc:  # pragma: no cover - defensive, should not break the response
+            log.warning("failed to auto-save feedback for grounded answer: %s", exc)
     return QueryResponse(
         answer=answer,
         sources=sources,

@@ -13,8 +13,41 @@ class QueryRequest(BaseModel):
     question: str = Field(min_length=1)
     process_id: str | None = None
     doc_id: str | None = None
+    session_id: str | None = None
     mode: Mode = "general"
     k: int | None = Field(default=None, ge=1, le=20)  # None: server default (DEFAULT_K, 5)
+
+
+class ChatSessionCreateRequest(BaseModel):
+    workspace_id: str = Field(min_length=1)
+
+
+class ChatSessionResponse(BaseModel):
+    workspace_id: str
+    session_id: str
+    created_at: str
+    message_count: int = 0
+
+
+class FeedbackMemoryRequest(BaseModel):
+    workspace_id: str = Field(min_length=1)
+    session_id: str | None = None
+    question: str = Field(min_length=1)
+    answer: str = Field(min_length=1)
+    feedback: str = "helpful"
+    comment: str = ""
+    source_labels: list[int] = Field(default_factory=list)
+
+
+class FeedbackMemoryEntry(BaseModel):
+    workspace_id: str
+    session_id: str
+    question: str
+    answer: str
+    feedback: str
+    comment: str = ""
+    source_labels: list[int] = Field(default_factory=list)
+    created_at: str
 
 
 class Source(BaseModel):

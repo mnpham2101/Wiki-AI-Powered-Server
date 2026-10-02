@@ -16,5 +16,15 @@
     "workspace_id": "project_alpha_v2",
     "process_id": "SYS.2",
     "uploaded_at": "2026-10-01T17:31:16.630298+00:00"
+  },
+  {
+    "file_id": "f4107bcc5b9b42b2b7c8e439dca021c4",
+    "original_filename": "Bản sao AUTOSAR_EXP_LayeredSoftwareArchitecture.md",
+    "content_type": "text/markdown",
+    "size_bytes": 183411,
+    "workspace_id": "project_alpha_v2",
+    "process_id": "SWE.2",
+    "uploaded_at": "2026-10-02T12:38:58.068322+00:00",
+    "status": "approved"
   }
 ]
