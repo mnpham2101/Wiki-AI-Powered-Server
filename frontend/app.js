@@ -943,6 +943,7 @@ els.question.addEventListener("input", () => {
 });
 
 els.newChatBtn.addEventListener("click", async () => {
+  await closeChatSession();
   resetChat();
   await createChatSession();
 });
