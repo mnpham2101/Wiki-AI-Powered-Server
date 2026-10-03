@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Use case flow</title>
+  <desc>Five steps in two lanes. The user uploads a PDF. The system parses and chunks it. The user approves the result. The user prompts for answers. The AI responds with citations. A rejected result returns to the upload step.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5068"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="440" fill="#ffffff"/>
+
+  <!-- lanes -->
+  <rect x="20" y="4" width="1160" height="186" rx="12" fill="#fff4ec" stroke="#f9c9a6"/>
+  <rect x="20" y="200" width="1160" height="170" rx="12" fill="#eef4fb" stroke="#bcd3ee"/>
+  <text x="46" y="112" font-size="15" font-weight="700" fill="#b34e0e" letter-spacing="2" transform="rotate(-90 46 112)" text-anchor="middle">USER</text>
+  <text x="46" y="292" font-size="15" font-weight="700" fill="#034EA2" letter-spacing="2" transform="rotate(-90 46 292)" text-anchor="middle">SYSTEM AND AI</text>
+
+  <!-- connectors -->
+  <g fill="none" stroke="#4a5068" stroke-width="2.4" marker-end="url(#arr)">
+    <path d="M345,105 H360 V285 H375"/>
+    <path d="M545,285 H560 V105 H575"/>
+    <path d="M745,105 H775"/>
+    <path d="M945,105 H960 V285 H975"/>
+  </g>
+  <path d="M660,40 V30 H260 V40" fill="none" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arr)"/>
+  <text x="460" y="24" font-size="13" fill="#c0392b" text-anchor="middle" font-weight="600">Result rejected: upload again</text>
+
+  <!-- step 1 : user -->
+  <g>
+    <rect x="175" y="45" width="170" height="120" rx="12" fill="#ffffff" stroke="#F37021" stroke-width="2.4"/>
+    <circle cx="198" cy="68" r="14" fill="#F37021"/><text x="198" y="73.5" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+    <g transform="translate(298,56)" fill="none" stroke="#F37021" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M2,0 H16 L24,8 V30 H2 Z"/><path d="M16,0 V8 H24"/><path d="M13,26 V14 M8,19 L13,14 L18,19"/>
+    </g>
+    <text x="260" y="112" font-size="16.5" font-weight="700" fill="#19226D" text-anchor="middle">Upload</text><text x="260" y="132" font-size="16.5" font-weight="700" fill="#19226D" text-anchor="middle">PDF</text>
+    <text x="260" y="148" font-size="13" fill="#5a5f73" text-anchor="middle">Output: source file</text>
+  </g>
+
+  <!-- step 2 : system -->
+  <g>
+    <rect x="375" y="225" width="170" height="120" rx="12" fill="#ffffff" stroke="#034EA2" stroke-width="2.4"/>
+    <circle cx="398" cy="248" r="14" fill="#034EA2"/><text x="398" y="253.5" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+    <g transform="translate(498,236)" fill="none" stroke="#034EA2" stroke-width="2.4" stroke-linejoin="round">
+      <rect x="0" y="0" width="26" height="8" rx="2"/><rect x="0" y="12" width="12" height="8" rx="2"/><rect x="14" y="12" width="12" height="8" rx="2"/><rect x="0" y="24" width="26" height="8" rx="2"/>
+    </g>
+    <text x="460" y="292" font-size="16.5" font-weight="700" fill="#19226D" text-anchor="middle">Parse and</text><text x="460" y="312" font-size="16.5" font-weight="700" fill="#19226D" text-anchor="middle">Chunk PDF</text>
+    <text x="460" y="334" font-size="13" fill="#5a5f73" text-anchor="middle">Output: typed chunks</text>
+  </g>
+
+  <!-- step 3 : user -->
+  <g>
+    <rect x="575" y="45" width="170" height="120" rx="12" fill="#ffffff" stroke="#F37021" stroke-width="2.4"/>
+    <circle cx="598" cy="68" r="14" fill="#F37021"/><text x="598" y="73.5" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+    <g transform="translate(698,56)" fill="none" stroke="#F37021" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="13" cy="15" r="13"/><path d="M7,15 L12,20 L20,10"/>
+    </g>
+    <text x="660" y="112" font-size="16.5" font-weight="700" fill="#19226D" text-anchor="middle">User approve</text><text x="660" y="132" font-size="16.5" font-weight="700" fill="#19226D" text-anchor="middle">result</text>
+    <text x="660" y="148" font-size="13" fill="#5a5f73" text-anchor="middle">Output: approved chunks</text>
+  </g>
+
+  <!-- step 4 : user -->
+  <g>
+    <rect x="775" y="45" width="170" height="120" rx="12" fill="#ffffff" stroke="#F37021" stroke-width="2.4"/>
+    <circle cx="798" cy="68" r="14" fill="#F37021"/><text x="798" y="73.5" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+    <g transform="translate(898,56)" fill="none" stroke="#F37021" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M2,2 H24 V20 H12 L6,27 V20 H2 Z"/><path d="M8,9 H18 M8,14 H15"/>
+    </g>
+    <text x="860" y="112" font-size="16.5" font-weight="700" fill="#19226D" text-anchor="middle">User prompt</text><text x="860" y="132" font-size="16.5" font-weight="700" fill="#19226D" text-anchor="middle">for answers</text>
+    <text x="860" y="148" font-size="13" fill="#5a5f73" text-anchor="middle">Output: question</text>
+  </g>
+
+  <!-- step 5 : AI -->
+  <g>
+    <rect x="975" y="225" width="170" height="120" rx="12" fill="#ffffff" stroke="#1a9aa8" stroke-width="2.4"/>
+    <circle cx="998" cy="248" r="14" fill="#1a9aa8"/><text x="998" y="253.5" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+    <g transform="translate(1098,236)" fill="none" stroke="#1a9aa8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M2,2 H24 V20 H12 L6,27 V20 H2 Z"/><text x="13" y="16" font-size="12" font-weight="700" fill="#1a9aa8" stroke="none" text-anchor="middle">[1]</text>
+    </g>
+    <text x="1060" y="292" font-size="16.5" font-weight="700" fill="#19226D" text-anchor="middle">AI responses</text><text x="1060" y="312" font-size="16.5" font-weight="700" fill="#19226D" text-anchor="middle">with citation</text>
+    <text x="1060" y="334" font-size="13" fill="#5a5f73" text-anchor="middle">Output: answer and sources</text>
+  </g>
+
+  <!-- legend -->
+  <g font-size="14" fill="#3d3d46">
+    <rect x="46" y="396" width="18" height="18" rx="4" fill="#fff" stroke="#F37021" stroke-width="2.4"/><text x="72" y="410">User action</text>
+    <rect x="186" y="396" width="18" height="18" rx="4" fill="#fff" stroke="#034EA2" stroke-width="2.4"/><text x="212" y="410">System processing</text>
+    <rect x="366" y="396" width="18" height="18" rx="4" fill="#fff" stroke="#1a9aa8" stroke-width="2.4"/><text x="392" y="410">AI generation</text>
+    <path d="M520,405 H556" stroke="#4a5068" stroke-width="2.4" marker-end="url(#arr)"/><text x="566" y="410">Normal flow</text>
+    <path d="M680,405 H716" stroke="#c0392b" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arr)"/><text x="726" y="410">Rejection path</text>
+  </g>
+</svg>
