@@ -149,6 +149,27 @@ class OpenAILLM:
             raise LLMError("empty completion")
         return text
 
+    def stream(self, messages: Sequence[ChatMessage], *, timeout: float):
+        """Yield chunks from the OpenAI streaming chat completions endpoint."""
+        try:
+            if self._client is None:
+                from openai import OpenAI
+
+                self._client = OpenAI(api_key=self._api_key)
+            stream = self._client.chat.completions.create(
+                model=self._model,
+                messages=[{"role": m.role, "content": m.content} for m in messages],
+                timeout=timeout,
+                stream=True,
+            )
+            for chunk in stream:
+                delta = chunk.choices[0].delta.content if chunk.choices else None
+                if delta:
+                    yield delta
+        except Exception as exc:
+            log.error("LLM stream failed: %s: %s", type(exc).__name__, exc)
+            raise LLMError(type(exc).__name__) from exc
+
 
 class GeminiLLM:
     """LLMClient over the Google Gemini API; failures become LLMError."""
@@ -173,6 +194,30 @@ class GeminiLLM:
         if not text or not text.strip():
             raise LLMError("empty completion")
         return text
+
+    def stream(self, messages: Sequence[ChatMessage], *, timeout: float):
+        """Yield streamed text from Gemini when the SDK supports it."""
+        try:
+            if self._client is None:
+                import google.generativeai as genai
+
+                genai.configure(api_key=self._api_key)
+                self._client = genai.GenerativeModel(self._model)
+            prompt = "\n".join(f"{m.role}: {m.content}" for m in messages)
+            try:
+                iterator = self._client.generate_content(prompt, stream=True)
+            except TypeError:
+                iterator = None
+            if iterator is None:
+                yield self.complete(messages, timeout=timeout)
+                return
+            for part in iterator:
+                text = getattr(part, "text", None)
+                if text:
+                    yield text
+        except Exception as exc:
+            log.error("Gemini LLM stream failed: %s: %s", type(exc).__name__, exc)
+            raise LLMError(type(exc).__name__) from exc
 
 
 def _has_valid_openai_key(value: str | None) -> bool:

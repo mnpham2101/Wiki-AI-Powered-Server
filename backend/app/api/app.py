@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.agents.routes import router as agent_runs_router
 from app.review.routes import router as document_reviews_router
 
-from . import routes_chat_memory, routes_files, routes_health, routes_langchain, routes_query, routes_workspaces
+from . import routes_chat_memory, routes_files, routes_health, routes_langchain, routes_mcp, routes_query, routes_stream, routes_workspaces
 from .defaults import build_default_deps
 from .deps import Deps
 from .errors import register_error_handlers
@@ -27,6 +27,8 @@ def create_app(deps: Deps | None = None) -> FastAPI:
     app.include_router(routes_health.router)
     app.include_router(routes_files.router)
     app.include_router(routes_query.router)
+    app.include_router(routes_stream.router)
+    app.include_router(routes_mcp.router)
     app.include_router(routes_workspaces.router)
     app.include_router(routes_chat_memory.router)
     app.include_router(routes_langchain.router)

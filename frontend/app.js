@@ -357,7 +357,7 @@ async function queryWorkspace(question) {
     workspace_id: state.workspaceId,
     question,
     process_id: state.selectedProcess,
-    doc_id: state.selectedDocId || null, // <--- LỌC ĐÍCH DANH FILE
+    doc_id: state.selectedDocId || null,
     mode: "general",
     k: 8,
   };
@@ -373,6 +373,84 @@ async function queryWorkspace(question) {
     throw new Error(detail?.detail || "Lỗi khi truy vấn AI");
   }
   return res.json();
+}
+
+async function queryWorkspaceStream(question, onChunk, onFinal, onError) {
+  const payload = {
+    workspace_id: state.workspaceId,
+    question,
+    process_id: state.selectedProcess,
+    doc_id: state.selectedDocId || null,
+    mode: "general",
+    k: 8,
+  };
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/query/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const detail = await res.json().catch(() => null);
+      throw new Error(detail?.detail || "Lỗi khi truy vấn AI");
+    }
+
+    const reader = res.body?.getReader();
+    if (!reader) {
+      const json = await res.json();
+      onFinal(json);
+      return;
+    }
+
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let finalPayload = null;
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      let boundary;
+      while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+        const frame = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+
+        const lines = frame.split("\n");
+        let eventName = "message";
+        let data = "";
+        for (const line of lines) {
+          if (line.startsWith("event:")) {
+            eventName = line.slice(6).trim();
+          } else if (line.startsWith("data:")) {
+            data += line.slice(5).trim();
+          }
+        }
+
+        if (!data) continue;
+        try {
+          const payload = JSON.parse(data);
+          if (eventName === "delta" && payload.type === "delta") {
+            onChunk(payload.text || "");
+          } else if (eventName === "final") {
+            finalPayload = payload;
+            onFinal(payload);
+          }
+        } catch (err) {
+          console.warn("Không parse stream payload:", data, err);
+        }
+      }
+    }
+
+    if (!finalPayload) {
+      const fallbackText = buffer.trim();
+      if (fallbackText) onChunk(fallbackText);
+    }
+  } catch (err) {
+    onError(err);
+  }
 }
 
 async function fetchSimilarMemories(question) {
@@ -834,16 +912,35 @@ els.chatForm.addEventListener("submit", async (e) => {
   }
   setLoading(true);
 
+  const streamingBubble = document.getElementById("loadingBubble");
+  let streamText = "";
+
   try {
-    const res = await queryWorkspace(question);
-    setLoading(false);
-    addMessage(
-      "assistant",
-      res.answer,
-      res.sources,
-      res.grounded,
-      res.citation_issues || [],
-      { question, answer: res.answer }
+    await queryWorkspaceStream(
+      question,
+      (chunk) => {
+        streamText += chunk;
+        if (streamingBubble) {
+          const bubble = streamingBubble.querySelector(".bubble");
+          if (bubble) bubble.textContent = streamText;
+        }
+      },
+      (finalPayload) => {
+        setLoading(false);
+        const answer = finalPayload?.answer || streamText || "Không có phản hồi.";
+        addMessage(
+          "assistant",
+          answer,
+          finalPayload?.sources || [],
+          Boolean(finalPayload?.grounded),
+          finalPayload?.citation_issues || [],
+          { question, answer }
+        );
+      },
+      (err) => {
+        setLoading(false);
+        addMessage("assistant", `Đã xảy ra lỗi khi kết nối tới AI RAG Engine. ${err.message || ""}`.trim());
+      }
     );
   } catch (err) {
     setLoading(false);
