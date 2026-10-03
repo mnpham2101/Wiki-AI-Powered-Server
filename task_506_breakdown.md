@@ -65,11 +65,11 @@ browser close ──┘                                          -> close_sessio
 
 Each subtask = one objective = one commit, `Task-ID: TASK-506`.
 
-## [ ] Subtask 1 — Docs: plan and tasklist entry
+## ✅ [x] Subtask 1 — Docs: plan and tasklist entry
 
 - This document and the `TASK-506` row in `tasklist.md`.
 
-## [ ] Subtask 2 — Close-session API route
+## ✅ [x] Subtask 2 — Close-session API route
 
 - `schemas.py`: `CloseSessionTurn` (`question`, `answer`, `sources`),
   `CloseSessionRequest` (`workspace_id`, `session_id`, `consent`, `turns`),
@@ -77,27 +77,27 @@ Each subtask = one objective = one commit, `Task-ID: TASK-506`.
 - `routes_sessions.py`: `POST /api/sessions/close` → `close_session()` into
   `data_dir/session_contexts`; registered in `app.py`.
 
-## [ ] Subtask 3 — Route tests
+## ✅ [x] Subtask 3 — Route tests
 
 - Consent `false` writes nothing; consent `true` persists a folder and
   returns `saved: true`; empty turns is a no-op; bad workspace id → 400.
 
-## [ ] Subtask 4 — Save-context popup and turn tracking
+## ✅ [x] Subtask 4 — Save-context popup and turn tracking
 
 - Modal markup/styles in `index.html`; `state.turns` recording in
   `app.js`; `openSaveContextModal()` resolving `"save"` / `"discard"`;
   `closeChatSession()`.
 
-## [ ] Subtask 5 — Trigger: New Chat button
+## ✅ [x] Subtask 5 — Trigger: New Chat button
 
 - `newChatBtn` handler calls `closeChatSession()` before resetting.
 
-## [ ] Subtask 6 — Trigger: browser close
+## ✅ [x] Subtask 6 — Trigger: browser close
 
 - `beforeunload` guard and pending snapshot in `localStorage`; on load,
   show the popup for a leftover snapshot.
 
-## [ ] Subtask 7 — Docs: mark complete
+## ✅ [x] Subtask 7 — Docs: mark complete
 
 - Update this document and `tasklist.md`.
 
