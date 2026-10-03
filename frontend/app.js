@@ -1007,7 +1007,43 @@ els.chatForm.addEventListener("submit", async (e) => {
   }
 });
 
+// Browser close: a page cannot show its own popup or wait for an answer while
+// unloading, so park the unsaved session locally (nothing is sent) and ask on
+// the next load instead.
+const PENDING_SESSION_KEY = "pendingSessionContext";
+
+window.addEventListener("beforeunload", () => {
+  if (state.turns.length === 0) return;
+  try {
+    localStorage.setItem(PENDING_SESSION_KEY, JSON.stringify({
+      workspace_id: state.workspaceId,
+      session_id: state.chatSessionId === "anonymous" ? "" : state.chatSessionId,
+      turns: state.turns,
+    }));
+  } catch (err) {
+    console.error(err);
+  }
+});
+
+async function offerPendingSession() {
+  let pending = null;
+  try {
+    pending = JSON.parse(localStorage.getItem(PENDING_SESSION_KEY) || "null");
+  } catch (err) {
+    console.error(err);
+  }
+  if (!pending || !Array.isArray(pending.turns) || pending.turns.length === 0) return;
+  pending.consent = (await openSaveContextModal()) === "save";
+  await postCloseSession(pending);
+  try {
+    localStorage.removeItem(PENDING_SESSION_KEY);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
 // Khởi chạy ban đầu
+offerPendingSession();
 createChatSession();
 renderDocMenu();
 fetchAndRenderReviews();
