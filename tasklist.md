@@ -10,8 +10,8 @@
 | Phase 2 | 6 | 6 | 0 | 100% |
 | Phase 3 | 6 | 6 | 0 | 100% |
 | Phase 4 | 8 | 8 | 0 | 100% |
-| Phase 5 | 5 | 5 | 0 | 100% |
-| **Tổng** | **29** | **29** | **0** | **100%** |
+| Phase 5 | 6 | 5 | 1 | 83% |
+| **Tổng** | **30** | **29** | **1** | **97%** |
 
 ## 2) Thống kê commit theo account và tên người
 
@@ -113,5 +113,6 @@
 | `TASK-503` | Đánh giá chất lượng câu trả lời cuối cùng của AI (Relevance & Faithfulness) | Giang Luong Van | FSOFT - FA DF - GEM | 30/09/2026 | 02/10/2026 | AI Quality Assessment | ✅ |
 | `TASK-504` | Thực hiện End-to-End System Testing toàn hệ thống trước khi release | Minh Pham Ngoc | FSOFT - FA DF - GEM | 01/10/2026 | 03/10/2026 | System Verification Sign-off | ✅ |
 | `TASK-505` | Soạn thảo báo cáo cuối kỳ, chuẩn bị Slide thuyết trình & kịch bản Final Demo | Linh Duong Thi Phuong -> Minh Pham Ngoc | FSOFT - FA - CDC | 29/09/2026 | 03/10/2026 | **Slides & Demo Package** | ✅ |
+| `TASK-506` | Thêm sự kiện đóng chat session (khi đóng trình duyệt hoặc bấm New Chat) và popup hỏi người dùng có lưu context không | Minh Pham Ngoc | FSOFT - FA DF - GEM | 03/10/2026 | 03/10/2026 | Close-Session Event & Save-Context Prompt | 🔄 |
 
 ---
