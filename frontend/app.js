@@ -8,6 +8,7 @@ const state = {
   file: null,
   loading: false,
   chatSessionId: "",
+  turns: [],                // Q&A of the open session, sent on close (TASK-506)
 };
 
 const els = {
@@ -693,6 +694,55 @@ function resetChat() {
   createChatSession();
 }
 
+// Resolves "save" or "discard"; closing the popup any other way counts as discard,
+// so nothing is stored without an explicit yes.
+function openSaveContextModal() {
+  return new Promise((resolve) => {
+    const modal = document.getElementById("saveContextModal");
+    const saveBtn = document.getElementById("saveContextSaveBtn");
+    const discardBtn = document.getElementById("saveContextDiscardBtn");
+    const finish = (value) => {
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+      saveBtn.onclick = null;
+      discardBtn.onclick = null;
+      resolve(value);
+    };
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    saveBtn.focus();
+    saveBtn.onclick = () => finish("save");
+    discardBtn.onclick = () => finish("discard");
+  });
+}
+
+async function postCloseSession(payload) {
+  try {
+    const response = await fetch(`${API_BASE_URL}/sessions/close`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return response.ok ? await response.json() : null;
+  } catch (err) {
+    console.error(err);
+    return null;
+  }
+}
+
+// The one close-session event: ask, send the answer, forget the turns.
+async function closeChatSession() {
+  if (state.turns.length === 0) return null;
+  const payload = {
+    workspace_id: state.workspaceId,
+    session_id: state.chatSessionId === "anonymous" ? "" : state.chatSessionId,
+    consent: (await openSaveContextModal()) === "save",
+    turns: state.turns,
+  };
+  state.turns = [];
+  return postCloseSession(payload);
+}
+
 function openFeedbackModal() {
   return new Promise((resolve) => {
     const modal = document.getElementById("feedbackModal");
@@ -893,6 +943,7 @@ els.question.addEventListener("input", () => {
 });
 
 els.newChatBtn.addEventListener("click", async () => {
+  await closeChatSession();
   resetChat();
   await createChatSession();
 });
@@ -928,6 +979,14 @@ els.chatForm.addEventListener("submit", async (e) => {
       (finalPayload) => {
         setLoading(false);
         const answer = finalPayload?.answer || streamText || "Không có phản hồi.";
+        state.turns.push({
+          question,
+          answer,
+          sources: (finalPayload?.sources || []).map((s) => ({
+            source_filename: s.source_filename || "",
+            heading_path: s.heading_path || "",
+          })),
+        });
         addMessage(
           "assistant",
           answer,
@@ -948,7 +1007,43 @@ els.chatForm.addEventListener("submit", async (e) => {
   }
 });
 
+// Browser close: a page cannot show its own popup or wait for an answer while
+// unloading, so park the unsaved session locally (nothing is sent) and ask on
+// the next load instead.
+const PENDING_SESSION_KEY = "pendingSessionContext";
+
+window.addEventListener("beforeunload", () => {
+  if (state.turns.length === 0) return;
+  try {
+    localStorage.setItem(PENDING_SESSION_KEY, JSON.stringify({
+      workspace_id: state.workspaceId,
+      session_id: state.chatSessionId === "anonymous" ? "" : state.chatSessionId,
+      turns: state.turns,
+    }));
+  } catch (err) {
+    console.error(err);
+  }
+});
+
+async function offerPendingSession() {
+  let pending = null;
+  try {
+    pending = JSON.parse(localStorage.getItem(PENDING_SESSION_KEY) || "null");
+  } catch (err) {
+    console.error(err);
+  }
+  if (!pending || !Array.isArray(pending.turns) || pending.turns.length === 0) return;
+  pending.consent = (await openSaveContextModal()) === "save";
+  await postCloseSession(pending);
+  try {
+    localStorage.removeItem(PENDING_SESSION_KEY);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
 // Khởi chạy ban đầu
+offerPendingSession();
 createChatSession();
 renderDocMenu();
 fetchAndRenderReviews();

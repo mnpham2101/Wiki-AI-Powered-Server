@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 224 1300 398" width="1300" height="398" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Retrieval and answer pipeline (crop of the Phase 3 diagram)</title>
+  <desc>Two flows share one Qdrant vector database. Ingest: an uploaded file goes through the upload endpoint (TASK-303), the parsers (TASK-201/202) and the chunker (TASK-201-a), is embedded and stored in Qdrant (TASK-301). Query: the query endpoint (TASK-303) calls the RAG pipeline (TASK-302: embed query, vector search, BM25, fusion, rerank), the PromptRegistry (TASK-304) builds the prompt, the LLM answers, and the answer returns with source citations.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1300" height="720" fill="#ffffff"/>
+  <text x="20" y="32" font-size="20" font-weight="700" fill="#0f172a">ASPICE AI Platform: ingest, retrieve, answer</text>
+  <text x="20" y="52" font-size="12" fill="#64748b">Two flows, one vector database. Orange boxes exist from Phase 2; the coloured boxes are the Phase 3 tasks.</text>
+
+  <!-- band labels -->
+  <text x="20" y="84" font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.6">FLOW 1 · INGEST  (POST /api/upload)</text>
+  <text x="20" y="372" font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.6">FLOW 2 · QUERY  (POST /api/query)</text>
+
+  <!-- ============ FLOW 1: INGEST ============ -->
+  <g font-size="13" fill="#0f172a">
+    <!-- file -->
+    <rect x="20" y="100" width="120" height="80" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text text-anchor="middle" x="80" y="132" font-weight="600">Raw file</text>
+    <text text-anchor="middle" x="80" y="150" font-size="11" fill="#64748b">PDF · DOCX</text>
+    <text text-anchor="middle" x="80" y="166" font-size="11" fill="#64748b">MD · TXT</text>
+
+    <!-- upload endpoint 303 -->
+    <rect x="170" y="100" width="140" height="80" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5"/>
+    <text text-anchor="middle" x="240" y="128" font-weight="700">Upload endpoint</text>
+    <text text-anchor="middle" x="240" y="146" font-size="11" fill="#334155">FastAPI · validates,</text>
+    <text text-anchor="middle" x="240" y="161" font-size="11" fill="#334155">saves, triggers ingest</text>
+    <rect x="200" y="86" width="80" height="18" rx="9" fill="#8b5cf6"/><text text-anchor="middle" x="240" y="99" font-size="10" font-weight="700" fill="#ffffff">TASK-303</text>
+
+    <!-- ingestion container 201/202 -->
+    <rect x="340" y="92" width="290" height="96" rx="10" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+    <text text-anchor="middle" x="485" y="112" font-weight="700">Parsers → canonical Markdown</text>
+    <rect x="352" y="122" width="126" height="52" rx="6" fill="#ffffff" stroke="#fdba74"/>
+    <text text-anchor="middle" x="415" y="143" font-size="12" font-weight="600">AUTOSAR PDF parser</text>
+    <text text-anchor="middle" x="415" y="160" font-size="10" fill="#64748b">text · tables · diagrams</text>
+    <rect x="492" y="122" width="126" height="52" rx="6" fill="#ffffff" stroke="#fdba74"/>
+    <text text-anchor="middle" x="555" y="143" font-size="12" font-weight="600">PDF · DOCX · MD</text>
+    <text text-anchor="middle" x="555" y="160" font-size="10" fill="#64748b">detect → route → parse</text>
+    <rect x="380" y="78" width="210" height="18" rx="9" fill="#f97316"/><text text-anchor="middle" x="485" y="91" font-size="10" font-weight="700" fill="#ffffff">TASK-201 + TASK-202 · done</text>
+
+    <!-- chunker 201-a -->
+    <rect x="660" y="100" width="130" height="80" rx="8" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+    <text text-anchor="middle" x="725" y="128" font-weight="700">Chunker</text>
+    <text text-anchor="middle" x="725" y="146" font-size="11" fill="#334155">heading + type split</text>
+    <text text-anchor="middle" x="725" y="161" font-size="11" fill="#334155">→ Chunk[]</text>
+    <rect x="675" y="86" width="100" height="18" rx="9" fill="#f97316"/><text text-anchor="middle" x="725" y="99" font-size="10" font-weight="700" fill="#ffffff">TASK-201-a · done</text>
+
+    <!-- embedder 301 -->
+    <rect x="820" y="100" width="150" height="80" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+    <text text-anchor="middle" x="895" y="128" font-weight="700">Embedder + indexer</text>
+    <text text-anchor="middle" x="895" y="146" font-size="11" fill="#334155">text → vector (batched)</text>
+    <text text-anchor="middle" x="895" y="161" font-size="11" fill="#334155">re-ingest overwrites</text>
+    <rect x="845" y="86" width="100" height="18" rx="9" fill="#3b82f6"/><text text-anchor="middle" x="895" y="99" font-size="10" font-weight="700" fill="#ffffff">TASK-301</text>
+  </g>
+  <g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#arr)">
+    <path d="M140 140H168"/><path d="M310 140H338"/><path d="M630 140H658"/><path d="M790 140H818"/>
+  </g>
+
+  <!-- ============ QDRANT (shared) ============ -->
+  <path d="M440 250v56c0 12 138 20 310 20s310-8 310-20v-56" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <ellipse cx="750" cy="250" rx="310" ry="20" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
+  <text text-anchor="middle" x="750" y="286" font-size="14" font-weight="700" fill="#0f172a">Qdrant vector database</text>
+  <text text-anchor="middle" x="750" y="304" font-size="11" fill="#334155">one collection per workspace · vector + full chunk payload (heading path, type, requirement IDs, source)</text>
+  <rect x="700" y="228" width="100" height="18" rx="9" fill="#3b82f6"/><text text-anchor="middle" x="750" y="241" font-size="10" font-weight="700" fill="#ffffff">TASK-301</text>
+  <g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#arr)">
+    <path d="M895 180V226" />
+  </g>
+  <text x="905" y="206" font-size="11" fill="#334155">upsert vectors + payload</text>
+
+  <!-- ============ FLOW 2: QUERY ============ -->
+  <g font-size="13" fill="#0f172a">
+    <!-- question -->
+    <rect x="20" y="410" width="120" height="90" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text text-anchor="middle" x="80" y="444" font-weight="600">User question</text>
+    <text text-anchor="middle" x="80" y="462" font-size="11" fill="#64748b">workspace +</text>
+    <text text-anchor="middle" x="80" y="477" font-size="11" fill="#64748b">ASPICE process</text>
+
+    <!-- query endpoint -->
+    <rect x="170" y="410" width="140" height="90" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5"/>
+    <text text-anchor="middle" x="240" y="440" font-weight="700">Query endpoint</text>
+    <text text-anchor="middle" x="240" y="458" font-size="11" fill="#334155">FastAPI · orchestrates</text>
+    <text text-anchor="middle" x="240" y="473" font-size="11" fill="#334155">retrieve → prompt → LLM</text>
+    <rect x="200" y="396" width="80" height="18" rx="9" fill="#8b5cf6"/><text text-anchor="middle" x="240" y="409" font-size="10" font-weight="700" fill="#ffffff">TASK-303</text>
+
+    <!-- RAG container -->
+    <rect x="340" y="392" width="470" height="124" rx="10" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.5"/>
+    <text text-anchor="middle" x="575" y="412" font-weight="700">Hybrid RAG pipeline</text>
+    <rect x="352" y="424" width="84" height="80" rx="6" fill="#ffffff" stroke="#86efac"/>
+    <text text-anchor="middle" x="394" y="458" font-size="12" font-weight="600">Embed</text>
+    <text text-anchor="middle" x="394" y="474" font-size="12" font-weight="600">query</text>
+    <rect x="452" y="424" width="104" height="36" rx="6" fill="#ffffff" stroke="#86efac"/>
+    <text text-anchor="middle" x="504" y="447" font-size="12" font-weight="600">Vector search</text>
+    <rect x="452" y="468" width="104" height="36" rx="6" fill="#ffffff" stroke="#86efac"/>
+    <text text-anchor="middle" x="504" y="491" font-size="12" font-weight="600">BM25 keyword</text>
+    <rect x="572" y="424" width="96" height="80" rx="6" fill="#ffffff" stroke="#86efac"/>
+    <text text-anchor="middle" x="620" y="458" font-size="12" font-weight="600">Fuse</text>
+    <text text-anchor="middle" x="620" y="474" font-size="10" fill="#64748b">RRF · top-N</text>
+    <rect x="684" y="424" width="114" height="80" rx="6" fill="#ffffff" stroke="#86efac"/>
+    <text text-anchor="middle" x="741" y="458" font-size="12" font-weight="600">Rerank</text>
+    <text text-anchor="middle" x="741" y="474" font-size="10" fill="#64748b">lexical → top-k</text>
+    <rect x="525" y="378" width="100" height="18" rx="9" fill="#22c55e"/><text text-anchor="middle" x="575" y="391" font-size="10" font-weight="700" fill="#ffffff">TASK-302</text>
+
+    <!-- prompt registry -->
+    <rect x="840" y="410" width="150" height="90" rx="8" fill="#ecfeff" stroke="#0891b2" stroke-width="1.5"/>
+    <text text-anchor="middle" x="915" y="436" font-weight="700">PromptRegistry</text>
+    <text text-anchor="middle" x="915" y="454" font-size="11" fill="#334155">ASPICE system prompt +</text>
+    <text text-anchor="middle" x="915" y="469" font-size="11" fill="#334155">numbered context [1] [2]…</text>
+    <rect x="865" y="396" width="100" height="18" rx="9" fill="#0891b2"/><text text-anchor="middle" x="915" y="409" font-size="10" font-weight="700" fill="#ffffff">TASK-304</text>
+
+    <!-- LLM -->
+    <rect x="1020" y="410" width="110" height="90" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text text-anchor="middle" x="1075" y="444" font-weight="600">LLM</text>
+    <text text-anchor="middle" x="1075" y="462" font-size="11" fill="#64748b">grounded in the</text>
+    <text text-anchor="middle" x="1075" y="477" font-size="11" fill="#64748b">retrieved chunks</text>
+
+    <!-- answer -->
+    <rect x="1160" y="410" width="120" height="90" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text text-anchor="middle" x="1220" y="444" font-weight="600">Answer</text>
+    <text text-anchor="middle" x="1220" y="462" font-size="11" fill="#64748b">text + source</text>
+    <text text-anchor="middle" x="1220" y="477" font-size="11" fill="#64748b">citations</text>
+  </g>
+  <g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#arr)">
+    <path d="M140 455H168"/><path d="M310 455H338"/>
+    <path d="M436 464H450"/><path d="M556 442H570"/><path d="M556 486H570"/><path d="M668 464H682"/>
+    <path d="M810 455H838"/><path d="M990 455H1018"/><path d="M1130 455H1158"/>
+  </g>
+  <!-- qdrant <-> RAG -->
+  <g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#arr)">
+    <path d="M504 392V330" />
+  </g>
+  <text x="514" y="356" font-size="11" fill="#334155">search vectors · read chunk text</text>
+  <!-- retrieved chunks to prompt -->
+  <path d="M741 504V548H915V502" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="828" y="542" font-size="11" fill="#334155" text-anchor="middle">top-k chunks + metadata</text>
+  <!-- return path -->
+  <path d="M1220 502V612H240V502" fill="none" stroke="#475569" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  <text x="730" y="606" font-size="11" fill="#334155" text-anchor="middle">answer + sources returned through the query endpoint to the UI (TASK-403 / TASK-404)</text>
+
+  <!-- legend -->
+  <g font-size="11" fill="#334155">
+    <rect x="20" y="650" width="14" height="14" rx="3" fill="#fff7ed" stroke="#f97316"/><text x="42" y="662">Phase 2, done (201, 201-a, 202)</text>
+    <rect x="250" y="650" width="14" height="14" rx="3" fill="#eff6ff" stroke="#3b82f6"/><text x="272" y="662">TASK-301 embed + Qdrant</text>
+    <rect x="450" y="650" width="14" height="14" rx="3" fill="#f0fdf4" stroke="#22c55e"/><text x="472" y="662">TASK-302 RAG pipeline</text>
+    <rect x="640" y="650" width="14" height="14" rx="3" fill="#f5f3ff" stroke="#8b5cf6"/><text x="662" y="662">TASK-303 API endpoints</text>
+    <rect x="840" y="650" width="14" height="14" rx="3" fill="#ecfeff" stroke="#0891b2"/><text x="862" y="662">TASK-304 PromptRegistry</text>
+    <rect x="1040" y="650" width="14" height="14" rx="3" fill="#f1f5f9" stroke="#94a3b8"/><text x="1062" y="662">User / external</text>
+    <text x="20" y="696" font-size="11" fill="#64748b">Contract seams between tasks: Chunk[] (201-a → 301) · VectorStore (301 → 302) · Retriever (302 → 303) · PromptRegistry.render (304 → 303).</text>
+  </g>
+</svg>

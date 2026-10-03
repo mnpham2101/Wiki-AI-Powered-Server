@@ -121,3 +121,28 @@ class ErrorBody(BaseModel):
 
 class ErrorResponse(BaseModel):
     error: ErrorBody
+
+
+class CloseSessionSource(BaseModel):
+    source_filename: str = ""
+    heading_path: str = ""
+    url: str = ""
+
+
+class CloseSessionTurn(BaseModel):
+    question: str = ""
+    answer: str = ""
+    sources: list[CloseSessionSource] = Field(default_factory=list)
+
+
+class CloseSessionRequest(BaseModel):
+    workspace_id: str = Field(min_length=1)
+    session_id: str = ""
+    consent: bool = False  # nothing is written unless the user explicitly said yes
+    turns: list[CloseSessionTurn] = Field(default_factory=list)
+
+
+class CloseSessionResponse(BaseModel):
+    saved: bool
+    session_id: str = ""
+    expires_at: str = ""

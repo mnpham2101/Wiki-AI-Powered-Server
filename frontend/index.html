@@ -335,6 +335,7 @@
   }
   .feedback-secondary-btn { background: transparent; color: #d1d5db; }
   .feedback-primary-btn { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .save-context-text { margin: 0; font-size: 14px; line-height: 1.6; color: #d1d5db; }
 </style>
 </head>
 <body>
@@ -452,6 +453,21 @@
     <div class="feedback-modal-footer">
       <button type="button" class="feedback-secondary-btn" id="feedbackCancelBtn">Hủy</button>
       <button type="button" class="feedback-primary-btn" id="feedbackSubmitBtn">Lưu góp ý</button>
+    </div>
+  </div>
+</div>
+
+<div id="saveContextModal" class="feedback-modal-backdrop" aria-hidden="true">
+  <div class="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="saveContextTitle">
+    <div class="feedback-modal-header">
+      <h3 id="saveContextTitle">Lưu context phiên chat?</h3>
+    </div>
+    <div class="feedback-modal-body">
+      <p class="save-context-text">Phiên chat này sẽ được tóm tắt (nội dung chính và tài liệu AUTOSAR đã tham chiếu, không gồm hình ảnh hay code) và lưu trong 24 giờ nếu bạn đồng ý.</p>
+    </div>
+    <div class="feedback-modal-footer">
+      <button type="button" class="feedback-secondary-btn" id="saveContextDiscardBtn">Không lưu</button>
+      <button type="button" class="feedback-primary-btn" id="saveContextSaveBtn">Lưu context</button>
     </div>
   </div>
 </div>

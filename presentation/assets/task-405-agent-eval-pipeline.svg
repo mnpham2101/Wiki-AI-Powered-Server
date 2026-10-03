@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Agent Evaluation Pipeline (TASK-405/503)</title>
+  <desc>A test question runs through the Test Agent (the real retrieve/render/complete path), the Reviewer Agent judges faithfulness and relevance as an LLM, the Agent Manager persists the run, and a human approves or rejects the verdict before it counts toward the evaluation reports.</desc>
+  <rect width="1200" height="600" fill="#ffffff"/>
+  <text x="20" y="32" font-size="20" font-weight="700" fill="#0f172a">Agent Evaluation Pipeline</text>
+  <text x="20" y="52" font-size="12" fill="#64748b">One test question in, a human-approved verdict out. The Test Agent never judges its own answer; the Reviewer Agent never trusts its own JSON blindly.</text>
+
+  <!-- column headers -->
+  <g font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.6">
+    <text x="20" y="84">INPUT</text>
+    <text x="190" y="84">1 · TEST AGENT</text>
+    <text x="450" y="84">2 · REVIEWER AGENT</text>
+    <text x="710" y="84">3 · AGENT MANAGER</text>
+    <text x="930" y="84">4 · HUMAN REVIEW</text>
+  </g>
+
+  <!-- input -->
+  <rect x="20" y="95" width="140" height="160" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+  <g font-size="12" fill="#0f172a">
+    <text x="35" y="120" font-weight="700">Test question</text>
+    <text x="35" y="146" font-size="11" fill="#475569">workspace_id</text>
+    <text x="35" y="164" font-size="11" fill="#475569">question</text>
+    <text x="35" y="182" font-size="11" fill="#475569">process_id, mode</text>
+    <text x="35" y="200" font-size="11" fill="#475569">expected_answer</text>
+    <text x="35" y="216" font-size="10" fill="#94a3b8">(optional, guidance only)</text>
+  </g>
+
+  <!-- 1. test agent -->
+  <rect x="190" y="95" width="230" height="300" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+  <g font-size="12" fill="#0f172a">
+    <text text-anchor="middle" x="305" y="122" font-size="14" font-weight="700">Test Agent</text>
+    <text text-anchor="middle" x="305" y="140" font-size="11" fill="#64748b">the same path /api/query uses</text>
+  </g>
+  <g font-size="11" fill="#0f172a">
+    <rect x="205" y="156" width="200" height="42" rx="6" fill="#ffffff" stroke="#818cf8"/>
+    <text x="215" y="173" font-weight="600">Retriever</text><text x="215" y="188" font-size="10" fill="#475569">hybrid BM25 + vector (TASK-302)</text>
+    <rect x="205" y="206" width="200" height="42" rx="6" fill="#ffffff" stroke="#818cf8"/>
+    <text x="215" y="223" font-weight="600">PromptRenderer</text><text x="215" y="238" font-size="10" fill="#475569">PromptRegistry (TASK-304)</text>
+    <rect x="205" y="256" width="200" height="42" rx="6" fill="#ffffff" stroke="#818cf8"/>
+    <text x="215" y="273" font-weight="600">LLM</text><text x="215" y="288" font-size="10" fill="#475569">shared client (TASK-303)</text>
+  </g>
+  <text x="305" y="316" font-size="11" fill="#334155" text-anchor="middle">no retrieval hit -&gt; canned</text>
+  <text x="305" y="332" font-size="11" fill="#334155" text-anchor="middle">"no evidence" answer, no LLM call</text>
+  <text x="305" y="362" font-size="12" font-weight="700" fill="#3730a3" text-anchor="middle">-&gt; answer + sources[]</text>
+  <text x="305" y="380" font-size="10" fill="#64748b" text-anchor="middle">makes no LLM call of its own</text>
+
+  <!-- 2. reviewer agent -->
+  <rect x="450" y="95" width="230" height="300" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.5"/>
+  <g font-size="12" fill="#0f172a">
+    <text text-anchor="middle" x="565" y="122" font-size="14" font-weight="700">Reviewer Agent(s)</text>
+    <text text-anchor="middle" x="565" y="140" font-size="11" fill="#64748b">1 per ASPICE mode (BA persona)</text>
+  </g>
+  <g font-size="11" fill="#0f172a">
+    <rect x="465" y="156" width="200" height="42" rx="6" fill="#ffffff" stroke="#22d3ee"/>
+    <text x="475" y="173" font-weight="600">system = persona</text><text x="475" y="188" font-size="10" fill="#475569">judge faithfulness &amp; relevance only</text>
+    <rect x="465" y="206" width="200" height="42" rx="6" fill="#ffffff" stroke="#22d3ee"/>
+    <text x="475" y="223" font-weight="600">user = question + sources</text><text x="475" y="238" font-size="10" fill="#475569">+ answer (+ reference, guidance)</text>
+    <rect x="465" y="256" width="200" height="52" rx="6" fill="#ffffff" stroke="#22d3ee"/>
+    <text x="475" y="273" font-weight="600">parse JSON defensively</text><text x="475" y="288" font-size="10" fill="#475569">unwrap fence -&gt; validate fields</text><text x="475" y="301" font-size="10" fill="#475569">-&gt; validate verdicts -&gt; clamp 0-1</text>
+  </g>
+  <text x="565" y="332" font-size="12" font-weight="700" fill="#0e7490" text-anchor="middle">-&gt; ReviewResult</text>
+  <text x="565" y="348" font-size="10" fill="#475569" text-anchor="middle">faithfulness, relevance, confidence, reasoning</text>
+  <text x="565" y="370" font-size="10" fill="#b91c1c" font-weight="600" text-anchor="middle">bad JSON / LLM failure -&gt; AgentError</text>
+  <text x="565" y="384" font-size="10" fill="#b91c1c" text-anchor="middle">(never a fabricated verdict)</text>
+
+  <!-- 3. agent manager -->
+  <rect x="710" y="95" width="190" height="300" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <g font-size="12" fill="#0f172a">
+    <text text-anchor="middle" x="805" y="122" font-size="14" font-weight="700">Agent Manager</text>
+    <text text-anchor="middle" x="805" y="140" font-size="11" fill="#64748b">orchestrate + persist</text>
+  </g>
+  <g font-size="11" fill="#0f172a">
+    <text x="725" y="168" font-weight="600">run_case()</text>
+    <text x="725" y="184" font-size="10" fill="#475569">Test Agent -&gt; Reviewer Agent</text>
+    <text x="725" y="198" font-size="10" fill="#475569">-&gt; assemble AgentRun</text>
+    <text x="725" y="228" font-weight="600">storage.save_run()</text>
+    <text x="725" y="244" font-size="10" fill="#475569">one JSON file per workspace,</text>
+    <text x="725" y="258" font-size="10" fill="#475569">atomic write (same as api/storage)</text>
+    <text x="725" y="288" font-weight="600">status</text>
+    <text x="725" y="304" font-size="10" fill="#475569">= "pending_review"</text>
+  </g>
+  <rect x="722" y="322" width="166" height="56" rx="6" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="805" y="340" font-size="10" fill="#14532d" text-anchor="middle" font-weight="600">run_batch()</text>
+  <text x="805" y="356" font-size="9.5" fill="#14532d" text-anchor="middle">one bad case -&gt; BatchResult.errors,</text>
+  <text x="805" y="369" font-size="9.5" fill="#14532d" text-anchor="middle">the rest still complete</text>
+
+  <!-- 4. human review -->
+  <rect x="930" y="95" width="230" height="300" rx="10" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+  <g font-size="12" fill="#0f172a">
+    <text text-anchor="middle" x="1045" y="122" font-size="14" font-weight="700">Human Review</text>
+    <text text-anchor="middle" x="1045" y="140" font-size="11" fill="#64748b">the verdict that counts</text>
+  </g>
+  <g font-size="11" fill="#0f172a">
+    <text x="945" y="168" font-weight="600">GET /api/agent-runs</text>
+    <text x="945" y="184" font-size="10" fill="#475569">?status=pending_review</text>
+    <text x="945" y="214" font-weight="600">read question, sources,</text>
+    <text x="945" y="228" font-size="10" fill="#475569">AI answer, LLM verdict</text>
+    <text x="945" y="258" font-weight="600">POST .../approve</text>
+    <text x="945" y="274" font-size="10" fill="#475569">{reviewer, note} -&gt; approved</text>
+    <text x="945" y="298" font-weight="600">POST .../reject</text>
+    <text x="945" y="314" font-size="10" fill="#475569">{reviewer, note} -&gt; rejected</text>
+  </g>
+  <text x="1045" y="350" font-size="10" fill="#854d0e" text-anchor="middle">the LLM judge is advisory;</text>
+  <text x="1045" y="364" font-size="10" fill="#854d0e" text-anchor="middle">only an approved run is ground truth</text>
+
+  <!-- arrows -->
+  <g stroke="#475569" stroke-width="1.6" fill="#475569">
+    <line x1="160" y1="175" x2="187" y2="175"/><polygon stroke="none" points="193,175 185,171 185,179"/>
+    <line x1="420" y1="245" x2="447" y2="245"/><polygon stroke="none" points="453,245 445,241 445,249"/>
+    <line x1="680" y1="245" x2="707" y2="245"/><polygon stroke="none" points="713,245 705,241 705,249"/>
+    <line x1="900" y1="245" x2="927" y2="245"/><polygon stroke="none" points="933,245 925,241 925,249"/>
+  </g>
+
+  <!-- handoff -->
+  <rect x="930" y="430" width="230" height="66" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="6 4"/>
+  <text x="1045" y="454" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">Feeds: TASK-405 / TASK-503</text>
+  <text x="1045" y="472" font-size="10" fill="#475569" text-anchor="middle">approved runs -&gt; RAG Evaluation Report</text>
+  <text x="1045" y="486" font-size="10" fill="#475569" text-anchor="middle">and AI Quality Assessment</text>
+  <line x1="1045" y1="395" x2="1045" y2="422" stroke="#475569" stroke-width="1.6"/>
+  <polygon points="1045,428 1041,420 1049,420" fill="#475569"/>
+
+  <!-- legend -->
+  <g font-size="11" fill="#475569">
+    <rect x="20" y="530" width="14" height="14" rx="3" fill="#eef2ff" stroke="#6366f1"/><text x="40" y="542">Reuses the existing pipeline (TASK-302/303/304), unchanged</text>
+    <rect x="380" y="530" width="14" height="14" rx="3" fill="#ecfeff" stroke="#0891b2"/><text x="400" y="542">New in TASK-405/503</text>
+    <text x="20" y="568">Self-contained under backend/app/agents/: only app.api.app gains two lines (import + include_router) to mount it.</text>
+  </g>
+</svg>
