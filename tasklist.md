@@ -9,9 +9,9 @@
 | Phase 1 | 4 | 4 | 0 | 100% |
 | Phase 2 | 6 | 6 | 0 | 100% |
 | Phase 3 | 6 | 6 | 0 | 100% |
-| Phase 4 | 7 | 7 | 0 | 100% |
+| Phase 4 | 8 | 8 | 0 | 100% |
 | Phase 5 | 5 | 5 | 0 | 100% |
-| **Tổng** | **28** | **28** | **0** | **100%** |
+| **Tổng** | **29** | **29** | **0** | **100%** |
 
 ## 2) Thống kê commit theo account và tên người
 
@@ -70,6 +70,7 @@
 | `TASK-403` | DeepWiki-style chat UI | Nhat Bui Khac -> Khoa Bui Trong | ✅ | Chat, message rendering và loading flow có trong app |
 | `TASK-406` | Edge-case validation | Minh Pham Ngoc | ✅ | Test matrix và flow validation đã được tích hợp trong backend QA |
 | `TASK-407` | ASPICE test case package | Quoc Truong Phu | ✅ | Deliverable đã được đóng gói trong task document set |
+| `TASK-408` | Session context storage (backend) | Minh Pham Ngoc | ✅ | Condensed per-session context (summary + AUTOSAR references), consent-gated, 24h retention; 42 tests, no GUI/API yet |
 | `TASK-501` | UI polish & responsiveness | Nhat Bui Khac -> Khoa Bui Trong | ✅ | Frontend đã được nâng cấp theo pattern polished UI |
 | `TASK-502` | UI review + bug fix | Giang Tran Thi Thu | ✅ | Review flow và citation UX đã được solidify |
 | `TASK-505` | Final report & demo | Khoa Bui Trong | ✅ | Repo + task tracker + README tạo nền tảng demo và presentation |
@@ -105,6 +106,7 @@
 | `TASK-405` | Thực hiện Integration Testing và đo lường độ chính xác RAG (Accuracy) | Giang Luong Van | FSOFT - FA DF - GEM | 24/09/2026 | 26/09/2026 | RAG Evaluation Report | ✅ |
 | `TASK-406` | Test các kịch bản ngoại lệ (Edge cases): file lỗi, câu hỏi lạ, thiếu dữ liệu | Minh Pham Ngoc | FSOFT - FA DF - GEM | 25/09/2026 | 26/09/2026 | Edge Case Test Matrix | ✅ |
 | `TASK-407` | Soạn thảo Test Cases mẫu theo chuẩn ASPICE SWE.6 cho dự án CL4/OVCPE | Quoc Truong Phu | FSOFT - F1 - JDC | 22/09/2026 | 26/09/2026 | **Test Cases Deliverables** | ✅ |
+| `TASK-408` | Lưu trữ Session Context: tóm tắt + tham chiếu tài liệu AUTOSAR theo từng phiên, lưu theo thư mục ngày-giờ, chỉ lưu khi người dùng đồng ý, tự xoá sau 24h (backend logic only) | Minh Pham Ngoc | FSOFT - FA DF - GEM | 02/10/2026 | 02/10/2026 | Session Context Storage Module | ✅ |
 | **PHASE 5** | **UI Polish, System Verification & Final Submission** |  |  | **29/09/2026** | **03/10/2026** |  |  |
 | `TASK-501` | Tối ưu hóa UI/UX và responsive trên các thiết bị cho giao diện Workspace | Nhat Bui Khac -> Khoa Bui Trong | FSOFT - F1 - JDC | 29/09/2026 | 01/10/2026 | Polished Frontend App | ✅ |
 | `TASK-502` | Review tổng thể giao diện, test user interaction và fix bug UI | Giang Tran Thi Thu | FSOFT - F1 - JDC | 01/10/2026 | 02/10/2026 | UI Bug-fix Report | ✅ |
