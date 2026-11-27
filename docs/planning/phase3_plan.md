@@ -6,12 +6,12 @@ TASK-306 (Sprint tracking) is management work; both are out of scope here.
 
 Every subtask breakdown links back to this plan
 (`task_301_breakdown.md` … `task_304_breakdown.md`), and every commit follows
-[.claude/commit-template.md](../.claude/commit-template.md) (type prefix,
+[.claude/commit-template.md](../../.claude/commit-template.md) (type prefix,
 one objective, `Task-ID` trailer).
 
 # The system in one picture
 
-![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](assets/phase3-rag-pipeline.svg)
+![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](../assets/phase3-rag-pipeline.svg)
 
 The same diagram is embedded in all four breakdowns, so each task shows where
 it sits. Two flows share one Qdrant database:

@@ -49,7 +49,7 @@ set (TASK-405). See *Out of scope*.
 
 # Concept
 
-![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](assets/phase3-rag-pipeline.svg)
+![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](../assets/phase3-rag-pipeline.svg)
 
 The diagram is shared by all four Phase 3 tasks. TASK-302 is the green
 **Hybrid RAG pipeline** box on the query flow. Five stages, each with one job:

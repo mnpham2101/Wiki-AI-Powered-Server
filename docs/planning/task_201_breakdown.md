@@ -17,7 +17,7 @@ AUTOSAR PDF → [ TASK-201: version · scope · diagrams · sections · tables �
 
 The diagram below shows the whole pipeline; TASK-201 is the orange "AUTOSAR PDF parser" box in stage 2.
 
-![Ingestion pipeline: TASK-201 is the AUTOSAR PDF parser box, its Markdown output feeds the chunker built in TASK-201-a](assets/task-202-ingestion-pipeline.svg)
+![Ingestion pipeline: TASK-201 is the AUTOSAR PDF parser box, its Markdown output feeds the chunker built in TASK-201-a](../assets/task-202-ingestion-pipeline.svg)
 
 AUTOSAR specifications are hard input: 13 to 200 pages of normative text
 with numbered requirements (`[CP_RS_...]`), nested tables, and UML-style

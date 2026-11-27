@@ -16,7 +16,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from md2deck import deck, helpers  # noqa: E402
+from docs.presentation.md2deck import deck
+from docs.presentation.md2deck import helpers  # noqa: E402
 
 
 def main() -> None:
