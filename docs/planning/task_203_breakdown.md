@@ -250,7 +250,7 @@ Document changes first: this breakdown, then one subtask per commit,
 1 → 2 → 3 → 4 → 5 → 6 → 7, with each subtask's tests in the same commit as its
 code. Defects found by the corpus were fixed in `fix:` commits as they
 appeared, before the final report commit. Per
-[.claude/commit-template.md](../.claude/commit-template.md): one objective per
+[.claude/commit-template.md](../../.claude/commit-template.md): one objective per
 commit, all with `Task-ID: TASK-203`.
 
 The branch starts from `Task-202`, because this task imports the ingestion

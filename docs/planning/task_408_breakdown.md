@@ -53,7 +53,7 @@ route and the consent prompt around the functions delivered here.
 
 # Concept
 
-![Session context flow: chat turns are sanitized and condensed into a summary chunk and reference chunks, then — only if the user consented after closing the session — saved into a folder named after the close time, to be purged once 24 hours have passed](assets/session-context-flow.svg)
+![Session context flow: chat turns are sanitized and condensed into a summary chunk and reference chunks, then — only if the user consented after closing the session — saved into a folder named after the close time, to be purged once 24 hours have passed](../assets/session-context-flow.svg)
 
 ## 1. Sanitize — the one gate everything passes through
 

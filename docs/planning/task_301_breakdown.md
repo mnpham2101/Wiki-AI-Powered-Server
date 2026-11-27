@@ -51,7 +51,7 @@ stability benchmarking (TASK-305). Nothing in this file is implemented yet.
 
 # Concept
 
-![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](assets/phase3-rag-pipeline.svg)
+![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](../assets/phase3-rag-pipeline.svg)
 
 The diagram shows two flows that share one Qdrant database. TASK-301 owns the
 **Embedder** and the **Qdrant box**; everything else it touches belongs to
@@ -392,5 +392,5 @@ pass.
 
 0 (docs first) → 1 ‖ 2 → 3 → 4 → 5 → 6 → 7, with each subtask's tests in its
 own commit or the same commit. Per
-[.claude/commit-template.md](../.claude/commit-template.md): document changes
+[.claude/commit-template.md](../../.claude/commit-template.md): document changes
 first, then one subtask per commit, all with `Task-ID: TASK-301`.

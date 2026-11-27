@@ -89,7 +89,7 @@ seen before — that needs an LLM. Two consequences follow directly:
 
 # Concept
 
-![Agent Evaluation Pipeline: a test question runs through the Test Agent (retrieve, render, complete), the Reviewer Agent judges faithfulness and relevance as an LLM, the Agent Manager persists the run, and a human approves or rejects the verdict before it counts toward the evaluation reports](assets/task-405-agent-eval-pipeline.svg)
+![Agent Evaluation Pipeline: a test question runs through the Test Agent (retrieve, render, complete), the Reviewer Agent judges faithfulness and relevance as an LLM, the Agent Manager persists the run, and a human approves or rejects the verdict before it counts toward the evaluation reports](../assets/task-405-agent-eval-pipeline.svg)
 
 ## 1. Test Agent — get the real answer, not a fresh one
 

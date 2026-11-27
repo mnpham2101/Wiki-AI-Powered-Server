@@ -51,7 +51,7 @@ by TASK-303 (the registry does not import `Chunk`).
 
 # Concept
 
-![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](assets/phase3-rag-pipeline.svg)
+![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](../assets/phase3-rag-pipeline.svg)
 
 In the query flow (the lower row) look at the **cyan PromptRegistry box between
 hybrid RAG and the LLM**. Its input is the user question, an optional
@@ -401,5 +401,5 @@ extend.
 # Suggested order and commits
 
 0 → 1 → 2 / 3 / 4 (parallel) → 5. Per
-[.claude/commit-template.md](../.claude/commit-template.md): the document
+[.claude/commit-template.md](../../.claude/commit-template.md): the document
 change first, then one subtask per commit, all with `Task-ID: TASK-304`.

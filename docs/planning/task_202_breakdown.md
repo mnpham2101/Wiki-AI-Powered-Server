@@ -55,7 +55,7 @@ Embedding and storage (TASK-301), retrieval (TASK-302), HTTP endpoints
 
 # Concept
 
-![Multi-Modal Ingestion Pipeline: raw file, detect and route, parse by format, canonical Markdown, chunk by type, tag and verify, hand off to TASK-301](assets/task-202-ingestion-pipeline.svg)
+![Multi-Modal Ingestion Pipeline: raw file, detect and route, parse by format, canonical Markdown, chunk by type, tag and verify, hand off to TASK-301](../assets/task-202-ingestion-pipeline.svg)
 
 Read the diagram left to right. Each stage has one job and one output that the
 next stage can rely on.
@@ -281,5 +281,5 @@ alongside.
 
 1 → 2 → 3 → 4 (parsers are independent; 3 and 4 can be parallel) → 5 → 6 → 7,
 with each subtask's tests in its own commit or the same commit. Per
-[.claude/commit-template.md](../.claude/commit-template.md): document changes
+[.claude/commit-template.md](../../.claude/commit-template.md): document changes
 first, then one subtask per commit, all with `Task-ID: TASK-202`.

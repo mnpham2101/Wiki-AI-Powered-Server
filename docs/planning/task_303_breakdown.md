@@ -53,7 +53,7 @@ fixed: the shape of `sources` is what the citation view (TASK-404) renders.
 
 # Concept
 
-![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](assets/phase3-rag-pipeline.svg)
+![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](../assets/phase3-rag-pipeline.svg)
 
 The two purple boxes in the diagram are the **endpoints**: `POST /api/upload`
 on the ingest flow and `POST /api/query` on the query flow. Everything else in
@@ -531,6 +531,6 @@ it maps errors raised by them; subtask 5 last.
 # Suggested order and commits
 
 Documents first, then one subtask per commit, all with `Task-ID: TASK-303`,
-per [.claude/commit-template.md](../.claude/commit-template.md). Do not push
+per [.claude/commit-template.md](../../.claude/commit-template.md). Do not push
 and do not merge into other task branches; integration is Wave 3 of
 [phase3_plan.md](phase3_plan.md).
