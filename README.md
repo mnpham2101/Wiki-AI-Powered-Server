@@ -13,12 +13,12 @@ To prevent hallucination, the AI returns "no information found" when neither the
 
 ```
 Wiki-AI-Powered-Server/
-├── AI-Hardness/    # Core AI harness — ingestion, vector search, LLM query, review agents
+├── AI-Harness/    # Core AI harness — ingestion, vector search, LLM query, review agents
 └── Knowledge/      # Pre-trained knowledge base documents (shared across all workspaces)
 ```
 
-For internal implementation details of the AI harness, see [AI-Hardness/README.md](AI-Hardness/README.md).
+For internal implementation details of the AI harness, see [AI-Harness/README.md](AI-Harness/README.md).
 
 ## Usage
 
-See [AI-Hardness/README.md](AI-Hardness/README.md) for setup, running the backend and frontend, and API reference.
+See [AI-Harness/README.md](AI-Harness/README.md) for setup, running the backend and frontend, and API reference.
