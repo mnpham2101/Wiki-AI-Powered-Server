@@ -40,9 +40,12 @@ def test_reads_gemini_environment():
     assert s.vector_db_path == ":memory:"
 
 
+_FAKE_AQ_KEY = "AQ.FAKE_TEST_KEY_NOT_REAL_xxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+
 def test_uses_gemini_default_embedding_model_when_key_is_present():
     s = VectorStoreSettings.from_env({
-        "GEMINI_API_KEY": "AQ.Ab8RN6IV4ZYbHHuFmmpuclljGL_XoNaKpVfX0jFi4y8s5L-kCg",
+        "GEMINI_API_KEY": _FAKE_AQ_KEY,
         "EMBEDDING_DIM": "768",
         "VECTOR_DB_PATH": ":memory:",
     })
@@ -52,18 +55,18 @@ def test_uses_gemini_default_embedding_model_when_key_is_present():
 
 def test_reads_gemini_aq_key_format():
     s = VectorStoreSettings.from_env({
-        "GEMINI_API_KEY": "  AQ.Ab8RN6IV4ZYbHHuFmmpuclljGL_XoNaKpVfX0jFi4y8s5L-kCg  ",
+        "GEMINI_API_KEY": f"  {_FAKE_AQ_KEY}  ",
         "EMBEDDING_MODEL": "text-embedding-004",
         "EMBEDDING_DIM": "768",
         "VECTOR_DB_PATH": ":memory:",
     })
-    assert s.gemini_api_key == "AQ.Ab8RN6IV4ZYbHHuFmmpuclljGL_XoNaKpVfX0jFi4y8s5L-kCg"
+    assert s.gemini_api_key == _FAKE_AQ_KEY
     assert s.provider == "gemini"
 
 
 def test_uses_gemini_model_names_when_provider_is_gemini():
     s = VectorStoreSettings.from_env({
-        "GEMINI_API_KEY": "AQ.Ab8RN6IV4ZYbHHuFmmpuclljGL_XoNaKpVfX0jFi4y8s5L-kCg",
+        "GEMINI_API_KEY": _FAKE_AQ_KEY,
         "GEMINI_EMBEDDING_MODEL": "gemini-embedding-001",
         "GEMINI_CHAT_MODEL": "gemini-2.0-flash",
         "EMBEDDING_DIM": "768",

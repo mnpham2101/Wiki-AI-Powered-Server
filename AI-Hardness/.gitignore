@@ -16,4 +16,11 @@ htmlcov/
 .venv/
 venv/
 backend/venv/
+.venv-x64/
 node_modules/
+
+# Secrets — never commit real credentials
+.env
+
+# Large binary assets
+*.mp4
