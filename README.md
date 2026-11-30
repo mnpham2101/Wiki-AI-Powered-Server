@@ -22,3 +22,12 @@ For internal implementation details of the AI harness, see [AI-Harness/README.md
 ## Usage
 
 See [AI-Harness/README.md](AI-Harness/README.md) for setup, running the backend and frontend, and API reference.
+
+## Credits
+
+This project was done as part of a study group. The following people made contributions of various levels:
+- Bùi Trọng Khoa
+- Lương Văn Giang
+- To Thanh Nghia
+- Truong Phu Quoc
+
