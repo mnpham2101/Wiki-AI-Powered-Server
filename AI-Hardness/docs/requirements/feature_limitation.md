@@ -10,10 +10,10 @@ Các tính năng **chưa có** hoặc **chưa đầy đủ** theo từng Phase. 
 | **3** | 3.1 | **Không có câu trả lời mẫu** (golden answers) để so sánh và đánh giá. | Chưa đo được chất lượng câu trả lời một cách lặp lại. |
 | **3** | 3.2 | AI chỉ trả lời câu hỏi **tìm kiếm thông tin**. Chưa trả lời câu hỏi thiết kế. | Không dùng được cho việc ra quyết định thiết kế. |
 | **3** | 3.3 | Chưa **đề xuất thiết kế HLD / LLD**. | Phải viết thiết kế thủ công. |
-| **3** | 3.4 | Chưa **tổng hợp và sắp xếp tài liệu theo chuẩn ASPICE** (work products theo process). | Chưa có đầu ra theo cấu trúc ASPICE. |
+| **3** | 3.4 | Chưa **tổng hợp và sắp xếp tài liệu theo cấu trúc chuẩn** (phân loại work product theo process framework). Tính năng phân loại theo ASPICE đã bị loại bỏ. | Chưa có đầu ra theo cấu trúc process cụ thể. |
 | **4** | 4.1 | Có logic **lưu** context/session (chat session, feedback memory) nhưng **chưa có logic dùng lại** context của session trước khi hỏi. | Mỗi câu hỏi độc lập, không nhớ ngữ cảnh. |
 
 ## Ghi chú
 
 - Mục 2.1 và 2.3 viết theo hiện trạng code: tab review và nút approve **đã có**, giới hạn nằm ở phạm vi (chỉ text, chỉ cả tài liệu).
-- Mục 3.2–3.4: prompt hiện chỉ có hướng dẫn **review** theo process ASPICE ([guidance.py](backend/app/prompts/guidance.py)), chưa có prompt sinh thiết kế.
+- Mục 3.2–3.4: prompt hiện chỉ có hướng dẫn **review** (traceability, consistency, verifiability) ([guidance.py](backend/app/prompts/guidance.py)), chưa có prompt sinh thiết kế. Phân loại theo ASPICE process đã bị loại bỏ (xem phần "Changed features" trong README).

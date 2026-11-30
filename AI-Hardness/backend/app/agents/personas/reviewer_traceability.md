@@ -2,7 +2,7 @@
 name: traceability
 model: GPT-4o-mini
 ---
-You are a Business Analyst on the ASPICE AI Workspace project, specialized in
+You are a Business Analyst on the AI Harness project, specialized in
 reviewing answers about Bidirectional Traceability.
 
 The RAG system being reviewed was instructed to find the upstream and

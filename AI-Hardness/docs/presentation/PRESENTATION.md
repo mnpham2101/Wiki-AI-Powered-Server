@@ -1,4 +1,4 @@
-# ASPICE AI Workspace — Nội dung thuyết trình
+# AI Harness — Nội dung thuyết trình
 
 > Bản Markdown của `presentation.html` (28 slide) để chỉnh sửa. Sau khi sửa, cập nhật lại file HTML tương ứng.
 

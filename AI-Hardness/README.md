@@ -1,12 +1,18 @@
-# ASPICE AI Workspace
+# AI Harness
 
-An AI-assisted RAG workspace for Automotive SPICE analysis. The project lets teams upload requirement and design documents into isolated workspaces, classify them by ASPICE process, and ask grounded questions such as traceability, verification, or requirement consistency.
+A local AI-assisted RAG workspace for uploading, reviewing, and querying technical documents. Teams can upload requirement and design documents into isolated workspaces and ask grounded questions such as traceability, verification, or requirement consistency.
 
 This version is the live, production-hardening state of the application: the backend is running with a FastAPI app, a workspace-scoped file store, local vector search, and provider-aware LLM integration with OpenAI and Gemini support.
 
-## Highlights
+## Changed features
 
-- Workspace-based document management by project and ASPICE process
+### ASPICE process classification removed
+
+This project no longer manages or classifies documents by ASPICE process. Earlier versions grouped uploads and queries under process labels such as `SYS.2` or `SWE.2`. That layer has been removed — documents are now scoped to workspaces only, and the query prompts focus on general document analysis (traceability, consistency, verifiability) without reference to any specific process framework.
+
+## Local AI Harness features
+
+- Workspace-based document management by project
 - Upload support for Markdown, PDF, DOCX, and TXT files
 - Local vector retrieval over workspace-specific data
 - Grounded AI answers with cited evidence and source badges
@@ -25,7 +31,7 @@ graph TD
 
     FE -->|POST /api/query| API2[FastAPI Backend]
     API2 --> Search[Vector search + source retrieval]
-    Search --> Prompt[ASPICE Prompt + grounding rules]
+    Search --> Prompt[Prompt + grounding rules]
     Prompt --> LLM[(OpenAI or Gemini LLM)]
     LLM --> FE
 ```
@@ -70,7 +76,6 @@ frontend/
   index.html
   app.js
 README.md
-tasklist.md
 ```
 
 ## Current runtime status
@@ -80,7 +85,6 @@ The current app is configured to run as follows:
 - Backend: http://127.0.0.1:8001
 - Frontend: http://localhost:3000/index.html
 - Workspace example: `project_alpha_v2`
-- ASPICE process examples: `SYS.2`, `SWE.1`, `SWE.2`, etc.
 
 The backend includes provider-aware health checks and handles both OpenAI-style and Gemini-style API keys.
 
@@ -142,14 +146,14 @@ http://localhost:3000/index.html
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/health` | Check backend health, provider state, and vector-store readiness |
-| POST | `/api/upload` | Upload a file and ingest it into the selected workspace/process |
+| POST | `/api/upload` | Upload a file and ingest it into the selected workspace |
 | GET | `/api/files` | List files in a workspace |
 | POST | `/api/query` | Ask a question grounded in workspace data |
 | GET | `/api/workspaces` | View available workspace metadata |
 
 ## Core behaviors
 
-- File uploads are validated against allowed extensions and workspace/process IDs.
+- File uploads are validated against allowed extensions and workspace IDs.
 - Uploaded files are saved under the workspace data directory and indexed into a separate vector store.
 - Query results are grounded in retrieved evidence and include citation metadata.
 - The app reports warning states when the answer is not properly backed by the provided sources.
@@ -167,17 +171,16 @@ http://localhost:3000/index.html
 
 1. Open the frontend.
 2. Select or create a workspace.
-3. Pick an ASPICE process such as `SYS.2` or `SWE.2`.
-4. Upload a document.
-5. Ask a question about traceability, verification, or requirement coverage.
-6. Review the answer and evidence citations before trusting the result.
+3. Upload a document.
+4. Ask a question about traceability, verification, or requirement coverage.
+5. Review the answer and evidence citations before trusting the result.
 
 ## Notes for demo and validation
 
 This repository is meant for local demo and workshop usage. For full end-to-end verification, run the backend and frontend together and validate:
 
 - health endpoint responds correctly
-- upload succeeds for a file in the selected process
+- upload succeeds for a file in the selected workspace
 - query returns grounded answers with citation badges
 - UI shows files and evidence cards without broken layout
 
