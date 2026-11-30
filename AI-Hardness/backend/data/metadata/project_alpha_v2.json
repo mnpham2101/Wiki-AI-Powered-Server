@@ -26,5 +26,25 @@
     "process_id": "SWE.2",
     "uploaded_at": "2026-10-02T12:38:58.068322+00:00",
     "status": "approved"
+  },
+  {
+    "file_id": "7c2690d9fd7847109c4579d990d1be8c",
+    "original_filename": "1.1 understand_stm_mcu_family_and_board.md",
+    "content_type": "text/markdown",
+    "size_bytes": 13515,
+    "workspace_id": "project_alpha_v2",
+    "process_id": "SYS.2",
+    "uploaded_at": "2026-11-27T07:54:17.638774+00:00",
+    "status": "approved"
+  },
+  {
+    "file_id": "354a713586d84266a3f40625b6764d04",
+    "original_filename": "1.2 reading_stm_datasheet.md",
+    "content_type": "text/markdown",
+    "size_bytes": 10157,
+    "workspace_id": "project_alpha_v2",
+    "process_id": "SYS.2",
+    "uploaded_at": "2026-11-27T08:10:59.203675+00:00",
+    "status": "approved"
   }
 ]

@@ -29,14 +29,19 @@ def query_stream(request: Request, body: QueryRequest) -> StreamingResponse:
 
     k = body.k or deps.settings.default_k
     filters = {"process_id": process_id} if process_id else None
-    retrieved = deps.retriever.retrieve(body.workspace_id, body.question, k, filters)
-    if not retrieved and process_id:
-        retrieved = deps.retriever.retrieve(body.workspace_id, body.question, k, None)
 
     def _event(data: dict, event_name: str = "message") -> str:
         return f"event: {event_name}\ndata: {json.dumps(data)}\n\n"
 
     def _stream() -> str:
+        try:
+            retrieved = deps.retriever.retrieve(body.workspace_id, body.question, k, filters)
+            if not retrieved and process_id:
+                retrieved = deps.retriever.retrieve(body.workspace_id, body.question, k, None)
+        except Exception as exc:
+            yield _event({"type": "error", "message": f"Retrieval failed: {exc}"}, "error")
+            return
+
         if not retrieved:
             payload = {"answer": "The workspace has no relevant information for this question.", "sources": [], "grounded": False, "evidence_count": 0, "citation_valid": False, "citation_issues": ["No evidence was retrieved for this query."]}
             yield _event(payload, "final")
@@ -52,19 +57,23 @@ def query_stream(request: Request, body: QueryRequest) -> StreamingResponse:
         stream_fn = getattr(deps.llm, "stream", None)
         buffer: list[str] = []
         yielded_text = False
-        if callable(stream_fn):
-            yield _event({"type": "start", "workspace_id": body.workspace_id, "process_id": process_id}, "start")
-            for piece in stream_fn(messages, timeout=deps.settings.llm_timeout_s):
-                if not piece:
-                    continue
-                buffer.append(piece)
+        try:
+            if callable(stream_fn):
+                yield _event({"type": "start", "workspace_id": body.workspace_id, "process_id": process_id}, "start")
+                for piece in stream_fn(messages, timeout=deps.settings.llm_timeout_s):
+                    if not piece:
+                        continue
+                    buffer.append(piece)
+                    yielded_text = True
+                    yield _event({"type": "delta", "text": piece}, "delta")
+            else:
+                answer = deps.llm.complete(messages, timeout=deps.settings.llm_timeout_s)
+                buffer.append(answer)
                 yielded_text = True
-                yield _event({"type": "delta", "text": piece}, "delta")
-        else:
-            answer = deps.llm.complete(messages, timeout=deps.settings.llm_timeout_s)
-            buffer.append(answer)
-            yielded_text = True
-            yield _event({"type": "delta", "text": answer}, "delta")
+                yield _event({"type": "delta", "text": answer}, "delta")
+        except Exception as exc:
+            yield _event({"type": "error", "message": f"LLM error: {exc}"}, "error")
+            return
 
         answer = "".join(buffer).strip()
         if not yielded_text:
