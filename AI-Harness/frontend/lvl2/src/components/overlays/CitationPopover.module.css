@@ -1,0 +1,150 @@
+.popover {
+  position: absolute;
+  z-index: 1200;
+  max-width: 360px;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+  font-family: var(--font-family-body);
+}
+
+.arrow {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+}
+
+.arrowUp {
+  top: -8px;
+  border-bottom: 8px solid var(--color-border);
+}
+
+.arrowUp::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: -7px;
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 7px solid var(--color-surface-elevated);
+}
+
+.arrowDown {
+  bottom: -8px;
+  border-top: 8px solid var(--color-border);
+}
+
+.arrowDown::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: -7px;
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 7px solid var(--color-surface-elevated);
+}
+
+.excerpt {
+  font-style: italic;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: var(--spacing-sm);
+}
+
+.excerpt::before {
+  content: '\201C';
+}
+
+.excerpt::after {
+  content: '\201D';
+}
+
+.docTitle {
+  font-weight: 700;
+  color: var(--color-text-heading);
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--spacing-xs);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.sourceBadge {
+  display: inline-block;
+  font-size: var(--font-size-xs);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-info);
+  color: #fff;
+  font-weight: 600;
+}
+
+.sourceBadge.core {
+  background: var(--color-success);
+}
+
+.sourceBadge.user {
+  background: var(--color-primary);
+}
+
+.sourceBadge.web {
+  background: var(--color-secondary);
+}
+
+.trustBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.trustHigh {
+  background: rgba(0, 166, 81, 0.15);
+  color: var(--color-success);
+}
+
+.trustMedium {
+  background: rgba(243, 112, 33, 0.15);
+  color: var(--color-warning);
+}
+
+.trustLow {
+  background: rgba(211, 47, 47, 0.15);
+  color: var(--color-error);
+}
+
+.link {
+  display: block;
+  margin-top: var(--spacing-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-link);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
