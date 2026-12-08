@@ -1,0 +1,94 @@
+/* Design Tokens — FE-11 */
+
+:root {
+  /* Brand Tricolor (§11.1.1) */
+  --brand-orange: #F37021;
+  --brand-green: #00A651;
+  --brand-blue: #0072BC;
+  --brand-gradient: linear-gradient(90deg, #F37021, #00A651, #0072BC);
+
+  /* Core Tokens (§11.1.2) — Light */
+  --color-primary: #0072BC;
+  --color-primary-hover: #005A96;
+  --color-accent: #F37021;
+  --color-accent-hover: #D4600F;
+  --color-secondary: #5F6368;
+  --color-surface: #FFFFFF;
+  --color-surface-elevated: #F8F9FA;
+  --color-border: #D0D5DA;
+  --color-text-heading: #1A3C5E;
+  --color-text-primary: #333333;
+  --color-text-secondary: #5F6368;
+  --color-link: #2878B5;
+  --color-badge-border: #2D8F8F;
+  --color-code-bg: #F5F5F5;
+
+  /* Semantic Colors (§11.1.3) — Light */
+  --color-success: #00A651;
+  --color-warning: #F37021;
+  --color-error: #D32F2F;
+  --color-info: #0072BC;
+
+  /* Typography (§11.2) */
+  --font-family-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-family-code: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-base: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 24px;
+  --font-size-xxl: 32px;
+  --line-height: 1.5;
+
+  /* Spacing (§11.3) */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.15);
+
+  /* Animation Tokens (§11.4) */
+  --duration-fast: 150ms;
+  --duration-standard: 300ms;
+  --duration-slow: 500ms;
+  --easing-default: cubic-bezier(0.4, 0, 0.2, 1);
+  --easing-enter: cubic-bezier(0, 0, 0.2, 1);
+  --easing-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Dark Mode Overrides */
+body.dark {
+  /* Core Tokens (§11.1.2) — Dark */
+  --color-primary: #4DA8E8;
+  --color-primary-hover: #6BBDF0;
+  --color-accent: #F8954D;
+  --color-accent-hover: #FAA96B;
+  --color-secondary: #9AA0A6;
+  --color-surface: #1A1E24;
+  --color-surface-elevated: #2A2F36;
+  --color-border: #3C4248;
+  --color-text-heading: #C8DCF0;
+  --color-text-primary: #E8EAED;
+  --color-text-secondary: #9AA0A6;
+  --color-link: #5BAADB;
+  --color-badge-border: #5EC4C4;
+  --color-code-bg: #1A1A2E;
+
+  /* Semantic Colors (§11.1.3) — Dark */
+  --color-success: #5CCF8D;
+  --color-warning: #F8954D;
+  --color-error: #EF7070;
+  --color-info: #4DA8E8;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.4);
+}
