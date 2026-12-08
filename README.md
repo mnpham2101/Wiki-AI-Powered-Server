@@ -9,6 +9,12 @@ A local AI harness that answers user questions based on:
 
 To prevent hallucination, the AI returns "no information found" when neither the uploaded documents nor the knowledge base contain a relevant answer.
 
+Additional objectives:
+
+- **Daily tips & suggested reads** — AI generates tips of the day and short articles reworded from the knowledge base and human-approved documents, presented as suggested reading on the front page.
+- **Consistent answer style** — AI responds with a defined structure and tone, trained to deliver concise, accurate, and well-explained engineering knowledge.
+- **Server-hosted, scalable** — runs on a server with the capacity to support up to 1,000 concurrent users.
+
 ## Repository structure
 
 ```
