@@ -1,19 +1,15 @@
-# Giới hạn tính năng (Feature Limitations)
+# Giới hạn hệ thống (System Limitations)
 
-Các tính năng **chưa có** hoặc **chưa đầy đủ** theo từng Phase. Chi tiết về công nghệ xem [implementation_limitation.md](implementation_limitation.md).
-
-| Phase | # | Giới hạn tính năng | Tác động |
-| :---: | :---: | :--- | :--- |
-| **2** | 2.1 | Đã có tool parse PDF local (CLI `autosar_pdf`), nhưng **chưa có tool hiển thị kết quả parsing** đầy đủ. Tab "Duyệt tài liệu" chỉ hiện chunk dạng text, chưa render bảng, hình, diagram. | Khó kiểm tra parser đúng hay sai bằng mắt. |
-| **2** | 2.2 | **Chưa có tool lưu và cho người dùng download/mở** hình ảnh, bảng, nội dung đã parse. Download chỉ trả file gốc. | Không tái sử dụng được kết quả parsing ngoài hệ thống. |
-| **2** | 2.3 | Approve mới áp dụng cho **cả tài liệu** (kèm sửa text từng chunk). **Chưa duyệt riêng** từng hình, bảng, diagram. | Một bảng/hình sai vẫn đi vào index nếu duyệt cả tài liệu. |
-| **3** | 3.1 | **Không có câu trả lời mẫu** (golden answers) để so sánh và đánh giá. | Chưa đo được chất lượng câu trả lời một cách lặp lại. |
-| **3** | 3.2 | AI chỉ trả lời câu hỏi **tìm kiếm thông tin**. Chưa trả lời câu hỏi thiết kế. | Không dùng được cho việc ra quyết định thiết kế. |
-| **3** | 3.3 | Chưa **đề xuất thiết kế HLD / LLD**. | Phải viết thiết kế thủ công. |
-| **3** | 3.4 | Chưa **tổng hợp và sắp xếp tài liệu theo cấu trúc chuẩn** (phân loại work product theo process framework). Tính năng phân loại theo ASPICE đã bị loại bỏ. | Chưa có đầu ra theo cấu trúc process cụ thể. |
-| **4** | 4.1 | Có logic **lưu** context/session (chat session, feedback memory) nhưng **chưa có logic dùng lại** context của session trước khi hỏi. | Mỗi câu hỏi độc lập, không nhớ ngữ cảnh. |
-
-## Ghi chú
-
-- Mục 2.1 và 2.3 viết theo hiện trạng code: tab review và nút approve **đã có**, giới hạn nằm ở phạm vi (chỉ text, chỉ cả tài liệu).
-- Mục 3.2–3.4: prompt hiện chỉ có hướng dẫn **review** (traceability, consistency, verifiability) ([guidance.py](backend/app/prompts/guidance.py)), chưa có prompt sinh thiết kế. Phân loại theo ASPICE process đã bị loại bỏ (xem phần "Changed features" trong README).
+| Phase | Công nghệ | Mức áp dụng | Giới hạn tính năng | Tác động |
+| :---: | :--- | :--- | :--- | :--- |
+| **2** | Thư viện đọc PDF và Word (PyMuPDF, pypdf, python-docx) | Đọc được PDF, DOCX, Markdown, TXT. Với PDF chuẩn AUTOSAR, tách được văn bản, bảng và sơ đồ. | Không nhận dạng chữ trong ảnh (không OCR), nên PDF scan bị từ chối. Tab "Duyệt tài liệu" chỉ hiện chunk dạng text, chưa render bảng, hình, diagram. Chưa có tool lưu hoặc cho người dùng download/mở hình ảnh, bảng, nội dung đã parse. | Khó kiểm tra parser bằng mắt. Không tái sử dụng được kết quả parsing ngoài hệ thống. |
+| **2** | Giao diện web tĩnh (HTML + JavaScript thuần) | Một trang gồm upload, duyệt kết quả parsing và chat. | Không dùng Next.js như kế hoạch ban đầu. Không có build, không có kiểm thử giao diện tự động. | — |
+| **2** | Luồng duyệt tài liệu (approve workflow) | Approve áp dụng cho cả tài liệu, kèm sửa text từng chunk. | Chưa duyệt riêng từng hình, bảng, diagram. | Một bảng hoặc hình sai vẫn đi vào index nếu duyệt cả tài liệu. |
+| **3** | Qdrant chạy local (cơ sở dữ liệu vector) | Lưu vector của tài liệu, tách riêng theo workspace, trong file trên máy. | Cùng lúc chỉ một tiến trình truy cập được và không mở rộng ngang. Chưa thể xoá hoặc cập nhật một tài liệu riêng lẻ, chỉ xoá được cả workspace. | — |
+| **3** | Dịch vụ embedding của OpenAI hoặc Gemini | Biến văn bản thành vector. Tự chọn dịch vụ theo API key có sẵn. | Bắt buộc có API key và nội dung tài liệu được gửi ra dịch vụ bên ngoài. Đổi mô hình embedding thì phải index lại toàn bộ tài liệu. | — |
+| **3** | Tìm kiếm kết hợp: ngữ nghĩa (vector) + từ khoá (BM25), sau đó xếp hạng lại | Lấy các đoạn liên quan nhất làm căn cứ trả lời, có trích dẫn nguồn. | Bước xếp hạng lại chỉ dựa trên độ trùng từ khoá, không hiểu ngữ nghĩa. Câu hỏi diễn đạt khác từ ngữ trong tài liệu có thể bị xếp thấp. | — |
+| **3** | Mô hình ngôn ngữ (gpt-4o-mini hoặc Gemini Flash) cùng bộ prompt review | Trả lời câu hỏi tìm kiếm thông tin và review tài liệu (traceability, consistency, verifiability). Phân loại theo ASPICE process đã bị loại bỏ. | AI chỉ trả lời câu hỏi tìm kiếm thông tin. Chưa trả lời câu hỏi thiết kế, chưa đề xuất HLD/LLD. Chưa tổng hợp và sắp xếp tài liệu theo cấu trúc chuẩn. Chưa có câu trả lời mẫu (golden answers) để đánh giá chất lượng. | Không dùng được cho ra quyết định thiết kế. Phải viết thiết kế thủ công. Chưa đo được chất lượng câu trả lời một cách lặp lại. |
+| **4** | Lưu dữ liệu bằng file JSON | Lưu workspace, kết quả duyệt, phiên chat và feedback. | Không có cơ sở dữ liệu thật: không khoá ghi, không truy vấn, không phù hợp nhiều người dùng đồng thời. Có logic lưu context/session nhưng chưa có logic dùng lại context của session trước khi hỏi. | Mỗi câu hỏi độc lập, không nhớ ngữ cảnh hội thoại. |
+| **4** | Máy chủ API (FastAPI) | Cung cấp upload, hỏi đáp, duyệt tài liệu, chạy agent review. | Chưa có đăng nhập và phân quyền. Tên người duyệt do người dùng tự nhập. | — |
+| **4** | Agent review và agent sinh test case | Chạy theo yêu cầu, có bước duyệt hoặc từ chối kết quả. | Chạy ngay trong lúc gửi yêu cầu, chưa có hàng đợi xử lý nền. | Tài liệu lớn có thể phải chờ lâu. |
+| **5** | Bộ kiểm thử tự động và đo độ đầy đủ của parser | Đo tỷ lệ văn bản và ô bảng không bị mất khi parse. | Chỉ thử trên 3 PDF AUTOSAR thật, chủ yếu đo độ đầy đủ văn bản. Chưa đo chất lượng câu trả lời của AI một cách tự động. | — |
