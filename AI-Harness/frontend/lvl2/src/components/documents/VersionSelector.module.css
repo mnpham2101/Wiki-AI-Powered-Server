@@ -1,0 +1,43 @@
+.selector {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.select {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.activeBadge {
+  font-size: var(--font-size-xs);
+  color: var(--color-success);
+  font-weight: 600;
+  margin-left: var(--spacing-xs);
+}
+
+.compareButton {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--easing-default);
+}
+
+.compareButton:hover {
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
