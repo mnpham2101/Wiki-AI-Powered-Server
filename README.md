@@ -29,6 +29,18 @@ For internal implementation details of the AI harness, see [AI-Harness/README.md
 
 See [AI-Harness/README.md](AI-Harness/README.md) for setup, running the backend and frontend, and API reference.
 
+## User Roles & Privileges
+
+The AI Harness supports role-based access with five user types — each with different permissions for querying, uploading, reviewing, and administration.
+
+**Who can do what:**
+
+- **system_admin**: Full platform control — user management, AI guardrails, token budgets, system monitoring
+- **workspace_admin**: Manage team members, view workspace statistics
+- **knowledge_curator**: Review/approve user documents into core knowledge base, and manages daily tips or article written from core knowledge base
+- **editor**: Upload personal documents for AI knowledge, full query and chat access, see token usage
+- **viewer**: Query AI and browse knowledge base only (read-only, no uploads)
+
 ## Credits
 
 This project was done as part of a study group. The following people made contributions of various levels:
