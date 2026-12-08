@@ -6,3 +6,7 @@ data/raw_docs/*
 data/vector_db/*
 !data/raw_docs/.gitkeep
 !data/vector_db/.gitkeep
+
+data/chat_sessions.json
+data/document_reviews/
+data/metadata/
