@@ -1,0 +1,577 @@
+/* LoginPage — glassmorphism login with day/night mode */
+
+.loginWrapper {
+  min-width: 320px;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  background: #74bfdc;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #172b33;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 700ms ease;
+}
+
+.loginWrapper * {
+  box-sizing: border-box;
+}
+
+/* Page-level background landscape */
+.pageLandscape {
+  --celestial-drop: 260px;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 18% 20%, rgb(242 255 255 / 72%), transparent 55%),
+    linear-gradient(#88c7dc, #c2e8e6 45%, #c5e1d9 72%, #8abdc9);
+}
+
+.pageLandscape::before {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 82% 14%, rgb(61 89 130 / 16%), transparent 52%),
+    linear-gradient(#020711, #091525 49%, #142638 74%, #06121f);
+  content: "";
+  opacity: 0;
+  transition: opacity 1400ms ease;
+}
+
+.pageLandscape::after {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background: linear-gradient(118deg, transparent 12%, rgb(255 255 255 / 9%) 13%, transparent 38%, transparent 72%, rgb(255 255 255 / 5%) 73%, transparent 95%),
+    linear-gradient(transparent 50%, rgb(3 20 34 / 16%) 100%);
+  content: "";
+  pointer-events: none;
+  transition: opacity 1400ms ease;
+}
+
+:global(body.night) .pageLandscape::before {
+  opacity: 1;
+}
+
+:global(body.night) .pageLandscape::after {
+  opacity: 0.18;
+}
+
+/* Fade-in animation */
+.fadeIn {
+  animation: fadeInScale 500ms var(--easing-enter, cubic-bezier(0, 0, 0.2, 1)) both;
+}
+
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.fadeOut {
+  opacity: 0;
+  transform: scale(0.98);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+/* Login Card */
+.loginCard {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 43% 57%;
+  width: min(860px, 100%);
+  min-height: 480px;
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 68%);
+  border-radius: 32px;
+  background: rgb(244 252 255 / 36%);
+  -webkit-backdrop-filter: blur(28px) saturate(135%);
+  backdrop-filter: blur(28px) saturate(135%);
+  box-shadow: 0 32px 90px rgb(15 50 69 / 22%), 0 8px 24px rgb(15 50 69 / 10%),
+    inset 0 1px 0 rgb(255 255 255 / 90%);
+  transition: background-color 700ms ease, border-color 700ms ease, box-shadow 700ms ease;
+}
+
+.loginCard::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgb(255 255 255 / 24%), transparent 35%, transparent 65%, rgb(255 255 255 / 8%));
+  content: "";
+  pointer-events: none;
+  transition: opacity 1400ms ease;
+}
+
+:global(body.night) .loginCard {
+  border-color: rgb(192 228 247 / 16%);
+  background-color: rgb(3 11 22 / 72%);
+  box-shadow: 0 32px 90px rgb(0 3 10 / 58%), 0 8px 24px rgb(0 3 10 / 32%),
+    inset 0 1px 0 rgb(215 240 255 / 12%);
+}
+
+:global(body.night) .loginCard::before {
+  opacity: 0.2;
+}
+
+/* Scene Panel */
+.scenePanel {
+  position: relative;
+  min-height: 456px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 58%);
+  border-radius: 22px;
+  background: #16374b;
+  box-shadow: 0 8px 24px rgb(6 35 50 / 12%), inset 0 0 0 1px rgb(255 255 255 / 18%);
+  transition: border-color 1400ms ease, box-shadow 1400ms ease;
+}
+
+:global(body.night) .scenePanel {
+  border-color: rgb(169 207 235 / 15%);
+  box-shadow: 0 8px 24px rgb(0 5 14 / 28%), inset 0 0 0 1px rgb(255 255 255 / 4%);
+}
+
+.scenePanel::after {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background: linear-gradient(transparent 36%, rgb(3 20 34 / 16%) 53%, rgb(3 20 34 / 74%) 100%);
+  content: "";
+  pointer-events: none;
+}
+
+.landscapeScene {
+  --celestial-drop: 260px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 18% 20%, rgb(242 255 255 / 72%), transparent 55%),
+    linear-gradient(#88c7dc, #c2e8e6 45%, #c5e1d9 72%, #8abdc9);
+}
+
+.landscapeScene::before {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 82% 14%, rgb(61 89 130 / 16%), transparent 52%),
+    linear-gradient(#020711, #091525 49%, #142638 74%, #06121f);
+  content: "";
+  opacity: 0;
+  transition: opacity 1400ms ease;
+}
+
+:global(body.night) .landscapeScene::before {
+  opacity: 1;
+}
+
+.landscapeScene::after {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background: linear-gradient(118deg, transparent 9%, rgb(255 255 255 / 15%) 10%, rgb(255 255 255 / 2%) 34%, transparent 35%, transparent 69%, rgb(255 255 255 / 9%) 70%, transparent 88%),
+    radial-gradient(ellipse at 0 0, rgb(255 255 255 / 24%), transparent 60%);
+  content: "";
+  pointer-events: none;
+  transition: opacity 1400ms ease;
+}
+
+:global(body.night) .landscapeScene::after {
+  opacity: 0.18;
+}
+
+.sceneSkyObjects {
+  clip-path: polygon(0 0, 100% 0, 100% 34.2%, 87.75% 41.4%, 70.5% 30.2%, 57% 42.2%, 39% 26%, 22.75% 41.4%, 12.75% 34.6%, 0 47%);
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+
+.sceneSun,
+.sceneMoon {
+  position: absolute;
+  z-index: 1;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+}
+
+.sceneSun {
+  top: 15%;
+  left: 23%;
+  border: 1px solid rgb(255 254 231 / 88%);
+  box-shadow: inset 2px 3px 8px rgb(255 255 255 / 80%), inset -3px -5px 10px rgb(214 147 67 / 24%),
+    0 0 35px 12px rgb(255 225 148 / 24%);
+  transition: transform 1100ms cubic-bezier(0.4, 0, 0.2, 1) 300ms;
+}
+
+.sceneMoon {
+  top: 14%;
+  right: 19%;
+  border: 1px solid rgb(230 251 255 / 84%);
+  box-shadow: inset 2px 3px 7px rgb(255 255 255 / 70%), inset -4px -5px 10px rgb(80 122 158 / 28%),
+    0 0 30px 8px rgb(198 220 248 / 18%);
+  transition: transform 1100ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sceneLand {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 1400ms ease;
+}
+
+.sceneDay {
+  opacity: 1;
+}
+
+.sceneNight {
+  opacity: 0;
+}
+
+.sceneCopy {
+  position: absolute;
+  z-index: 4;
+  top: 75%;
+  left: 50%;
+  width: min(82%, 250px);
+  color: #fff;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  text-shadow: 0 2px 12px rgb(0 10 25 / 24%);
+}
+
+.sceneCopy h2 {
+  margin: 0 0 19px;
+  font-size: clamp(20px, 2.5vw, 25px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.sceneCopy p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Form Panel */
+.formPanel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 58px clamp(28px, 4vw, 46px) 40px;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 12%);
+  transition: background-color 700ms ease;
+}
+
+:global(body.night) .formPanel {
+  background-color: rgb(3 10 20 / 32%);
+}
+
+.loginForm {
+  width: 100%;
+}
+
+.title {
+  margin: 0 0 42px;
+  color: #173e4b;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  text-align: center;
+  transition: color 700ms ease;
+}
+
+:global(body.night) .title {
+  color: #f5f8fa;
+}
+
+/* Fields */
+.field {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.fieldInput {
+  display: block;
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  border: 1px solid rgb(255 255 255 / 78%);
+  border-radius: 14px;
+  outline: none;
+  background: rgb(255 255 255 / 34%);
+  color: #173e4b;
+  font-size: 14px;
+  font-family: inherit;
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 50%), 0 4px 12px rgb(15 50 69 / 4%);
+  transition: background-color 700ms ease, color 700ms ease, border-color 700ms ease, box-shadow 160ms ease;
+}
+
+.fieldInput::placeholder {
+  color: #526f7b;
+  transition: color 700ms ease;
+}
+
+.fieldInput:focus {
+  border-color: #238997;
+  box-shadow: 0 0 0 3px rgb(20 129 144 / 14%), inset 0 1px 0 rgb(255 255 255 / 70%);
+}
+
+:global(body.night) .fieldInput {
+  border-color: rgb(185 221 240 / 23%);
+  background-color: rgb(10 26 43 / 56%);
+  color: #f5f8fa;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), 0 4px 12px rgb(0 8 20 / 6%);
+}
+
+:global(body.night) .fieldInput::placeholder {
+  color: #b1c7d4;
+}
+
+:global(body.night) .fieldInput:focus {
+  border-color: #79d6dd;
+  box-shadow: 0 0 0 3px rgb(97 214 223 / 17%);
+}
+
+.passwordField .fieldInput {
+  padding-right: 46px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.passwordField .fieldInput::placeholder {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Eye toggle */
+.eye {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  display: grid;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  transform: translateY(-50%);
+  cursor: pointer;
+  padding: 0;
+}
+
+.eye:hover img {
+  filter: brightness(1.25);
+}
+
+:global(body.night) .eye img {
+  filter: brightness(2);
+}
+
+/* Text actions */
+.textAction {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #176978;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: color 700ms ease;
+}
+
+.textAction:hover {
+  color: #104e5d;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:global(body.night) .textAction {
+  color: #95e0e7;
+}
+
+:global(body.night) .textAction:hover {
+  color: #d5faff;
+}
+
+/* Submit button */
+.submit {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  border: 1px solid rgb(255 255 255 / 32%);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--color-primary, #148d9d), #136a7b);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgb(16 110 127 / 23%), inset 0 1px 0 rgb(255 255 255 / 22%);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.submit img {
+  width: 17px;
+  height: 17px;
+  transition: transform 180ms ease;
+}
+
+.submit:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 11px 24px rgb(16 110 127 / 30%), inset 0 1px 0 rgb(255 255 255 / 30%);
+}
+
+.submit:hover img {
+  transform: translateX(3px);
+}
+
+.submit:active {
+  transform: translateY(0);
+}
+
+/* Sign-up row & status */
+.signupRow {
+  margin: 23px 0 0;
+  color: #425f6b;
+  font-size: 12px;
+  text-align: center;
+  transition: color 700ms ease;
+}
+
+:global(body.night) .signupRow {
+  color: #c1cbd2;
+}
+
+.status {
+  margin: 14px 0 0;
+  color: #256a75;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  transition: color 700ms ease;
+}
+
+:global(body.night) .status {
+  color: #a1e4e9;
+}
+
+/* SR-only */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+  border: 0;
+}
+
+/* Owl animations */
+:global(.email-owl.is-lit) .owl-breath {
+  animation: owl-breathe 3.6s ease-in-out infinite;
+}
+
+:global(.email-owl.is-lit) .owl-eyes {
+  animation: owl-blink 5.8s ease-in-out infinite;
+}
+
+@keyframes owl-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-1px) scale(1.018, 1.025); }
+}
+
+@keyframes owl-blink {
+  0%, 40%, 44%, 87%, 91%, 100% { transform: scaleY(1); }
+  42%, 89% { transform: scaleY(0.08); }
+}
+
+/* Focus visible */
+:global(:focus-visible) {
+  outline: 3px solid #05c4d6;
+  outline-offset: 3px;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .loginWrapper {
+    padding: 18px;
+  }
+
+  .loginCard {
+    width: min(430px, 100%);
+    grid-template-columns: 1fr;
+    padding: 10px;
+    border-radius: 26px;
+  }
+
+  .scenePanel {
+    min-height: 250px;
+    border-radius: 18px;
+  }
+
+  .sceneCopy {
+    width: min(88%, 340px);
+  }
+
+  .sceneCopy h2 {
+    margin-bottom: 7px;
+    font-size: 21px;
+  }
+
+  .sceneCopy p {
+    font-size: 11px;
+  }
+
+  .formPanel {
+    padding: 48px 22px 30px;
+  }
+
+  .title {
+    margin-bottom: 38px;
+  }
+}
+
+@media (max-width: 380px) {
+  .formPanel {
+    padding-inline: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  :global(.email-owl) * {
+    animation: none !important;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .loginCard {
+    background-color: rgb(236 247 250 / 95%);
+  }
+
+  :global(body.night) .loginCard {
+    background-color: rgb(4 12 23 / 97%);
+  }
+}
