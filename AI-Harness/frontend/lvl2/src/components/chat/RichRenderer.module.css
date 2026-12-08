@@ -1,0 +1,178 @@
+.richContent {
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height);
+  color: var(--color-text-primary);
+  word-wrap: break-word;
+}
+
+/* Headings */
+.richContent h1,
+.richContent h2,
+.richContent h3,
+.richContent h4 {
+  color: var(--color-text-heading);
+  margin-top: 1em;
+  margin-bottom: 0.5em;
+  line-height: 1.3;
+}
+
+.richContent h1 { font-size: var(--font-size-xl); }
+.richContent h2 { font-size: var(--font-size-lg); }
+.richContent h3 { font-size: var(--font-size-base); font-weight: 700; }
+
+/* Paragraphs and lists */
+.richContent p {
+  margin: 0.6em 0;
+}
+
+.richContent ul,
+.richContent ol {
+  padding-left: 1.5em;
+  margin: 0.5em 0;
+}
+
+.richContent li {
+  margin: 0.25em 0;
+}
+
+/* Inline code */
+.richContent code:not(pre code) {
+  font-family: var(--font-family-code);
+  font-size: 0.9em;
+  background: var(--color-code-bg);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}
+
+/* Code blocks */
+.codeBlock {
+  position: relative;
+  background: var(--color-code-bg);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-md);
+  overflow-x: auto;
+  margin: 0.75em 0;
+}
+
+.codeBlock code {
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+.langLabel {
+  position: absolute;
+  top: var(--spacing-xs);
+  right: 60px;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.copyBtn {
+  position: absolute;
+  top: var(--spacing-xs);
+  right: var(--spacing-xs);
+  font-size: var(--font-size-xs);
+  padding: 2px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--easing-default);
+}
+
+.copyBtn:hover {
+  background: var(--color-surface-elevated);
+}
+
+.withLineNumbers code {
+  counter-reset: line;
+  display: block;
+}
+
+.withLineNumbers code::before {
+  content: counter(line);
+  counter-increment: line;
+}
+
+/* Tables */
+.richContent table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75em 0;
+  overflow-x: auto;
+  display: block;
+}
+
+.richContent th,
+.richContent td {
+  border: 1px solid var(--color-border);
+  padding: var(--spacing-sm) var(--spacing-md);
+  text-align: left;
+  font-size: var(--font-size-sm);
+}
+
+.richContent th {
+  background: var(--color-surface-elevated);
+  font-weight: 600;
+}
+
+.richContent tr:nth-child(even) {
+  background: var(--color-surface-elevated);
+}
+
+.richContent tr:nth-child(odd) {
+  background: var(--color-surface);
+}
+
+/* Blockquote */
+.richContent blockquote {
+  border-left: 3px solid var(--color-primary);
+  margin: 0.75em 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  color: var(--color-text-secondary);
+}
+
+/* Task lists */
+.richContent input[type="checkbox"] {
+  margin-right: var(--spacing-sm);
+}
+
+/* Images */
+.richContent img {
+  max-width: 100%;
+  border-radius: var(--radius-md);
+}
+
+/* Mermaid */
+.mermaidContainer {
+  margin: 0.75em 0;
+  overflow-x: auto;
+}
+
+.mermaidContainer svg {
+  max-width: 100%;
+}
+
+/* Links */
+.richContent a {
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+.richContent a:hover {
+  text-decoration: underline;
+}
+
+/* Horizontal rule */
+.richContent hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 1em 0;
+}

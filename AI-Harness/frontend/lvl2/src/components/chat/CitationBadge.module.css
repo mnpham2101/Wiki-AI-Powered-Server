@@ -1,0 +1,31 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.6;
+  border: none;
+  cursor: pointer;
+  transition: filter var(--duration-fast) var(--easing-default);
+  vertical-align: middle;
+  color: #fff;
+}
+
+.badge:hover {
+  filter: brightness(1.15);
+}
+
+.core {
+  background: var(--color-primary);
+}
+
+.userDocument {
+  background: var(--color-success);
+}
+
+.web {
+  background: var(--color-accent);
+}
