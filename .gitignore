@@ -1,0 +1,3 @@
+# Claude Code — ignore personal/local files, keep shared rules and agents
+.claude/settings.local.json
+.claude/remotes.md
