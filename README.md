@@ -27,7 +27,30 @@ For internal implementation details of the AI harness, see [AI-Harness/README.md
 
 ## Usage
 
-See [AI-Harness/README.md](AI-Harness/README.md) for setup, running the backend and frontend, and API reference.
+**Prerequisites:**
+
+- Internet connection (LLM calls go to Google Gemini / OpenAI cloud APIs)
+- Valid API key from [Google AI Studio](https://aistudio.google.com) or [OpenAI](https://platform.openai.com)
+- `AI-Harness/.env` configured with your key (copy from `AI-Harness/.env.example`)
+
+For full setup instructions, environment file format, and API reference, see [AI-Harness/README.md](AI-Harness/README.md).
+
+**Start the backend:**
+
+```powershell
+cd AI-Harness\backend
+.\venv\Scripts\Activate.ps1   # Windows — use: source venv/bin/activate on Mac/Linux
+python run.py
+```
+
+**Start the frontend:**
+
+```powershell
+cd AI-Harness\frontend\lvl2
+npx vite
+```
+
+Then open **http://localhost:`<VITE_DEV_PORT>`/** in your browser — the port is set by `VITE_DEV_PORT` in `AI-Harness/.env` (default `5174`).
 
 ## User Roles & Privileges
 
