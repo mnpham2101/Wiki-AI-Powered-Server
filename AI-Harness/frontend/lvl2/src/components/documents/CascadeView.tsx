@@ -10,122 +10,89 @@ interface CascadeViewProps {
 
 const VISIBLE_COUNT = 5;
 const CYCLE_INTERVAL = 4000;
-const TRANSITION_DURATION = 600;
+const TRANSITION_DURATION = 500;
 
 interface StackPosition {
-  translateX: string;
-  translateY: string;
-  translateZ: number;
+  x: string;
+  y: string;
+  z: number;
   scale: number;
   opacity: number;
   zIndex: number;
 }
 
+// Fan cascade: front card at left, cards fan out to the right and slightly up
 const STACK_POSITIONS: StackPosition[] = [
-  { translateX: '0%', translateY: '0%', translateZ: 0, scale: 1.0, opacity: 1.0, zIndex: 50 },
-  { translateX: '12%', translateY: '-8%', translateZ: -80, scale: 0.92, opacity: 0.95, zIndex: 40 },
-  { translateX: '24%', translateY: '-16%', translateZ: -160, scale: 0.84, opacity: 0.85, zIndex: 30 },
-  { translateX: '36%', translateY: '-24%', translateZ: -240, scale: 0.76, opacity: 0.70, zIndex: 20 },
-  { translateX: '48%', translateY: '-32%', translateZ: -320, scale: 0.68, opacity: 0.50, zIndex: 10 },
+  { x: '0%',   y: '0%',   z: 0,    scale: 1.00, opacity: 1.00, zIndex: 50 },
+  { x: '14%',  y: '-6%',  z: -60,  scale: 0.92, opacity: 0.92, zIndex: 40 },
+  { x: '28%',  y: '-12%', z: -120, scale: 0.84, opacity: 0.80, zIndex: 30 },
+  { x: '42%',  y: '-18%', z: -180, scale: 0.76, opacity: 0.65, zIndex: 20 },
+  { x: '56%',  y: '-24%', z: -240, scale: 0.68, opacity: 0.45, zIndex: 10 },
 ];
 
-function getCardStyle(pos: StackPosition, exiting = false, entering = false, settling = false): React.CSSProperties {
-  if (exiting) {
-    return {
-      transform: `translateX(-30%) translateZ(0px) rotateY(-5deg) scale(0.9)`,
-      opacity: 0,
-      zIndex: 60,
-      transition: `transform ${TRANSITION_DURATION}ms var(--easing-exit), opacity ${TRANSITION_DURATION}ms var(--easing-exit)`,
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      width: '100%',
-    };
-  }
-
-  if (entering) {
-    return {
-      transform: `translateX(${pos.translateX}) translateY(${pos.translateY}) translateZ(${pos.translateZ}px) rotateY(-5deg) scale(${pos.scale})`,
-      opacity: pos.opacity,
-      zIndex: pos.zIndex,
-      transition: `transform ${TRANSITION_DURATION}ms var(--easing-enter), opacity ${TRANSITION_DURATION}ms var(--easing-enter)`,
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      width: '100%',
-    };
-  }
-
-  const scale = settling ? 1.015 : pos.scale;
-
-  return {
-    transform: `translateX(${pos.translateX}) translateY(${pos.translateY}) translateZ(${pos.translateZ}px) rotateY(-5deg) scale(${scale})`,
-    opacity: pos.opacity,
-    zIndex: pos.zIndex,
-    transition: settling
-      ? `transform 200ms ease-out`
-      : `transform ${TRANSITION_DURATION}ms var(--easing-default), opacity ${TRANSITION_DURATION}ms var(--easing-default)`,
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: '100%',
-  };
-}
+type AnimPhase = 'idle' | 'exiting';
 
 export function CascadeView({ documents, onSelect }: CascadeViewProps) {
   const [frontIndex, setFrontIndex] = useState(0);
-  const [animState, setAnimState] = useState<'idle' | 'cycling' | 'settling'>('idle');
-  const [exitingDocIndex, setExitingDocIndex] = useState<number | null>(null);
+  const [, setAnimPhase] = useState<AnimPhase>('idle');
+  const [exitingDocId, setExitingDocId] = useState<string | null>(null);
+  const [enteringDocId, setEnteringDocId] = useState<string | null>(null);
   const hovered = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const wheelDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const animLock = useRef(false);
 
   const docCount = documents.length;
   const visibleCount = Math.min(VISIBLE_COUNT, docCount);
 
-  const getDocIndex = useCallback((stackPos: number) => {
-    return (frontIndex + stackPos) % docCount;
-  }, [frontIndex, docCount]);
+  // Get the doc at a given stack position offset from frontIndex
+  const getDocAt = useCallback((offset: number) => {
+    return documents[(frontIndex + offset) % docCount];
+  }, [documents, frontIndex, docCount]);
 
   const advance = useCallback(() => {
-    if (docCount <= 1) return;
-    setAnimState('cycling');
-    setExitingDocIndex(frontIndex);
+    if (docCount <= 1 || animLock.current) return;
+    animLock.current = true;
+
+    const currentFront = documents[frontIndex];
+    const nextEntering = documents[(frontIndex + visibleCount) % docCount];
+
+    setAnimPhase('exiting');
+    setExitingDocId(currentFront.id);
+    setEnteringDocId(nextEntering?.id ?? null);
 
     setTimeout(() => {
-      setAnimState('settling');
-      setExitingDocIndex(null);
+      // Now increment frontIndex — all stable-keyed cards transition to new positions
       setFrontIndex((prev) => (prev + 1) % docCount);
+      setAnimPhase('idle');
+      setExitingDocId(null);
+
+      setTimeout(() => {
+        setEnteringDocId(null);
+        animLock.current = false;
+      }, TRANSITION_DURATION);
     }, TRANSITION_DURATION);
+  }, [documents, frontIndex, docCount, visibleCount]);
 
-    setTimeout(() => {
-      setAnimState('idle');
-    }, TRANSITION_DURATION + 200);
-  }, [frontIndex, docCount]);
-
-  const goTo = useCallback((index: number) => {
-    if (index === frontIndex || animState !== 'idle') return;
-    setFrontIndex(index);
-  }, [frontIndex, animState]);
+  const goTo = useCallback((targetIndex: number) => {
+    if (targetIndex === frontIndex || animLock.current) return;
+    setFrontIndex(targetIndex);
+  }, [frontIndex]);
 
   // Auto-cycle
   useEffect(() => {
     if (docCount <= 1) return;
 
-    const startTimer = () => {
+    const schedule = () => {
       timerRef.current = setTimeout(() => {
         if (!hovered.current) {
           advance();
-          startTimer();
         }
+        schedule();
       }, CYCLE_INTERVAL);
     };
 
-    startTimer();
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
+    schedule();
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   }, [advance, docCount]);
 
   const handleMouseEnter = () => {
@@ -135,63 +102,76 @@ export function CascadeView({ documents, onSelect }: CascadeViewProps) {
 
   const handleMouseLeave = () => {
     hovered.current = false;
-    // Resume after 2s
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       if (!hovered.current) advance();
-    }, 2000);
+    }, 1500);
   };
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
-    if (wheelDebounce.current) return;
-    wheelDebounce.current = setTimeout(() => {
-      wheelDebounce.current = null;
-    }, 300);
-
-    if (e.deltaY > 0) {
-      setFrontIndex((prev) => (prev + 1) % docCount);
-    } else {
-      setFrontIndex((prev) => (prev - 1 + docCount) % docCount);
-    }
+    if (animLock.current) return;
+    const dir = e.deltaY > 0 ? 1 : -1;
+    setFrontIndex((prev) => (prev + dir + docCount) % docCount);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
-      setFrontIndex((prev) => (prev + 1) % docCount);
-    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      if (!animLock.current) setFrontIndex((prev) => (prev + 1) % docCount);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault();
-      setFrontIndex((prev) => (prev - 1 + docCount) % docCount);
-    }
-  };
-
-  const handleCardClick = (stackPos: number, doc: KnowledgeDocument) => {
-    if (stackPos === 0) {
-      onSelect(doc);
-    } else {
-      const targetDocIndex = getDocIndex(stackPos);
-      setFrontIndex(targetDocIndex);
+      if (!animLock.current) setFrontIndex((prev) => (prev - 1 + docCount) % docCount);
     }
   };
 
   if (documents.length === 0) {
-    return <div style={{ textAlign: 'center', padding: 'var(--spacing-xl)', color: 'var(--color-text-secondary)' }}>No documents found.</div>;
+    return (
+      <div className={styles.empty}>No documents found.</div>
+    );
   }
 
+  // Build the visible card list — STABLE KEYS by doc.id
   const visibleCards = Array.from({ length: visibleCount }, (_, stackPos) => {
-    const docIdx = getDocIndex(stackPos);
-    const doc = documents[docIdx];
+    const doc = getDocAt(stackPos);
     const pos = STACK_POSITIONS[stackPos];
-    const isExiting = animState === 'cycling' && docIdx === exitingDocIndex && stackPos === 0;
-    const isSettling = animState === 'settling' && stackPos === 0;
+    const isExiting = doc.id === exitingDocId;
+    const isEntering = doc.id === enteringDocId;
+
+    const style: React.CSSProperties = isExiting
+      ? {
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: '100%',
+          transform: `translateX(-40%) translateY(10%) scale(0.85)`,
+          opacity: 0,
+          zIndex: 60,
+          transition: `transform ${TRANSITION_DURATION}ms cubic-bezier(0.4,0,0.2,1), opacity ${TRANSITION_DURATION}ms cubic-bezier(0.4,0,0.2,1)`,
+        }
+      : {
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: '100%',
+          transform: `translateX(${pos.x}) translateY(${pos.y}) translateZ(${pos.z}px) scale(${pos.scale})`,
+          opacity: pos.opacity,
+          zIndex: pos.zIndex,
+          transition: `transform ${TRANSITION_DURATION}ms cubic-bezier(0.4,0,0.2,1), opacity ${TRANSITION_DURATION}ms cubic-bezier(0.4,0,0.2,1)`,
+        };
 
     return (
       <div
-        key={`${doc.id}-${stackPos}`}
-        className={styles.cascadeCard}
-        style={getCardStyle(pos, isExiting, false, isSettling)}
-        onClick={() => handleCardClick(stackPos, doc)}
+        key={doc.id}
+        className={`${styles.cascadeCard} ${isEntering ? styles.entering : ''}`}
+        style={style}
+        onClick={() => {
+          if (stackPos === 0) {
+            onSelect(doc);
+          } else {
+            goTo((frontIndex + stackPos) % docCount);
+          }
+        }}
       >
         <div className={styles.cardInner}>
           <DocumentCard
@@ -204,26 +184,9 @@ export function CascadeView({ documents, onSelect }: CascadeViewProps) {
     );
   });
 
-  // Show exiting card separately
-  if (animState === 'cycling' && exitingDocIndex !== null) {
-    const exitDoc = documents[exitingDocIndex];
-    visibleCards.unshift(
-      <div
-        key={`exiting-${exitDoc.id}`}
-        className={styles.cascadeCard}
-        style={getCardStyle(STACK_POSITIONS[0], true)}
-      >
-        <div className={styles.cardInner}>
-          <DocumentCard document={exitDoc} variant="compact" style={{ border: 'none', boxShadow: 'none' }} />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div
       className={styles.container}
-      ref={containerRef}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onWheel={handleWheel}

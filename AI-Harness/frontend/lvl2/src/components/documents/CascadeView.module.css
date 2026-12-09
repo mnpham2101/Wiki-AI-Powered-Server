@@ -1,19 +1,19 @@
 .container {
-  perspective: 1200px;
+  perspective: 1400px;
   position: relative;
   width: 100%;
-  min-height: 420px;
-  padding: var(--spacing-xl) 0;
+  min-height: 520px;
+  padding: var(--spacing-xl) 0 60px;
   outline: none;
 }
 
 .stage {
   position: relative;
-  width: 60%;
-  max-width: 400px;
+  /* 2/3 of the view width */
+  width: 66.67%;
   margin: 0 auto;
   transform-style: preserve-3d;
-  min-height: 350px;
+  min-height: 460px;
 }
 
 .cascadeCard {
@@ -23,23 +23,26 @@
   width: 100%;
   transform-style: preserve-3d;
   will-change: transform, opacity;
+  cursor: pointer;
 }
 
-.cascadeCard:hover .cardInner {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 20px color-mix(in srgb, var(--color-primary) 30%, transparent);
+.cascadeCard:not(.entering) {
+  /* transition is set inline for per-card control */
 }
 
-.cascadeCard:hover .cardInner {
-  animation: wiggle 500ms ease-in-out;
+.entering {
+  animation: enterFromBack 500ms cubic-bezier(0.4,0,0.2,1) forwards;
 }
 
-@keyframes wiggle {
-  0% { --wiggle-rotate: 0deg; }
-  25% { --wiggle-rotate: 1.5deg; }
-  50% { --wiggle-rotate: -1.5deg; }
-  75% { --wiggle-rotate: 1deg; }
-  100% { --wiggle-rotate: 0deg; }
+@keyframes enterFromBack {
+  from {
+    opacity: 0;
+    transform: translateX(60%) translateY(-28%) translateZ(-280px) scale(0.62);
+  }
+  to {
+    /* final position is set via inline style — just fade in */
+    opacity: 1;
+  }
 }
 
 .cardInner {
@@ -47,18 +50,29 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
-  cursor: pointer;
   transition: border-color var(--duration-fast) var(--easing-default),
               box-shadow var(--duration-fast) var(--easing-default);
+  /* Ensure content has visible height */
+  min-height: 160px;
+}
+
+.cascadeCard:hover .cardInner {
+  border-color: var(--color-primary);
+  box-shadow: 0 4px 24px color-mix(in srgb, var(--color-primary) 25%, transparent);
+}
+
+.empty {
+  text-align: center;
+  padding: var(--spacing-xl);
+  color: var(--color-text-secondary);
 }
 
 .dots {
   display: flex;
   justify-content: center;
   gap: var(--spacing-sm);
-  margin-top: var(--spacing-md);
   position: absolute;
-  bottom: -40px;
+  bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
 }
@@ -77,12 +91,12 @@
 
 .dot.active {
   background: var(--color-primary);
-  transform: scale(1.3);
+  transform: scale(1.4);
 }
 
 @media (max-width: 1024px) {
   .stage {
-    width: 70%;
+    width: 80%;
   }
 }
 
@@ -94,10 +108,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cascadeCard {
-    transition: opacity var(--duration-slow) var(--easing-default) !important;
+    transition: opacity 150ms linear !important;
   }
-
-  .cascadeCard:hover .cardInner {
+  .entering {
     animation: none;
   }
 }
