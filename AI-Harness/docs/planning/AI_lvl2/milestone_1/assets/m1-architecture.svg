@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Milestone 1 overall architecture</title>
+  <desc>The React frontend calls only the backend at /api. The backend holds controller and UI logic, owns SQLite and the Knowledge folders, and calls the AI service at /ai. The AI service holds all AI logic, owns the Chroma store, calls the LLM provider, and reads file content back from the backend API.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1200" height="640" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Milestone 1 — overall architecture</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">Three processes, isolated by HTTP APIs. Plain folders and files; no encryption, no hidden folders.</text>
+
+  <!-- Frontend -->
+  <rect x="24" y="90" width="300" height="300" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="40" y="116" font-size="15" font-weight="700" fill="#1e3a8a">Frontend  (React + Vite :5174)</text>
+  <text x="40" y="136" font-size="11" fill="#475569">AI-Harness/frontend/lvl2</text>
+  <rect x="40" y="152" width="268" height="40" rx="6" fill="#fff" stroke="#93c5fd"/>
+  <text x="52" y="176" font-size="12" fill="#0f172a">MaterialsTab: upload · view · replace · approve</text>
+  <rect x="40" y="200" width="268" height="40" rx="6" fill="#fff" stroke="#93c5fd"/>
+  <text x="52" y="224" font-size="12" fill="#0f172a">UserTable (admin): add · remove user</text>
+  <rect x="40" y="248" width="268" height="40" rx="6" fill="#fff" stroke="#93c5fd"/>
+  <text x="52" y="272" font-size="12" fill="#0f172a">Curation panel: accept · reject</text>
+  <rect x="40" y="296" width="268" height="40" rx="6" fill="#fff" stroke="#93c5fd"/>
+  <text x="52" y="320" font-size="12" fill="#0f172a">Chat / Ask panel</text>
+  <rect x="40" y="344" width="268" height="34" rx="6" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="52" y="366" font-size="12" font-weight="600" fill="#1e3a8a">src/api/*.ts — the only HTTP layer</text>
+
+  <!-- Backend -->
+  <rect x="440" y="90" width="320" height="300" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="456" y="116" font-size="15" font-weight="700" fill="#14532d">Backend  (FastAPI :8001)</text>
+  <text x="456" y="136" font-size="11" fill="#475569">AI-Harness/backend/app — controller + UI logic, no AI imports</text>
+  <rect x="456" y="152" width="288" height="34" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="468" y="174" font-size="12" fill="#0f172a">users/   — profiles, roles (X-User-Id)</text>
+  <rect x="456" y="192" width="288" height="34" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="468" y="214" font-size="12" fill="#0f172a">files/   — upload, list, replace, content</text>
+  <rect x="456" y="232" width="288" height="34" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="468" y="254" font-size="12" fill="#0f172a">curation/ — review request, accept → Core-KB</text>
+  <rect x="456" y="272" width="288" height="34" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="468" y="294" font-size="12" fill="#0f172a">ai_proxy/ — approve-embedding, chat, ask</text>
+  <rect x="456" y="312" width="288" height="34" rx="6" fill="#dcfce7" stroke="#86efac"/>
+  <text x="468" y="334" font-size="12" font-weight="600" fill="#14532d">ai_client.py — the only call into AI</text>
+  <text x="456" y="372" font-size="11" fill="#475569">logs: event=file.uploaded user=… doc_id=…</text>
+
+  <!-- AI -->
+  <rect x="876" y="90" width="300" height="300" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="892" y="116" font-size="15" font-weight="700" fill="#7c2d12">AI service  (FastAPI :8002)</text>
+  <text x="892" y="136" font-size="11" fill="#475569">AI-Harness/AI/ai — AI logic + AI settings</text>
+  <rect x="892" y="152" width="268" height="30" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="904" y="172" font-size="12" fill="#0f172a">llm/        chat, multi-turn (P1B)</text>
+  <rect x="892" y="186" width="268" height="30" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="904" y="206" font-size="12" fill="#0f172a">parsers/    md · svg · pdf · html · web (P2)</text>
+  <rect x="892" y="220" width="268" height="30" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="904" y="240" font-size="12" fill="#0f172a">chunking/   6 strategies (P3)</text>
+  <rect x="892" y="254" width="268" height="30" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="904" y="274" font-size="12" fill="#0f172a">vectorstore/ UserDocumentStore (P4)</text>
+  <rect x="892" y="288" width="268" height="30" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="904" y="308" font-size="12" fill="#0f172a">retrieval/  dense · sparse (P5)</text>
+  <rect x="892" y="322" width="268" height="30" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="904" y="342" font-size="12" fill="#0f172a">rag/        retrieve → prompt → LLM (P6)</text>
+  <text x="892" y="374" font-size="11" fill="#475569">backend_client.py — reads file content via /api</text>
+
+  <!-- arrows between services -->
+  <line x1="324" y1="200" x2="436" y2="200" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="338" y="190" font-size="11" fill="#334155">HTTP /api/*</text>
+  <text x="338" y="218" font-size="10" fill="#64748b">JSON + multipart</text>
+  <line x1="760" y1="180" x2="872" y2="180" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="774" y="170" font-size="11" fill="#334155">HTTP /ai/*</text>
+  <line x1="872" y1="236" x2="764" y2="236" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <text x="774" y="254" font-size="10" fill="#64748b">GET /api/files/{id}/content</text>
+
+  <!-- storage -->
+  <text x="24" y="440" font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.6">STORAGE (transparent, on disk)</text>
+  <rect x="440" y="456" width="150" height="70" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="452" y="480" font-size="12" font-weight="700" fill="#0f172a">SQLite</text>
+  <text x="452" y="498" font-size="10" fill="#475569">backend/data/harness.db</text>
+  <text x="452" y="514" font-size="10" fill="#475569">users · documents · curation</text>
+  <rect x="604" y="456" width="156" height="70" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="616" y="480" font-size="12" font-weight="700" fill="#0f172a">Knowledge/</text>
+  <text x="616" y="498" font-size="10" fill="#475569">User-Workspace/&lt;user_id&gt;/</text>
+  <text x="616" y="514" font-size="10" fill="#475569">Core-KB/</text>
+  <rect x="876" y="456" width="140" height="70" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="888" y="480" font-size="12" font-weight="700" fill="#0f172a">Chroma</text>
+  <text x="888" y="498" font-size="10" fill="#475569">AI/data/chroma</text>
+  <text x="888" y="514" font-size="10" fill="#475569">user_&lt;id&gt; · core_kb</text>
+  <rect x="1030" y="456" width="146" height="70" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="4 3"/>
+  <text x="1042" y="480" font-size="12" font-weight="700" fill="#0f172a">LLM provider</text>
+  <text x="1042" y="498" font-size="10" fill="#475569">OpenAI-compatible API</text>
+  <text x="1042" y="514" font-size="10" fill="#475569">chat + embeddings</text>
+
+  <line x1="540" y1="390" x2="520" y2="452" stroke="#16a34a" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="660" y1="390" x2="680" y2="452" stroke="#16a34a" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="946" y1="390" x2="946" y2="452" stroke="#ea580c" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="1100" y1="390" x2="1100" y2="452" stroke="#ea580c" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- config -->
+  <rect x="24" y="456" width="300" height="150" rx="8" fill="#fefce8" stroke="#ca8a04"/>
+  <text x="38" y="480" font-size="12" font-weight="700" fill="#713f12">AI-Harness/.env  (git-ignored)</text>
+  <text x="38" y="500" font-size="11" fill="#422006">LLM_API_KEY · LLM_BASE_URL</text>
+  <text x="38" y="518" font-size="11" fill="#422006">CHAT_MODEL · EMBEDDING_MODEL</text>
+  <text x="38" y="536" font-size="11" fill="#422006">BACKEND_URL · AI_SERVICE_URL</text>
+  <text x="38" y="554" font-size="11" fill="#422006">KNOWLEDGE_ROOT · SQLITE_PATH · CHROMA_PATH</text>
+  <text x="38" y="572" font-size="11" fill="#422006">LOG_LEVEL · SEED_ADMIN_ID</text>
+  <text x="38" y="592" font-size="10" fill="#713f12">.env.example holds placeholders only</text>
+
+  <text x="440" y="580" font-size="11" fill="#475569">Rule: backend never imports ai.*; AI never imports app.*; frontend never calls :8002.</text>
+  <text x="440" y="598" font-size="11" fill="#475569">Only the backend writes SQLite and Knowledge/; only the AI service writes Chroma.</text>
+</svg>

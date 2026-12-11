@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Milestone 1 API calls between frontend, backend and AI service</title>
+  <desc>Sequence of HTTP calls. Frontend to backend: users, files, replace, curation, approve-embedding, chat, ask. Backend to AI: embed, delete document, chat, retrieve, rag query. AI back to backend: read file content. AI to LLM provider: chat completions and embeddings.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1200" height="760" fill="#fff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Milestone 1 — API calls</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">Lifelines left to right. Solid = request; the phase that adds the endpoint is shown in brackets. Every request carries X-User-Id.</text>
+
+  <!-- lifelines -->
+  <rect x="60" y="76" width="160" height="34" rx="6" fill="#eff6ff" stroke="#3b82f6"/><text x="140" y="98" font-size="13" font-weight="700" fill="#1e3a8a" text-anchor="middle">Frontend</text>
+  <rect x="400" y="76" width="160" height="34" rx="6" fill="#f0fdf4" stroke="#16a34a"/><text x="480" y="98" font-size="13" font-weight="700" fill="#14532d" text-anchor="middle">Backend :8001</text>
+  <rect x="760" y="76" width="160" height="34" rx="6" fill="#fff7ed" stroke="#ea580c"/><text x="840" y="98" font-size="13" font-weight="700" fill="#7c2d12" text-anchor="middle">AI service :8002</text>
+  <rect x="1010" y="76" width="160" height="34" rx="6" fill="#f1f5f9" stroke="#64748b"/><text x="1090" y="98" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">LLM provider</text>
+  <line x1="140" y1="110" x2="140" y2="740" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  <line x1="480" y1="110" x2="480" y2="740" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  <line x1="840" y1="110" x2="840" y2="740" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  <line x1="1090" y1="110" x2="1090" y2="740" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+
+  <g font-size="11" fill="#0f172a">
+    <text x="24" y="138" font-weight="700" fill="#64748b">USERS (P1A)</text>
+    <line x1="140" y1="150" x2="476" y2="150" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="150" y="145">POST /api/users · DELETE /api/users/{user_id} · GET /api/users</text>
+
+    <text x="24" y="182" font-weight="700" fill="#64748b">FILES (P1A)</text>
+    <line x1="140" y1="194" x2="476" y2="194" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="150" y="189">POST /api/files (multipart) · GET /api/files · GET /api/files/{doc_id}</text>
+    <line x1="140" y1="222" x2="476" y2="222" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="150" y="217">PUT /api/files/{doc_id} (replace) · GET /api/files/{doc_id}/content</text>
+
+    <text x="24" y="254" font-weight="700" fill="#64748b">CURATION (P1A)</text>
+    <line x1="140" y1="266" x2="476" y2="266" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="150" y="261">POST /api/files/{doc_id}/curation · GET /api/curation</text>
+    <line x1="140" y1="294" x2="476" y2="294" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="150" y="289">POST /api/curation/{doc_id}/accept | /reject</text>
+
+    <text x="24" y="326" font-weight="700" fill="#64748b">CHAT (P1B + P6)</text>
+    <line x1="140" y1="338" x2="476" y2="338" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="150" y="333">POST /api/chat {session_id, message}</text>
+    <line x1="480" y1="352" x2="836" y2="352" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="490" y="347">POST /ai/chat</text>
+    <line x1="840" y1="366" x2="1086" y2="366" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="850" y="361">chat.completions.create</text>
+
+    <text x="24" y="398" font-weight="700" fill="#64748b">EMBED (P4)</text>
+    <line x1="140" y1="410" x2="476" y2="410" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="150" y="405">POST /api/files/{doc_id}/approve-embedding</text>
+    <line x1="480" y1="424" x2="836" y2="424" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="490" y="419">POST /ai/documents/embed {owner, doc_id, version}</text>
+    <line x1="840" y1="440" x2="484" y2="440" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><text x="560" y="454" fill="#475569">GET /api/files/{doc_id}/content</text>
+    <text x="850" y="472" fill="#7c2d12">parse (P2) → chunk (P3) → delete old doc_id chunks → add</text>
+    <line x1="840" y1="484" x2="1086" y2="484" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="850" y="479">embeddings.create</text>
+
+    <text x="24" y="516" font-weight="700" fill="#64748b">INSPECT (P4)</text>
+    <line x1="480" y1="528" x2="836" y2="528" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="490" y="523">GET /ai/collections · GET /ai/collections/{name}/items?doc_id=</text>
+
+    <text x="24" y="560" font-weight="700" fill="#64748b">RETRIEVE (P5)</text>
+    <line x1="480" y1="572" x2="836" y2="572" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="490" y="567">POST /ai/retrieve {user_id, query, strategy: dense|sparse, k}</text>
+
+    <text x="24" y="604" font-weight="700" fill="#64748b">ASK (P6)</text>
+    <line x1="140" y1="616" x2="476" y2="616" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="150" y="611">POST /api/ask {question, strategy}</text>
+    <line x1="480" y1="630" x2="836" y2="630" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="490" y="625">POST /ai/rag/query {user_id, question, strategy}</text>
+    <text x="850" y="648" fill="#7c2d12">retrieve user_&lt;id&gt; + core_kb → prompt</text>
+    <line x1="840" y1="660" x2="1086" y2="660" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="850" y="676">chat.completions / ChatOpenAI.invoke</text>
+    <line x1="836" y1="700" x2="484" y2="700" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="560" y="694">{answer, sources[]}</text>
+    <line x1="476" y1="720" x2="144" y2="720" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="230" y="714">{answer, sources[]}</text>
+  </g>
+</svg>

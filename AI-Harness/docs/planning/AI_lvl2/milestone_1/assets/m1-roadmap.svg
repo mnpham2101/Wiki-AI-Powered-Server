@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Milestone 1 phase roadmap and dependencies</title>
+  <desc>Phase 0 feeds Phase 1A (backend) and Phase 1B (AI connection), which run in parallel. Phase 2 parsers and Phase 3 chunking depend on Phase 1B. Phase 4 Chroma depends on Phases 2 and 3 and on 1A for the backend wrappers. Phase 5 retrieval depends on Phase 4. Phase 6 integration depends on all.</desc>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+  <rect width="1200" height="360" fill="#fff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Milestone 1 — phases and dependencies</text>
+  <text x="24" y="54" font-size="12" fill="#64748b">Green = backend/UI (no AI). Orange = AI service. Purple = cross-service. Boxes in the same column can run in parallel.</text>
+
+  <rect x="24" y="140" width="140" height="80" rx="8" fill="#f8fafc" stroke="#475569"/>
+  <text x="94" y="172" font-size="14" font-weight="700" text-anchor="middle" fill="#0f172a">P0</text>
+  <text x="94" y="192" font-size="11" text-anchor="middle" fill="#334155">architecture, env,</text>
+  <text x="94" y="207" font-size="11" text-anchor="middle" fill="#334155">SQLite, keys</text>
+
+  <rect x="220" y="80" width="160" height="80" rx="8" fill="#f0fdf4" stroke="#16a34a"/>
+  <text x="300" y="112" font-size="14" font-weight="700" text-anchor="middle" fill="#14532d">P1A</text>
+  <text x="300" y="132" font-size="11" text-anchor="middle" fill="#334155">users · files · replace</text>
+  <text x="300" y="147" font-size="11" text-anchor="middle" fill="#334155">curation · CRUD APIs</text>
+
+  <rect x="220" y="200" width="160" height="80" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="300" y="232" font-size="14" font-weight="700" text-anchor="middle" fill="#7c2d12">P1B</text>
+  <text x="300" y="252" font-size="11" text-anchor="middle" fill="#334155">LLM client, chat,</text>
+  <text x="300" y="267" font-size="11" text-anchor="middle" fill="#334155">multi-turn, fakes</text>
+
+  <rect x="440" y="140" width="150" height="70" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="515" y="170" font-size="14" font-weight="700" text-anchor="middle" fill="#7c2d12">P2</text>
+  <text x="515" y="190" font-size="11" text-anchor="middle" fill="#334155">md · svg · pdf · html · web</text>
+
+  <rect x="440" y="240" width="150" height="70" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="515" y="270" font-size="14" font-weight="700" text-anchor="middle" fill="#7c2d12">P3</text>
+  <text x="515" y="290" font-size="11" text-anchor="middle" fill="#334155">6 chunking strategies</text>
+
+  <rect x="650" y="160" width="150" height="90" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="725" y="190" font-size="14" font-weight="700" text-anchor="middle" fill="#7c2d12">P4</text>
+  <text x="725" y="210" font-size="11" text-anchor="middle" fill="#334155">Chroma, per-user</text>
+  <text x="725" y="225" font-size="11" text-anchor="middle" fill="#334155">collections, UC-1/2 embed</text>
+
+  <rect x="860" y="160" width="130" height="90" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="925" y="195" font-size="14" font-weight="700" text-anchor="middle" fill="#7c2d12">P5</text>
+  <text x="925" y="215" font-size="11" text-anchor="middle" fill="#334155">dense + sparse</text>
+  <text x="925" y="230" font-size="11" text-anchor="middle" fill="#334155">retrieval</text>
+
+  <rect x="1040" y="150" width="140" height="110" rx="8" fill="#f5f3ff" stroke="#7c3aed"/>
+  <text x="1110" y="185" font-size="14" font-weight="700" text-anchor="middle" fill="#4c1d95">P6</text>
+  <text x="1110" y="205" font-size="11" text-anchor="middle" fill="#334155">UC-1 upload→ask</text>
+  <text x="1110" y="220" font-size="11" text-anchor="middle" fill="#334155">UC-2 replace→ask</text>
+  <text x="1110" y="235" font-size="11" text-anchor="middle" fill="#334155">updated answer</text>
+
+  <g stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#a)">
+    <path d="M164 170 L216 125"/>
+    <path d="M164 190 L216 238"/>
+    <path d="M380 235 L436 180"/>
+    <path d="M380 250 L436 272"/>
+    <path d="M590 175 L646 195"/>
+    <path d="M590 275 L646 230"/>
+    <path d="M380 115 C 560 100, 640 130, 690 156"/>
+    <path d="M800 205 L856 205"/>
+    <path d="M990 205 L1036 205"/>
+    <path d="M380 105 C 700 60, 1000 80, 1090 146"/>
+  </g>
+  <text x="24" y="340" font-size="11" fill="#475569">Critical path: P0 → P1B → (P2 ∥ P3) → P4 → P5 → P6. P1A runs in parallel with P1B…P3 and must be done before P4's backend wrappers.</text>
+</svg>

@@ -1,0 +1,27 @@
+{
+  "collection": "core_kb",
+  "owner_type": "core",
+  "owner_id": "",
+  "chunks": [
+    {
+      "id": "c0de00000001:v1:0",
+      "content": "Holiday policy: every employee receives twenty-five paid vacation days per calendar year.",
+      "metadata": {"source": "handbook.md", "file_type": "md", "page": 0, "content_type": "text", "strategy": "recursive_section", "chunk_index": 0, "section": "## Holidays", "language": "", "doc_id": "c0de00000001", "version": 1, "owner_type": "core", "owner_id": ""}
+    },
+    {
+      "id": "c0de00000001:v1:1",
+      "content": "Expense reports are submitted within thirty days of the purchase date, with the original receipt attached.",
+      "metadata": {"source": "handbook.md", "file_type": "md", "page": 0, "content_type": "text", "strategy": "recursive_section", "chunk_index": 1, "section": "## Expenses", "language": "", "doc_id": "c0de00000001", "version": 1, "owner_type": "core", "owner_id": ""}
+    },
+    {
+      "id": "c0de00000002:v1:0",
+      "content": "Laboratory safety rule: protective goggles are worn whenever the laser cabinet door is open.",
+      "metadata": {"source": "lab-safety.md", "file_type": "md", "page": 0, "content_type": "text", "strategy": "recursive_paragraph", "chunk_index": 0, "section": "", "language": "", "doc_id": "c0de00000002", "version": 1, "owner_type": "core", "owner_id": ""}
+    },
+    {
+      "id": "c0de00000002:v1:1",
+      "content": "Maintenance standard SM-12: clean the spectrometer optical window monthly with lint-free tissue.",
+      "metadata": {"source": "lab-safety.md", "file_type": "md", "page": 0, "content_type": "text", "strategy": "recursive_paragraph", "chunk_index": 1, "section": "", "language": "", "doc_id": "c0de00000002", "version": 1, "owner_type": "core", "owner_id": ""}
+    }
+  ]
+}

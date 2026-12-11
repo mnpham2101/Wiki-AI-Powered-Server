@@ -1,0 +1,27 @@
+{
+  "collection": "user_alice",
+  "owner_type": "user",
+  "owner_id": "alice",
+  "chunks": [
+    {
+      "id": "a11ce0000001:v1:0",
+      "content": "Calibration log for the Brightwater spectrometer: firmware build ZX-4471 fixed the drifting baseline on channel seven.",
+      "metadata": {"source": "lab-notes.md", "file_type": "md", "page": 0, "content_type": "text", "strategy": "recursive_section", "chunk_index": 0, "section": "## Calibration", "language": "", "doc_id": "a11ce0000001", "version": 1, "owner_type": "user", "owner_id": "alice"}
+    },
+    {
+      "id": "a11ce0000001:v1:1",
+      "content": "The spectrometer lamp must warm up for twenty minutes before every measurement session.",
+      "metadata": {"source": "lab-notes.md", "file_type": "md", "page": 0, "content_type": "text", "strategy": "recursive_section", "chunk_index": 1, "section": "## Lamp", "language": "", "doc_id": "a11ce0000001", "version": 1, "owner_type": "user", "owner_id": "alice"}
+    },
+    {
+      "id": "a11ce0000001:v1:2",
+      "content": "| item | quantity |\n| pipette tips | 400 |\n| nitrile gloves | 12 boxes |",
+      "metadata": {"source": "lab-notes.md", "file_type": "md", "page": 0, "content_type": "table", "strategy": "table_text", "chunk_index": 2, "section": "## Supplies", "language": "", "doc_id": "a11ce0000001", "version": 1, "owner_type": "user", "owner_id": "alice"}
+    },
+    {
+      "id": "a11ce0000002:v1:0",
+      "content": "Packing list for the Lisbon conference: laptop charger, poster tube and two spare badges.",
+      "metadata": {"source": "travel-plan.md", "file_type": "md", "page": 0, "content_type": "text", "strategy": "recursive_paragraph", "chunk_index": 0, "section": "", "language": "", "doc_id": "a11ce0000002", "version": 1, "owner_type": "user", "owner_id": "alice"}
+    }
+  ]
+}

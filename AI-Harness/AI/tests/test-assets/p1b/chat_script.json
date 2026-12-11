@@ -1,0 +1,41 @@
+{
+  "description": "Phase 1B chat test script. Offline tests feed 'fake_reply' values to FakeOpenAIClient in order; live tests send only the 'user' texts and check 'expect_contains' / 'must_not_contain'. The fact below is fictional so a model cannot know it without the conversation history.",
+  "system_prompt": "You are a test assistant for the AI Harness. Answer in one short sentence.",
+  "single_prompt": {
+    "user": "In one sentence, what does the AI Harness do?",
+    "fake_reply": "The AI Harness answers questions from uploaded documents and a curated knowledge base."
+  },
+  "multi_turn": {
+    "fact": "VELVET-ANCHOR-417",
+    "turns": [
+      {
+        "user": "Remember this fictional fact: the codename of the Zephyr-9 harbour drone project is VELVET-ANCHOR-417. Reply only with 'Noted.'",
+        "fake_reply": "Noted."
+      },
+      {
+        "user": "What is the codename of the Zephyr-9 harbour drone project? Reply with the codename only.",
+        "fake_reply": "VELVET-ANCHOR-417",
+        "expect_contains": "VELVET-ANCHOR-417"
+      }
+    ]
+  },
+  "isolation": {
+    "session_a_user": "Remember this fictional fact: the codename of the Zephyr-9 harbour drone project is VELVET-ANCHOR-417. Reply only with 'Noted.'",
+    "session_a_fake_reply": "Noted.",
+    "session_b_user": "What is the codename of the Zephyr-9 harbour drone project? Reply with the codename only, or UNKNOWN if you were never told.",
+    "session_b_fake_reply": "UNKNOWN",
+    "must_not_contain": "VELVET-ANCHOR-417"
+  },
+  "trimming": {
+    "max_history_tokens": 120,
+    "fake_reply": "OK.",
+    "filler_turns": [
+      "MARKER-T1 The quarterly maintenance log lists pump inspections, valve replacements, filter cleaning, sensor calibration and a full review of the emergency shutdown procedure.",
+      "MARKER-T2 The warehouse inventory report counts pallets of bolts, washers, gaskets, cable ties, spare fuses and three crates of replacement motor brushes.",
+      "MARKER-T3 The training schedule covers ladder safety on Monday, forklift refresher on Tuesday, first aid on Wednesday and fire drills on Thursday afternoon.",
+      "MARKER-T4 The supplier contract renews every March, requires thirty days notice for changes and caps annual price increases at four percent.",
+      "MARKER-T5 The visitor policy asks guests to sign in at reception, wear a badge at all times and stay with an escort inside the workshop.",
+      "MARKER-T6 Which marker did my most recent message start with? Reply with the marker only."
+    ]
+  }
+}

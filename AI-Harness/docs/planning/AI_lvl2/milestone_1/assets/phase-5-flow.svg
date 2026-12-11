@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 5 retrieval flow: dense and sparse</title>
+  <desc>A caller posts user_id, query, strategy, k and an optional where filter to POST /ai/retrieve. The route validates the body and calls retrieve(), which opens only two Chroma collections: user_ followed by the user id, and core_kb. For strategy dense, each collection is searched with collection.query, the cosine distance becomes score 1 minus distance, results are tagged with owner_type and merged into the top k. For strategy sparse, chunks are read with collection.get, one BM25Retriever is built over the user and core documents, invoked with the query, chunks sharing no word with the query are dropped, and the top k are kept. Both paths return results with content, metadata and score, log event=retrieve.done, and feed the Phase 6 RAG prompt. Another user's collection is never opened.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1200" height="640" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 5 — retrieval: dense and sparse</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">Package AI/ai/retrieval/. Scope is always the requesting user's collection plus core_kb. Results are merged, sorted by score and tagged with owner_type.</text>
+
+  <!-- row 1: request path -->
+  <rect x="24" y="84" width="190" height="64" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="36" y="108" font-size="13" font-weight="700" fill="#0f172a">Caller</text>
+  <text x="36" y="126" font-size="11" fill="#475569">P6 ai/rag (in-process call)</text>
+  <text x="36" y="140" font-size="11" fill="#475569">or any HTTP client</text>
+
+  <rect x="244" y="84" width="220" height="64" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="256" y="106" font-size="13" font-weight="700" fill="#7c2d12">POST /ai/retrieve</text>
+  <text x="256" y="123" font-size="10.5" fill="#475569">{user_id, query, strategy, k, where?}</text>
+  <text x="256" y="139" font-size="10.5" fill="#475569">api/routes_retrieve.py · pydantic</text>
+
+  <rect x="494" y="84" width="210" height="64" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="506" y="106" font-size="13" font-weight="700" fill="#7c2d12">retrieve()</text>
+  <text x="506" y="123" font-size="10.5" fill="#475569">retrieval/service.py</text>
+  <text x="506" y="139" font-size="10.5" fill="#475569">validate · dispatch · log</text>
+
+  <rect x="734" y="84" width="220" height="64" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="746" y="106" font-size="13" font-weight="700" fill="#7c2d12">scope_collections(user_id)</text>
+  <text x="746" y="123" font-size="10.5" fill="#475569">retrieval/scope.py</text>
+  <text x="746" y="139" font-size="10.5" fill="#475569">→ user_&lt;id&gt; + core_kb (tagged)</text>
+
+  <line x1="214" y1="116" x2="240" y2="116" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="464" y1="116" x2="490" y2="116" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="704" y1="116" x2="730" y2="116" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="954" y1="116" x2="986" y2="116" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="958" y="108" font-size="9.5" fill="#64748b">by name</text>
+
+  <!-- Chroma column -->
+  <rect x="990" y="84" width="186" height="330" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="1004" y="108" font-size="13" font-weight="700" fill="#0f172a">Chroma (P4)</text>
+  <text x="1004" y="124" font-size="10.5" fill="#475569">AI/data/chroma · cosine space</text>
+  <rect x="1004" y="140" width="158" height="40" rx="6" fill="#f0fdf4" stroke="#16a34a"/>
+  <text x="1014" y="158" font-size="12" font-weight="600" fill="#14532d">user_alice</text>
+  <text x="1014" y="173" font-size="10" fill="#475569">owner_type = user</text>
+  <rect x="1004" y="192" width="158" height="40" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="4 3"/>
+  <text x="1014" y="210" font-size="12" font-weight="600" fill="#94a3b8">user_bob</text>
+  <text x="1014" y="225" font-size="10" fill="#94a3b8">never opened for alice</text>
+  <rect x="1004" y="244" width="158" height="40" rx="6" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="1014" y="262" font-size="12" font-weight="600" fill="#1e3a8a">core_kb</text>
+  <text x="1014" y="277" font-size="10" fill="#475569">owner_type = core · all users</text>
+  <text x="1004" y="312" font-size="10.5" fill="#475569">one collection per user</text>
+  <text x="1004" y="328" font-size="10.5" fill="#475569">+ one shared core_kb</text>
+  <text x="1004" y="352" font-size="10.5" fill="#475569">missing user collection</text>
+  <text x="1004" y="368" font-size="10.5" fill="#475569">→ skipped, logged</text>
+
+  <!-- dispatcher bus -->
+  <polyline points="599,148 599,168 20,168 20,345 40,345" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <line x1="20" y1="237" x2="40" y2="237" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <text x="610" y="164" font-size="10.5" fill="#334155">strategy?</text>
+
+  <!-- dense lane -->
+  <rect x="32" y="190" width="936" height="96" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.2"/>
+  <rect x="44" y="212" width="120" height="50" rx="6" fill="#ffedd5" stroke="#ea580c"/>
+  <text x="56" y="233" font-size="12.5" font-weight="700" fill="#7c2d12">DENSE</text>
+  <text x="56" y="250" font-size="10" fill="#7c2d12">dense.py</text>
+  <rect x="180" y="212" width="250" height="62" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="190" y="230" font-size="11" fill="#0f172a">collection.query(query_texts=[q],</text>
+  <text x="190" y="246" font-size="11" fill="#0f172a">  n_results=k, where=where)</text>
+  <text x="190" y="264" font-size="10" fill="#64748b">once per collection in scope</text>
+  <rect x="460" y="212" width="230" height="62" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="470" y="230" font-size="11" fill="#0f172a">score = 1 − cosine distance</text>
+  <text x="470" y="246" font-size="11" fill="#0f172a">tag owner_type / owner_id</text>
+  <text x="470" y="264" font-size="10" fill="#64748b">from the collection, not the metadata</text>
+  <rect x="720" y="212" width="220" height="62" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="730" y="230" font-size="11" fill="#0f172a">merge user + core hits</text>
+  <text x="730" y="246" font-size="11" fill="#0f172a">sort by score ↓, keep top k</text>
+  <text x="730" y="264" font-size="10" fill="#64748b">always k (nearest neighbours)</text>
+  <line x1="164" y1="237" x2="176" y2="237" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="430" y1="243" x2="456" y2="243" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="690" y1="243" x2="716" y2="243" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <polyline points="988,202 305,202 305,209" fill="none" stroke="#ea580c" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <text x="560" y="199" font-size="9.5" fill="#9a3412">ids · documents · metadatas · distances</text>
+
+  <!-- sparse lane -->
+  <rect x="32" y="300" width="936" height="100" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.2"/>
+  <rect x="44" y="320" width="120" height="50" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+  <text x="56" y="341" font-size="12.5" font-weight="700" fill="#4c1d95">SPARSE</text>
+  <text x="56" y="358" font-size="10" fill="#4c1d95">sparse.py</text>
+  <rect x="180" y="322" width="250" height="62" rx="6" fill="#fff" stroke="#c4b5fd"/>
+  <text x="190" y="340" font-size="11" fill="#0f172a">collection.get(where=where)</text>
+  <text x="190" y="356" font-size="11" fill="#0f172a">→ Document(page_content, metadata)</text>
+  <text x="190" y="374" font-size="10" fill="#64748b">user + core docs in one list</text>
+  <rect x="460" y="322" width="230" height="62" rx="6" fill="#fff" stroke="#c4b5fd"/>
+  <text x="470" y="340" font-size="11" fill="#0f172a">BM25Retriever.from_documents(</text>
+  <text x="470" y="356" font-size="11" fill="#0f172a">  docs, k=k, preprocess_func=…)</text>
+  <text x="470" y="374" font-size="10" fill="#64748b">.invoke(query) — langchain-community</text>
+  <rect x="720" y="322" width="220" height="62" rx="6" fill="#fff" stroke="#c4b5fd"/>
+  <text x="730" y="340" font-size="11" fill="#0f172a">score = BM25 (get_scores)</text>
+  <text x="730" y="356" font-size="11" fill="#0f172a">drop no-overlap, sort ↓, top k</text>
+  <text x="730" y="374" font-size="10" fill="#64748b">no shared word → no result</text>
+  <line x1="164" y1="345" x2="176" y2="345" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="430" y1="353" x2="456" y2="353" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="690" y1="353" x2="716" y2="353" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <polyline points="988,312 305,312 305,319" fill="none" stroke="#7c3aed" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <text x="560" y="309" font-size="9.5" fill="#5b21b6">ids · documents · metadatas (no vectors needed)</text>
+
+  <!-- outputs -->
+  <polyline points="940,243 956,243 956,426" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="830" y1="384" x2="830" y2="426" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <rect x="560" y="430" width="420" height="72" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="574" y="452" font-size="13" font-weight="700" fill="#14532d">list[RetrievedChunk] → JSON</text>
+  <text x="574" y="470" font-size="11" fill="#0f172a">{"results": [{"content", "metadata", "score"}]}</text>
+  <text x="574" y="488" font-size="10.5" fill="#475569">metadata adds chunk_id; owner_type = user | core</text>
+
+  <rect x="32" y="430" width="500" height="72" rx="8" fill="#fefce8" stroke="#ca8a04"/>
+  <text x="46" y="452" font-size="12" font-weight="700" fill="#713f12">logger ai.retrieval</text>
+  <text x="46" y="470" font-size="10.5" fill="#422006">event=retrieve.done strategy=sparse user=alice k=3 results=1</text>
+  <text x="46" y="486" font-size="10.5" fill="#422006">  user_hits=1 core_hits=0 top=a11ce0000001:v1:0 top_score=1.472</text>
+  <line x1="560" y1="466" x2="536" y2="466" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <rect x="560" y="532" width="420" height="52" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4 3"/>
+  <text x="574" y="554" font-size="12" font-weight="700" fill="#0f172a">Phase 6 — ai/rag</text>
+  <text x="574" y="572" font-size="10.5" fill="#475569">joins result content into the prompt context; cites doc_id / version</text>
+  <line x1="770" y1="502" x2="770" y2="528" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <text x="32" y="530" font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.6">ISOLATION RULES (AI-23.6)</text>
+  <text x="32" y="550" font-size="11" fill="#334155">1. Scope = user_&lt;user_id&gt; + core_kb. No input accepts a collection name.</text>
+  <text x="32" y="568" font-size="11" fill="#334155">2. where filters narrow inside the scope; they can never widen it.</text>
+  <text x="32" y="586" font-size="11" fill="#334155">3. owner_type / owner_id are set from the collection that produced the hit.</text>
+  <text x="32" y="604" font-size="11" fill="#334155">4. user_id must match [a-z0-9_-]{3,40} (Phase 0 §3.7), else 400 / ValueError.</text>
+</svg>

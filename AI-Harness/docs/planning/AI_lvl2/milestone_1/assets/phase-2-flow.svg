@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 2 document parser flow</title>
+  <desc>A caller sends POST /ai/parse with a path or a URL. The route calls parse(path_or_url) in the registry, which picks a parser by file extension, or the website parser for http and https URLs. The markdown, SVG, PDF, HTML and website parsers each return a list of LangChain Document objects with source, file_type and page metadata plus format-specific keys, and log one event=parse.done line. Phase 3 chunking and Phase 4 embedding consume the Document list.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1200" height="660" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 2 — read and parse documents (M1-R07)</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">AI service only (AI/ai/parsers). Course loaders where taught; Python stdlib where no loader is taught. No OCR, no vision models.</text>
+
+  <!-- caller + route -->
+  <rect x="24" y="84" width="250" height="64" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="4 3"/>
+  <text x="38" y="108" font-size="13" font-weight="700" fill="#0f172a">Caller</text>
+  <text x="38" y="126" font-size="11" fill="#475569">curl / tests · backend ai_client later</text>
+  <text x="38" y="140" font-size="11" fill="#475569">P3 / P4 code calls parse() directly</text>
+
+  <rect x="330" y="84" width="300" height="64" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="344" y="108" font-size="13" font-weight="700" fill="#7c2d12">POST /ai/parse   (routes_parse.py)</text>
+  <text x="344" y="126" font-size="11" fill="#475569">{"path": …} or {"url": …}  (exactly one)</text>
+  <text x="344" y="140" font-size="11" fill="#475569">400 · 403 · 415 · 422 · 502 on errors</text>
+  <line x1="274" y1="116" x2="326" y2="116" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+
+  <rect x="330" y="178" width="300" height="70" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="344" y="202" font-size="13" font-weight="700" fill="#7c2d12">parse(path_or_url)   registry.py</text>
+  <text x="344" y="220" font-size="11" fill="#475569">http(s)://… → parse_website</text>
+  <text x="344" y="236" font-size="11" fill="#475569">else PARSERS[suffix]; unknown → 415 error</text>
+  <line x1="480" y1="148" x2="480" y2="174" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- inputs -->
+  <text x="24" y="292" font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.6">INPUT</text>
+  <text x="330" y="292" font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.6">PARSER  (API · course note)</text>
+  <text x="880" y="292" font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.6">OUTPUT  list[Document]</text>
+
+  <rect x="24" y="304" width="250" height="52" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="36" y="326" font-size="12" font-weight="600" fill="#1e3a8a">.md / .markdown</text>
+  <text x="36" y="344" font-size="10" fill="#475569">text + ![img](…) + inline &lt;svg&gt;</text>
+  <rect x="24" y="364" width="250" height="52" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="36" y="386" font-size="12" font-weight="600" fill="#1e3a8a">.svg</text>
+  <text x="36" y="404" font-size="10" fill="#475569">&lt;title&gt; &lt;desc&gt; &lt;text&gt; labels</text>
+  <rect x="24" y="424" width="250" height="52" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="36" y="446" font-size="12" font-weight="600" fill="#1e3a8a">.pdf</text>
+  <text x="36" y="464" font-size="10" fill="#475569">text-based pages (no OCR)</text>
+  <rect x="24" y="484" width="250" height="52" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="36" y="506" font-size="12" font-weight="600" fill="#1e3a8a">.html / .htm</text>
+  <text x="36" y="524" font-size="10" fill="#475569">saved page on disk</text>
+  <rect x="24" y="544" width="250" height="52" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="36" y="566" font-size="12" font-weight="600" fill="#1e3a8a">https://… URL</text>
+  <text x="36" y="584" font-size="10" fill="#475569">live web page (mocked in tests)</text>
+
+  <!-- parsers -->
+  <rect x="330" y="304" width="300" height="52" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="342" y="326" font-size="12" font-weight="600" fill="#0f172a">parse_markdown</text>
+  <text x="342" y="344" font-size="10" fill="#475569">re + xml.etree (stdlib; no taught md loader)</text>
+  <rect x="330" y="364" width="300" height="52" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="342" y="386" font-size="12" font-weight="600" fill="#0f172a">parse_svg</text>
+  <text x="342" y="404" font-size="10" fill="#475569">xml.etree.ElementTree (stdlib; no taught loader)</text>
+  <rect x="330" y="424" width="300" height="52" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="342" y="446" font-size="12" font-weight="600" fill="#0f172a">parse_pdf</text>
+  <text x="342" y="464" font-size="10" fill="#475569">PyPDFLoader · rag-with-langchain §1.2</text>
+  <rect x="330" y="484" width="300" height="52" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="342" y="506" font-size="12" font-weight="600" fill="#0f172a">parse_html</text>
+  <text x="342" y="524" font-size="10" fill="#475569">UnstructuredHTMLLoader · rag-with-langchain §1.2</text>
+  <rect x="330" y="544" width="300" height="52" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="342" y="566" font-size="12" font-weight="600" fill="#0f172a">parse_website</text>
+  <text x="342" y="584" font-size="10" fill="#475569">requests GET → temp .html → HTML loader</text>
+
+  <line x1="274" y1="330" x2="326" y2="330" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="274" y1="390" x2="326" y2="390" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="274" y1="450" x2="326" y2="450" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="274" y1="510" x2="326" y2="510" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="274" y1="570" x2="326" y2="570" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="640" y1="248" x2="640" y2="290" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="648" y="272" font-size="10" fill="#7c2d12">dispatch</text>
+
+  <!-- fetch box -->
+  <rect x="660" y="544" width="190" height="52" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="4 3"/>
+  <text x="672" y="566" font-size="11" font-weight="600" fill="#0f172a">Web server</text>
+  <text x="672" y="584" font-size="10" fill="#475569">15 s timeout · generic UA</text>
+  <line x1="630" y1="570" x2="656" y2="570" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+
+  <!-- outputs -->
+  <rect x="660" y="304" width="190" height="232" rx="6" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="672" y="326" font-size="11" font-weight="700" fill="#0f172a">Documents returned</text>
+  <text x="672" y="346" font-size="10" fill="#475569">md   → 1 doc (raw markdown)</text>
+  <text x="672" y="364" font-size="10" fill="#475569">svg  → 1 doc (title/desc/labels)</text>
+  <text x="672" y="382" font-size="10" fill="#475569">pdf  → 1 doc per page</text>
+  <text x="672" y="400" font-size="10" fill="#475569">html → 1+ docs (loader text)</text>
+  <text x="672" y="418" font-size="10" fill="#475569">web  → 1+ docs (loader text)</text>
+  <line x1="630" y1="420" x2="656" y2="420" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+
+  <rect x="880" y="304" width="296" height="232" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="894" y="326" font-size="12" font-weight="700" fill="#7c2d12">Document.metadata (Chroma-safe)</text>
+  <text x="894" y="348" font-size="11" fill="#0f172a">all:  source · file_type · page</text>
+  <text x="894" y="368" font-size="11" fill="#0f172a">md:   title · image_refs* · image_count</text>
+  <text x="894" y="386" font-size="11" fill="#0f172a">      inline_svgs* · inline_svg_count</text>
+  <text x="894" y="406" font-size="11" fill="#0f172a">svg:  title · desc · text_labels*</text>
+  <text x="894" y="426" font-size="11" fill="#0f172a">html: title</text>
+  <text x="894" y="446" font-size="11" fill="#0f172a">web:  url · domain · fetch_date · title</text>
+  <text x="894" y="474" font-size="10" fill="#475569">* JSON string (Chroma metadata has no lists)</text>
+  <text x="894" y="492" font-size="10" fill="#475569">str | int only — never None</text>
+  <line x1="850" y1="420" x2="876" y2="420" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- consumers -->
+  <rect x="880" y="84" width="296" height="64" rx="8" fill="#f0fdf4" stroke="#16a34a"/>
+  <text x="894" y="108" font-size="13" font-weight="700" fill="#14532d">Phase 3 chunking</text>
+  <text x="894" y="126" font-size="11" fill="#475569">splits md into text / image / table / code</text>
+  <text x="894" y="140" font-size="11" fill="#475569">chunks (P2 does not split)</text>
+  <rect x="880" y="178" width="296" height="70" rx="8" fill="#f0fdf4" stroke="#16a34a"/>
+  <text x="894" y="202" font-size="13" font-weight="700" fill="#14532d">Phase 4 embedding</text>
+  <text x="894" y="220" font-size="11" fill="#475569">parse → chunk → add to Chroma collection</text>
+  <text x="894" y="236" font-size="11" fill="#475569">adds doc_id · version · owner_*</text>
+  <line x1="1028" y1="300" x2="1028" y2="252" stroke="#16a34a" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="1100" y1="174" x2="1100" y2="152" stroke="#16a34a" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- log -->
+  <rect x="24" y="612" width="1152" height="34" rx="6" fill="#fefce8" stroke="#ca8a04"/>
+  <text x="38" y="634" font-size="11" fill="#422006">log  ai.parsers:  event=parse.done source=drone-maintenance-guide.md file_type=md documents=1 chars=1409     (web adds event=web.fetched url=… status=200)</text>
+</svg>

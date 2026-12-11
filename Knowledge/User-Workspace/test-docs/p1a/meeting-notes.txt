@@ -1,0 +1,5 @@
+Weekly sync — Orbit Team (fictional)
+Date: 2026-11-03
+Attendees: 4
+Decision D-118: move the demo to Thursday 14:30.
+Action A-77: prepare 12 sample invoices for the parser test.

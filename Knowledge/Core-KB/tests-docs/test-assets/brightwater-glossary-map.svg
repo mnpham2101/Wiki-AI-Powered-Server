@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 180" width="460" height="180" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Brightwater core glossary map</title>
+  <desc>Fictional glossary map: the term Drone Dock links to three glossary entries, Quiet Hold, Blue Tag and Dock Sweep. Used only by the Core-KB integration tests.</desc>
+  <rect width="460" height="180" fill="#fff"/>
+  <text x="16" y="26" font-size="14" font-weight="700" fill="#0f172a">Brightwater core glossary</text>
+  <rect x="170" y="44" width="120" height="36" rx="6" fill="#f1f5f9" stroke="#64748b"/><text x="230" y="67" font-size="12" text-anchor="middle" fill="#0f172a">Drone Dock</text>
+  <rect x="20" y="124" width="120" height="36" rx="6" fill="#eff6ff" stroke="#3b82f6"/><text x="80" y="147" font-size="12" text-anchor="middle" fill="#1e3a8a">Quiet Hold</text>
+  <rect x="170" y="124" width="120" height="36" rx="6" fill="#f0fdf4" stroke="#16a34a"/><text x="230" y="147" font-size="12" text-anchor="middle" fill="#14532d">Blue Tag</text>
+  <rect x="320" y="124" width="120" height="36" rx="6" fill="#fff7ed" stroke="#ea580c"/><text x="380" y="147" font-size="12" text-anchor="middle" fill="#7c2d12">Dock Sweep</text>
+  <line x1="200" y1="80" x2="80" y2="124" stroke="#475569" stroke-width="1.5"/>
+  <line x1="230" y1="80" x2="230" y2="124" stroke="#475569" stroke-width="1.5"/>
+  <line x1="260" y1="80" x2="380" y2="124" stroke="#475569" stroke-width="1.5"/>
+</svg>

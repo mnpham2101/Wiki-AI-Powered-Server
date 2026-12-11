@@ -1,0 +1,67 @@
+{
+  "description": "Questions for UC-1 (ask after v1 is embedded) and UC-2 (ask the same question after v2 replaces v1). v1_expected / v2_expected are verbatim substrings of the documents, used by the offline tests with the echo chat model. live_* lists are short keywords used by the @pytest.mark.live tests against the real LLM.",
+  "upload_name": "falcon-maintenance-policy.md",
+  "v1_file": "Knowledge/User-Workspace/test-docs/usecase/falcon-maintenance-policy-v1.md",
+  "v2_file": "Knowledge/User-Workspace/test-docs/usecase/falcon-maintenance-policy-v2.md",
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "How often must a Falcon X2 drone receive a routine inspection?",
+      "v1_expected": ["every 30 days"],
+      "v2_expected": ["every 45 days"],
+      "live_v1_include": ["30"],
+      "live_v2_include": ["45"],
+      "live_v2_exclude": ["30 days"]
+    },
+    {
+      "id": "Q2",
+      "question": "Which team owns the Falcon X2 maintenance policy?",
+      "v1_expected": ["Team Kestrel"],
+      "v2_expected": ["Team Osprey"],
+      "live_v1_include": ["Kestrel"],
+      "live_v2_include": ["Osprey"],
+      "live_v2_exclude": ["Kestrel"]
+    },
+    {
+      "id": "Q3",
+      "question": "What torque must be applied to the Falcon X2 rotor bolts?",
+      "v1_expected": ["42 Nm"],
+      "v2_expected": ["57 Nm"],
+      "live_v1_include": ["42"],
+      "live_v2_include": ["57"],
+      "live_v2_exclude": ["42"]
+    },
+    {
+      "id": "Q4",
+      "question": "After how many charge cycles must the Falcon X2 battery pack be replaced?",
+      "v1_expected": ["250 charge cycles"],
+      "v2_expected": ["380 charge cycles"],
+      "live_v1_include": ["250"],
+      "live_v2_include": ["380"],
+      "live_v2_exclude": ["250"]
+    },
+    {
+      "id": "Q5",
+      "question": "What is the support contact for Falcon X2 maintenance questions?",
+      "v1_expected": ["kestrel-desk@brightwater.example", "extension 4410"],
+      "v2_expected": ["osprey-help@brightwater.example", "extension 7720"],
+      "live_v1_include": ["kestrel-desk@brightwater.example"],
+      "live_v2_include": ["osprey-help@brightwater.example"],
+      "live_v2_exclude": ["kestrel-desk"]
+    }
+  ],
+  "core_file": "Knowledge/Core-KB/tests-docs/brightwater-core-glossary.md",
+  "core_questions": [
+    {
+      "id": "C1",
+      "question": "What is a Quiet Hold?",
+      "expected": ["11-minute cool-down"],
+      "live_include": ["11"]
+    }
+  ],
+  "isolation": {
+    "owner": "alice",
+    "other_user": "bob",
+    "other_user_must_not_see": ["every 30 days", "every 45 days", "Team Kestrel", "Team Osprey", "42 Nm", "57 Nm"]
+  }
+}

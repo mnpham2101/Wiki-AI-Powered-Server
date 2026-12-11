@@ -1,0 +1,8 @@
+[
+  {"id": "p1", "text": "Featherlight Orbit laptop with 16 GB RAM and a twelve hour battery", "category": "computers", "price": 899, "in_stock": true},
+  {"id": "p2", "text": "Thunderforge gaming desktop with a liquid cooled graphics card", "category": "computers", "price": 1499, "in_stock": false},
+  {"id": "p3", "text": "Hushwave wireless noise-cancelling headphones for long flights", "category": "audio", "price": 199, "in_stock": true},
+  {"id": "p4", "text": "Pebblebeat Bluetooth speaker with deep bass and a waterproof shell", "category": "audio", "price": 59, "in_stock": true},
+  {"id": "p5", "text": "Emberglide non-stick frying pan for everyday cooking", "category": "kitchen", "price": 25, "in_stock": true},
+  {"id": "p6", "text": "Kettlewise electric kettle with automatic shut-off", "category": "kitchen", "price": 35, "in_stock": false}
+]

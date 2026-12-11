@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 4 — approve-for-embedding flow into Chroma</title>
+  <desc>The user clicks Approve in the frontend. The backend route POST /api/files/{doc_id}/approve-embedding checks ownership and calls the AI service through ai_client. The AI route POST /ai/documents/embed runs EmbeddingService: it fetches the file bytes from the backend with the owner's X-User-Id, parses them (Phase 2), chunks them with recursive_section (Phase 3), deletes the old chunks of the document by doc_id, adds the new chunks with version metadata, then reads them back with get and logs the ids, count and versions. The backend sets documents.status to embedded. Chroma holds one collection per user plus a core_kb collection that every user can read.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1200" height="720" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 4 — approve for embedding → Chroma</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">UC-1 upload → approve (version 1) · UC-2 replace → approve (old chunks deleted by doc_id, version 2 added). Numbers = call order.</text>
+
+  <!-- Frontend -->
+  <rect x="24" y="90" width="220" height="130" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="40" y="116" font-size="15" font-weight="700" fill="#1e3a8a">Frontend</text>
+  <rect x="40" y="130" width="188" height="34" rx="6" fill="#fff" stroke="#93c5fd"/>
+  <text x="52" y="152" font-size="12" fill="#0f172a">Upload / Replace (P1A)</text>
+  <rect x="40" y="172" width="188" height="34" rx="6" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="52" y="194" font-size="12" font-weight="600" fill="#1e3a8a">Approve for embedding</text>
+
+  <!-- Backend -->
+  <rect x="300" y="90" width="330" height="250" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="316" y="116" font-size="15" font-weight="700" fill="#14532d">Backend (FastAPI :8001)</text>
+  <text x="316" y="134" font-size="11" fill="#475569">no AI imports — HTTP only</text>
+  <rect x="316" y="146" width="298" height="46" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="328" y="165" font-size="12" font-weight="600" fill="#0f172a">POST /api/files/{doc_id}/approve-embedding</text>
+  <text x="328" y="182" font-size="11" fill="#475569">ai_proxy/routes_embedding.py · owner check (404)</text>
+  <rect x="316" y="200" width="298" height="34" rx="6" fill="#dcfce7" stroke="#86efac"/>
+  <text x="328" y="222" font-size="12" fill="#0f172a">ai_client.embed_document(...)</text>
+  <rect x="316" y="242" width="298" height="34" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="328" y="264" font-size="12" fill="#0f172a">GET /api/files/{doc_id}/content (P1A)</text>
+  <rect x="316" y="284" width="298" height="44" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="328" y="302" font-size="12" fill="#0f172a">SQLite documents.status</text>
+  <text x="328" y="319" font-size="11" fill="#475569">uploaded → embedded (or failed)</text>
+
+  <!-- AI service -->
+  <rect x="690" y="90" width="486" height="370" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="706" y="116" font-size="15" font-weight="700" fill="#7c2d12">AI service (FastAPI :8002)</text>
+  <rect x="706" y="130" width="454" height="34" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="718" y="152" font-size="12" font-weight="600" fill="#0f172a">POST /ai/documents/embed  (api/routes_documents.py)</text>
+  <rect x="706" y="172" width="454" height="276" rx="8" fill="#ffedd5" stroke="#fdba74"/>
+  <text x="718" y="194" font-size="13" font-weight="700" fill="#7c2d12">EmbeddingService.embed_document  (vectorstore/service.py)</text>
+  <text x="726" y="220" font-size="12" fill="#0f172a">a. backend_client.get_file_content(doc_id, X-User-Id=owner)</text>
+  <text x="726" y="244" font-size="12" fill="#0f172a">b. parse(tmp file)                       — Phase 2</text>
+  <text x="726" y="268" font-size="12" fill="#0f172a">c. chunk(strategy="recursive_section")  — Phase 3</text>
+  <text x="726" y="292" font-size="12" fill="#0f172a">d. metadata += doc_id, version, owner_type, owner_id</text>
+  <text x="726" y="316" font-size="12" fill="#0f172a">e. store.replace_document:</text>
+  <text x="744" y="336" font-size="12" fill="#0f172a">collection.delete(where={"doc_id": doc_id})   §1.7</text>
+  <text x="744" y="356" font-size="12" fill="#0f172a">collection.add(ids, documents, metadatas)     §1.6</text>
+  <text x="726" y="380" font-size="12" fill="#0f172a">f. collection.get(where={"doc_id": doc_id})    §1.5</text>
+  <text x="744" y="400" font-size="12" fill="#0f172a">→ log ids, count, versions</text>
+  <text x="726" y="428" font-size="11" fill="#475569">ids: {doc_id}:v{version}:{chunk_index}   embedding fn: get_chroma_embedding_function()</text>
+
+  <!-- Chroma -->
+  <rect x="690" y="490" width="486" height="200" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="706" y="516" font-size="15" font-weight="700" fill="#581c87">Chroma PersistentClient  (CHROMA_PATH = AI/data/chroma)</text>
+  <rect x="706" y="532" width="140" height="70" rx="6" fill="#fff" stroke="#c4b5fd"/>
+  <text x="718" y="554" font-size="12" font-weight="600" fill="#0f172a">user_alice</text>
+  <text x="718" y="574" font-size="11" fill="#475569">UserDocumentStore</text>
+  <text x="718" y="590" font-size="11" fill="#475569">owner_type=user</text>
+  <rect x="858" y="532" width="140" height="70" rx="6" fill="#fff" stroke="#c4b5fd"/>
+  <text x="870" y="554" font-size="12" font-weight="600" fill="#0f172a">user_bob</text>
+  <text x="870" y="574" font-size="11" fill="#475569">UserDocumentStore</text>
+  <text x="870" y="590" font-size="11" fill="#475569">owner_type=user</text>
+  <rect x="1010" y="532" width="150" height="70" rx="6" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="1022" y="554" font-size="12" font-weight="600" fill="#0f172a">core_kb</text>
+  <text x="1022" y="574" font-size="11" fill="#475569">CoreKBStore</text>
+  <text x="1022" y="590" font-size="11" fill="#475569">read by every user</text>
+  <text x="706" y="628" font-size="12" fill="#0f172a">readable_stores("alice") → [user_alice, core_kb]   (never user_bob)</text>
+  <text x="706" y="650" font-size="11" fill="#475569">consumed by Phase 5 (dense retrieval) and Phase 6 (RAG)</text>
+  <text x="706" y="672" font-size="11" fill="#475569">GET /ai/collections · GET /ai/collections/{name}/items?doc_id= · DELETE /ai/documents/{doc_id}</text>
+
+  <!-- Arrows -->
+  <path d="M228 189 L314 169" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="246" y="166" font-size="12" font-weight="700" fill="#0f172a">1</text>
+  <path d="M614 217 C650 217 650 147 704 147" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="640" y="200" font-size="12" font-weight="700" fill="#0f172a">2</text>
+  <path d="M724 220 C660 232 660 259 616 259" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)" stroke-dasharray="5 3"/>
+  <text x="646" y="250" font-size="12" font-weight="700" fill="#0f172a">3</text>
+  <path d="M900 448 L900 488" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="908" y="474" font-size="12" font-weight="700" fill="#0f172a">4 delete · add · get</text>
+  <path d="M704 156 C660 170 660 306 616 306" stroke="#16a34a" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="628" y="296" font-size="12" font-weight="700" fill="#14532d">5</text>
+
+  <!-- Legend / log -->
+  <rect x="24" y="380" width="606" height="310" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="40" y="406" font-size="14" font-weight="700" fill="#0f172a">Expected log order (UC-2, abridged)</text>
+  <text x="40" y="432" font-size="11" font-family="Consolas, monospace" fill="#0f172a">backend.files      event=file.replaced user=alice doc_id=… version=2</text>
+  <text x="40" y="452" font-size="11" font-family="Consolas, monospace" fill="#0f172a">backend.ai_client  event=embedding.requested user=alice doc_id=… version=2</text>
+  <text x="40" y="472" font-size="11" font-family="Consolas, monospace" fill="#0f172a">ai.vectorstore     event=embedding.started collection=user_alice …</text>
+  <text x="40" y="492" font-size="11" font-family="Consolas, monospace" fill="#0f172a">ai.backend_client  event=backend.file_fetched doc_id=… bytes=…</text>
+  <text x="40" y="512" font-size="11" font-family="Consolas, monospace" fill="#0f172a">ai.vectorstore     event=embedding.chunked strategy=recursive_section chunks=4</text>
+  <text x="40" y="532" font-size="11" font-family="Consolas, monospace" fill="#0f172a">ai.vectorstore     event=embedding.deleted … removed=4</text>
+  <text x="40" y="552" font-size="11" font-family="Consolas, monospace" fill="#0f172a">ai.vectorstore     event=embedding.added … version=2 chunks=4</text>
+  <text x="40" y="572" font-size="11" font-family="Consolas, monospace" fill="#0f172a">ai.vectorstore     event=embedding.verified count=4 versions=[2] ids=…</text>
+  <text x="40" y="592" font-size="11" font-family="Consolas, monospace" fill="#0f172a">backend.files      event=file.embedded user=alice doc_id=… version=2 chunks=4</text>
+  <text x="40" y="624" font-size="11" fill="#475569">1 approve click · 2 backend → AI embed · 3 AI → backend file content (dashed)</text>
+  <text x="40" y="644" font-size="11" fill="#475569">4 Chroma writes + read-back · 5 response → backend sets status=embedded</text>
+  <text x="40" y="664" font-size="11" fill="#475569">UC-1 is the same with version=1 and removed=0.</text>
+</svg>

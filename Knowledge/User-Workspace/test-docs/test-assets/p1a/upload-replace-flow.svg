@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 200" width="520" height="200" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Upload and replace flow</title>
+  <desc>Fictional test diagram for Phase 1A. A user uploads version 1 of a document into uploads/. Replacing it moves v1 to archive/v1 and stores v2 in uploads/.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+  </defs>
+  <rect width="520" height="200" fill="#ffffff"/>
+  <rect x="20" y="40" width="140" height="56" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="34" y="64" font-size="13" font-weight="700" fill="#1e3a8a">uploads/</text>
+  <text x="34" y="84" font-size="12" fill="#0f172a">policy.md (v2)</text>
+  <rect x="340" y="40" width="160" height="56" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="354" y="64" font-size="13" font-weight="700" fill="#0f172a">archive/v1/</text>
+  <text x="354" y="84" font-size="12" fill="#0f172a">policy.md (v1)</text>
+  <line x1="160" y1="68" x2="336" y2="68" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="196" y="58" font-size="12" fill="#334155">v1 -&gt; archive/v1</text>
+  <text x="20" y="140" font-size="12" fill="#475569">Replace: PUT /api/files/{doc_id} (version 1 to 2)</text>
+  <text x="20" y="162" font-size="12" fill="#475569">Test marker: diagram code DGM-P1A-0042</text>
+</svg>

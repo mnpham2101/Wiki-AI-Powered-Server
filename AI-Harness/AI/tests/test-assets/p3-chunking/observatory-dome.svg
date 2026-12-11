@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="400" height="260" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Cross-section of the Halvard dome</title>
+  <desc>The Halvard 1.2 metre reflector sits on a concrete pier inside a rotating dome. The dome turns on 36 steel wheels; visitors stand on the lower gallery; the observing slit opens to the sky.</desc>
+  <rect width="400" height="260" fill="#ffffff"/>
+  <path d="M60 150 A140 120 0 0 1 340 150 Z" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+  <rect x="186" y="34" width="28" height="60" fill="#0b1026"/>
+  <text x="222" y="56" font-size="11" fill="#0f172a">observing slit</text>
+  <rect x="60" y="150" width="280" height="80" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+  <rect x="185" y="150" width="30" height="80" fill="#cbd5e1"/>
+  <text x="166" y="246" font-size="11" fill="#0f172a">concrete pier</text>
+  <line x1="200" y1="150" x2="230" y2="80" stroke="#1e3a8a" stroke-width="6"/>
+  <text x="236" y="104" font-size="11" fill="#1e3a8a">Halvard 1.2 m reflector</text>
+  <circle cx="80" cy="150" r="5" fill="#475569"/>
+  <circle cx="320" cy="150" r="5" fill="#475569"/>
+  <text x="70" y="140" font-size="10" fill="#475569">36 steel wheels</text>
+  <rect x="70" y="200" width="90" height="8" fill="#94a3b8"/>
+  <text x="70" y="196" font-size="10" fill="#475569">lower gallery</text>
+</svg>

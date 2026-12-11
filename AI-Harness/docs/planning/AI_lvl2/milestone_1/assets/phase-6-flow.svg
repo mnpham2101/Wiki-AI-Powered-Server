@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 960" width="1200" height="960" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 6 — UC-1 and UC-2 end-to-end sequence</title>
+  <desc>Sequence of HTTP calls for the two Milestone 1 use cases. UC-1: the frontend uploads falcon-maintenance-policy.md version 1 to the backend, approves it for embedding, the backend asks the AI service to embed, the AI service reads the file from the backend, parses, chunks, deletes old chunks for the doc_id and adds version 1 chunks to the user's Chroma collection. Ask: the frontend posts a question to /api/ask, the backend forwards it to /ai/rag/query with the user id taken from X-User-Id, the AI service retrieves from user_alice plus core_kb, formats the context with [D1] and [K1] tags, runs prompt, llm and StrOutputParser, and returns answer and sources; the answer contains every 30 days. UC-2: the frontend replaces the file with version 2, the backend archives version 1 on disk, approval re-embeds, the AI service deletes all version 1 chunks and adds version 2 chunks, and the same question now returns every 45 days.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1200" height="960" fill="#fff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 6 — UC-1 and UC-2 end to end</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">Solid = request, dashed = response. Every request carries X-User-Id: alice. Phase that owns each step in brackets. Integration tests run both apps in-process (TestClient).</text>
+
+  <!-- lifelines -->
+  <rect x="50" y="76" width="150" height="34" rx="6" fill="#eff6ff" stroke="#3b82f6"/><text x="125" y="98" font-size="13" font-weight="700" fill="#1e3a8a" text-anchor="middle">Frontend / test</text>
+  <rect x="330" y="76" width="150" height="34" rx="6" fill="#f0fdf4" stroke="#16a34a"/><text x="405" y="98" font-size="13" font-weight="700" fill="#14532d" text-anchor="middle">Backend :8001</text>
+  <rect x="630" y="76" width="150" height="34" rx="6" fill="#fff7ed" stroke="#ea580c"/><text x="705" y="98" font-size="13" font-weight="700" fill="#7c2d12" text-anchor="middle">AI service :8002</text>
+  <rect x="860" y="76" width="130" height="34" rx="6" fill="#faf5ff" stroke="#9333ea"/><text x="925" y="98" font-size="13" font-weight="700" fill="#581c87" text-anchor="middle">Chroma</text>
+  <rect x="1040" y="76" width="130" height="34" rx="6" fill="#f1f5f9" stroke="#64748b"/><text x="1105" y="98" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">LLM provider</text>
+  <line x1="125" y1="110" x2="125" y2="930" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  <line x1="405" y1="110" x2="405" y2="930" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  <line x1="705" y1="110" x2="705" y2="930" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  <line x1="925" y1="110" x2="925" y2="930" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  <line x1="1105" y1="110" x2="1105" y2="930" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+
+  <g font-size="11" fill="#0f172a">
+    <!-- UC-1 -->
+    <rect x="16" y="122" width="1168" height="236" rx="6" fill="#eff6ff" fill-opacity="0.25" stroke="#93c5fd"/>
+    <text x="24" y="138" font-weight="700" fill="#1d4ed8">UC-1 (M1-R18) — upload v1 → approve for embedding</text>
+    <line x1="125" y1="158" x2="401" y2="158" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="133" y="153">POST /api/files  file=falcon-maintenance-policy.md (v1) [P1A]</text>
+    <text x="413" y="176" fill="#14532d">save uploads/falcon-maintenance-policy.md · documents.version=1 status=uploaded</text>
+    <line x1="405" y1="190" x2="129" y2="190" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><text x="160" y="204" fill="#475569">201 {doc_id, version:1}</text>
+    <line x1="125" y1="222" x2="401" y2="222" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="133" y="217">POST /api/files/{doc_id}/approve-embedding [P4]</text>
+    <line x1="405" y1="238" x2="701" y2="238" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="413" y="233">POST /ai/documents/embed {user, alice, doc_id, v1}</text>
+    <line x1="705" y1="256" x2="409" y2="256" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><text x="440" y="270" fill="#475569">GET /api/files/{doc_id}/content (backend_client)</text>
+    <text x="713" y="286" fill="#7c2d12">parse() [P2] → chunk() [P3]</text>
+    <line x1="705" y1="298" x2="921" y2="298" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="713" y="294">delete doc_id → add {doc_id}:v1:n [P4]</text>
+    <line x1="925" y1="312" x2="1101" y2="312" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="933" y="308">embeddings</text>
+    <line x1="705" y1="328" x2="409" y2="328" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><text x="440" y="324" fill="#475569">{collection: user_alice, chunk_count}</text>
+    <line x1="405" y1="344" x2="129" y2="344" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><text x="160" y="340" fill="#475569">{status: embedded, version: 1}</text>
+
+    <!-- ASK -->
+    <rect x="16" y="368" width="1168" height="250" rx="6" fill="#fff7ed" fill-opacity="0.35" stroke="#fdba74"/>
+    <text x="24" y="384" font-weight="700" fill="#c2410c">ASK (P6 — this phase) — same calls after UC-1 and after UC-2</text>
+    <line x1="125" y1="404" x2="401" y2="404" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="133" y="399">POST /api/ask {question, strategy} [P6-07]</text>
+    <line x1="405" y1="422" x2="701" y2="422" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="413" y="417">POST /ai/rag/query {user_id from X-User-Id, …} [P6-06]</text>
+    <line x1="705" y1="440" x2="921" y2="440" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="713" y="435">retrieve(user_alice + core_kb, k) [P5]</text>
+    <line x1="925" y1="458" x2="709" y2="458" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><text x="740" y="472" fill="#475569">top-k chunks + metadata</text>
+    <text x="713" y="494" fill="#7c2d12">format_context → [D1] [D2] … [K1] + sources [P6-03]</text>
+    <text x="713" y="510" fill="#7c2d12">prompt | llm | StrOutputParser() [P6-04]</text>
+    <line x1="705" y1="526" x2="1101" y2="526" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="940" y="521">chat completion</text>
+    <line x1="1105" y1="544" x2="709" y2="544" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><text x="940" y="558" fill="#475569">answer text</text>
+    <line x1="705" y1="574" x2="409" y2="574" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><text x="440" y="570" fill="#475569">{answer, sources[label, doc_id, version, …]}</text>
+    <line x1="405" y1="598" x2="129" y2="598" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><text x="140" y="594" fill="#1d4ed8" font-weight="700">after UC-1: "… every 30 days [D1]"</text>
+
+    <!-- UC-2 -->
+    <rect x="16" y="628" width="1168" height="296" rx="6" fill="#f0fdf4" fill-opacity="0.35" stroke="#86efac"/>
+    <text x="24" y="644" font-weight="700" fill="#15803d">UC-2 (M1-R19) — replace with v2 → approve → ask the same question</text>
+    <line x1="125" y1="664" x2="401" y2="664" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="133" y="659">PUT /api/files/{doc_id}  file=… (v2) [P1A]</text>
+    <text x="413" y="682" fill="#14532d">move v1 → archive/v1/falcon-maintenance-policy.md · save v2 · version=2 status=uploaded</text>
+    <line x1="405" y1="696" x2="129" y2="696" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><text x="160" y="710" fill="#475569">{version: 2, status: uploaded}</text>
+    <text x="133" y="728" fill="#64748b">(asking now still returns v1: the index changes only on approval)</text>
+    <line x1="125" y1="746" x2="401" y2="746" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="133" y="741">POST /api/files/{doc_id}/approve-embedding</text>
+    <line x1="405" y1="762" x2="701" y2="762" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="413" y="757">POST /ai/documents/embed {…, v2}</text>
+    <line x1="705" y1="780" x2="409" y2="780" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><text x="440" y="794" fill="#475569">GET /api/files/{doc_id}/content (v2 bytes)</text>
+    <line x1="705" y1="812" x2="921" y2="812" stroke="#b91c1c" stroke-width="1.5" marker-end="url(#a)"/><text x="713" y="808" fill="#b91c1c">delete where doc_id → removes all :v1: chunks (D8)</text>
+    <line x1="705" y1="832" x2="921" y2="832" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="713" y="828">add {doc_id}:v2:n</text>
+    <line x1="405" y1="850" x2="129" y2="850" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><text x="160" y="846" fill="#475569">{status: embedded, version: 2}</text>
+    <line x1="125" y1="874" x2="401" y2="874" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/><text x="133" y="869">POST /api/ask (same question) → ASK block again</text>
+    <line x1="405" y1="904" x2="129" y2="904" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><text x="140" y="900" fill="#15803d" font-weight="700">after UC-2: "… every 45 days [D1]" — no v1 facts</text>
+    <text x="713" y="904" fill="#475569">store check: items?doc_id= → only {doc_id}:v2:* ids</text>
+  </g>
+</svg>

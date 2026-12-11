@@ -1,0 +1,22 @@
+{
+  "collection": "user_bob",
+  "owner_type": "user",
+  "owner_id": "bob",
+  "chunks": [
+    {
+      "id": "b0b000000001:v1:0",
+      "content": "Purchase order QV-9032 covers the replacement drone batteries for the Tromso field station.",
+      "metadata": {"source": "field-station.md", "file_type": "md", "page": 0, "content_type": "text", "strategy": "recursive_paragraph", "chunk_index": 0, "section": "", "language": "", "doc_id": "b0b000000001", "version": 1, "owner_type": "user", "owner_id": "bob"}
+    },
+    {
+      "id": "b0b000000001:v1:1",
+      "content": "Drone batteries are charged at room temperature and never below five degrees.",
+      "metadata": {"source": "field-station.md", "file_type": "md", "page": 0, "content_type": "text", "strategy": "recursive_paragraph", "chunk_index": 1, "section": "", "language": "", "doc_id": "b0b000000001", "version": 1, "owner_type": "user", "owner_id": "bob"}
+    },
+    {
+      "id": "b0b000000002:v1:0",
+      "content": "Private note: my vacation cabin near Bergen is booked from 3 to 17 July.",
+      "metadata": {"source": "personal.md", "file_type": "md", "page": 0, "content_type": "text", "strategy": "recursive_paragraph", "chunk_index": 0, "section": "", "language": "", "doc_id": "b0b000000002", "version": 1, "owner_type": "user", "owner_id": "bob"}
+    }
+  ]
+}

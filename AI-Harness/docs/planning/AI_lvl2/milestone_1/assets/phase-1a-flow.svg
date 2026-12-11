@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 1A data flow and API calls</title>
+  <desc>The React frontend calls the backend /api endpoints through src/api, sending X-User-Id. In the backend, deps.py resolves the current user and checks the role, routers call services, services call sqlite3 repositories and workspace helpers. Files are written under Knowledge/User-Workspace/user_id with uploads, archive/vN and curation/doc_id folders; an accepted curation is copied to Knowledge/Core-KB with registry.json. The AI service (Phase 4) reads file content only through GET /api/files/doc_id/content acting for the owner. Each action writes one event log line.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#16a34a"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ea580c"/></marker>
+  </defs>
+  <rect width="1200" height="760" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 1A — backend controller and UI flows (no AI)</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">M1-R01 files · M1-R02 users · M1-R03 curation · M1-R04 API wrappers. Every request carries X-User-Id; every action logs one event=&lt;area.action&gt; line.</text>
+
+  <!-- Frontend -->
+  <rect x="24" y="90" width="260" height="380" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="40" y="116" font-size="15" font-weight="700" fill="#1e3a8a">Frontend  (Vite :5174)</text>
+  <text x="40" y="136" font-size="11" fill="#475569">frontend/lvl2/src — /api proxied to :8001</text>
+  <rect x="40" y="150" width="228" height="60" rx="6" fill="#fff" stroke="#93c5fd"/>
+  <text x="52" y="172" font-size="12" font-weight="600" fill="#0f172a">MaterialsTab (Profile)</text>
+  <text x="52" y="190" font-size="11" fill="#334155">upload · list · delete · Replace (new)</text>
+  <text x="52" y="204" font-size="11" fill="#334155">Request review</text>
+  <rect x="40" y="220" width="228" height="48" rx="6" fill="#fff" stroke="#93c5fd"/>
+  <text x="52" y="241" font-size="12" font-weight="600" fill="#0f172a">UserTable (Admin view)</text>
+  <text x="52" y="258" font-size="11" fill="#334155">add user · remove user</text>
+  <rect x="40" y="278" width="228" height="48" rx="6" fill="#fff" stroke="#93c5fd"/>
+  <text x="52" y="299" font-size="12" font-weight="600" fill="#0f172a">CurationPanel (Notifications)</text>
+  <text x="52" y="316" font-size="11" fill="#334155">curator: pending list · accept · reject</text>
+  <rect x="40" y="336" width="228" height="62" rx="6" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="52" y="356" font-size="12" font-weight="600" fill="#1e3a8a">src/api/http.ts</text>
+  <text x="52" y="373" font-size="11" fill="#1e3a8a">files.ts · users.ts · curation.ts</text>
+  <text x="52" y="390" font-size="11" fill="#1e3a8a">adds header X-User-Id</text>
+  <text x="40" y="424" font-size="11" fill="#475569">Checked by: npm run build (tsc)</text>
+  <text x="40" y="440" font-size="11" fill="#475569">+ manual verification steps</text>
+
+  <!-- FE -> BE calls -->
+  <line x1="268" y1="182" x2="466" y2="182" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="290" y="174" font-size="10" fill="#334155">POST · GET · PUT · DELETE /api/files</text>
+  <text x="290" y="197" font-size="10" fill="#64748b">GET /api/files/{doc_id}/content</text>
+  <line x1="268" y1="244" x2="466" y2="244" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="290" y="236" font-size="10" fill="#334155">POST · GET · DELETE /api/users</text>
+  <line x1="268" y1="302" x2="466" y2="302" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <text x="290" y="294" font-size="10" fill="#334155">POST /api/files/{doc_id}/curation</text>
+  <text x="290" y="318" font-size="10" fill="#64748b">GET /api/curation · POST …/accept | reject</text>
+  <line x1="466" y1="380" x2="272" y2="380" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <text x="290" y="372" font-size="10" fill="#334155">DocumentOut · UserOut · CurationOut</text>
+  <text x="290" y="396" font-size="10" fill="#64748b">errors 401 · 403 · 404 · 409 {"detail"}</text>
+
+  <!-- Backend -->
+  <rect x="470" y="90" width="360" height="380" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="486" y="116" font-size="15" font-weight="700" fill="#14532d">Backend  (FastAPI :8001)</text>
+  <text x="486" y="136" font-size="11" fill="#475569">backend/app — controller logic, never imports AI packages</text>
+  <rect x="486" y="148" width="328" height="34" rx="6" fill="#dcfce7" stroke="#86efac"/>
+  <text x="498" y="170" font-size="12" fill="#14532d">deps.py  current_user(X-User-Id) → require_roles()</text>
+
+  <rect x="486" y="196" width="104" height="38" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="496" y="219" font-size="11" fill="#0f172a">users/routes</text>
+  <rect x="598" y="196" width="104" height="38" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="608" y="219" font-size="11" fill="#0f172a">files/routes</text>
+  <rect x="710" y="196" width="104" height="38" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="716" y="219" font-size="11" fill="#0f172a">curation/routes</text>
+
+  <rect x="486" y="246" width="104" height="38" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="496" y="269" font-size="11" fill="#0f172a">users/service</text>
+  <rect x="598" y="246" width="104" height="38" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="608" y="269" font-size="11" fill="#0f172a">files/service</text>
+  <rect x="710" y="246" width="104" height="38" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="714" y="269" font-size="11" fill="#0f172a">curation/service</text>
+
+  <rect x="486" y="296" width="328" height="32" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="498" y="317" font-size="11" fill="#0f172a">*/repo.py — plain sqlite3 SQL (users · documents · curation)</text>
+  <rect x="486" y="338" width="328" height="32" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="498" y="359" font-size="11" fill="#0f172a">workspace.py — folder paths, safe names, JSON files</text>
+  <rect x="486" y="380" width="328" height="32" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="498" y="401" font-size="11" fill="#0f172a">errors.py — 400 · 401 · 403 · 404 · 409 · 413</text>
+  <text x="486" y="438" font-size="11" fill="#475569">loggers: backend.users · backend.files</text>
+  <text x="486" y="454" font-size="11" fill="#475569">backend.curation · backend.auth</text>
+
+  <line x1="538" y1="182" x2="538" y2="194" stroke="#16a34a" stroke-width="1.5" marker-end="url(#g)"/>
+  <line x1="650" y1="182" x2="650" y2="194" stroke="#16a34a" stroke-width="1.5" marker-end="url(#g)"/>
+  <line x1="762" y1="182" x2="762" y2="194" stroke="#16a34a" stroke-width="1.5" marker-end="url(#g)"/>
+  <line x1="538" y1="234" x2="538" y2="244" stroke="#16a34a" stroke-width="1.5" marker-end="url(#g)"/>
+  <line x1="650" y1="234" x2="650" y2="244" stroke="#16a34a" stroke-width="1.5" marker-end="url(#g)"/>
+  <line x1="762" y1="234" x2="762" y2="244" stroke="#16a34a" stroke-width="1.5" marker-end="url(#g)"/>
+  <line x1="650" y1="284" x2="650" y2="294" stroke="#16a34a" stroke-width="1.5" marker-end="url(#g)"/>
+
+  <!-- Storage -->
+  <rect x="880" y="90" width="296" height="92" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="894" y="112" font-size="12" font-weight="700" fill="#0f172a">SQLite  backend/data/harness.db</text>
+  <text x="894" y="131" font-size="10.5" fill="#475569">users(user_id, display_name, role, …)</text>
+  <text x="894" y="148" font-size="10.5" fill="#475569">documents(doc_id, owner_id, filename, version, …)</text>
+  <text x="894" y="165" font-size="10.5" fill="#475569">curation_requests(doc_id, status, reviewer_id, …)</text>
+
+  <rect x="880" y="196" width="296" height="196" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="894" y="218" font-size="12" font-weight="700" fill="#0f172a">Knowledge/User-Workspace/&lt;user_id&gt;/</text>
+  <text x="904" y="240" font-size="11" fill="#334155">profile.json</text>
+  <text x="1060" y="240" font-size="10" fill="#64748b">M1-R02</text>
+  <text x="904" y="260" font-size="11" fill="#334155">uploads/&lt;filename&gt;</text>
+  <text x="1060" y="260" font-size="10" fill="#64748b">current · M1-R01</text>
+  <text x="904" y="280" font-size="11" fill="#334155">archive/v&lt;N&gt;/&lt;filename&gt;</text>
+  <text x="1060" y="280" font-size="10" fill="#64748b">after replace</text>
+  <text x="904" y="300" font-size="11" fill="#334155">curation/&lt;doc_id&gt;/</text>
+  <rect x="914" y="308" width="246" height="48" rx="5" fill="#fef9c3" stroke="#ca8a04"/>
+  <text x="924" y="327" font-size="11" fill="#422006">&lt;filename&gt;   snapshot under review</text>
+  <text x="924" y="345" font-size="11" fill="#422006">review.json  decision · reviewer · reason</text>
+  <text x="904" y="378" font-size="10.5" font-weight="700" fill="#713f12">exactly 2 files after accept (M1-R03)</text>
+
+  <rect x="880" y="406" width="296" height="64" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="894" y="428" font-size="12" font-weight="700" fill="#0f172a">Knowledge/Core-KB/</text>
+  <text x="894" y="446" font-size="11" fill="#334155">&lt;filename&gt;  copy of the accepted snapshot</text>
+  <text x="894" y="462" font-size="11" fill="#334155">registry.json  one entry per core document</text>
+
+  <line x1="814" y1="312" x2="876" y2="150" stroke="#16a34a" stroke-width="1.5" marker-end="url(#g)"/>
+  <line x1="814" y1="354" x2="876" y2="300" stroke="#16a34a" stroke-width="1.5" marker-end="url(#g)"/>
+  <line x1="814" y1="266" x2="876" y2="436" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#g)"/>
+  <text x="836" y="400" font-size="10" fill="#14532d" transform="rotate(70 836 400)">on accept</text>
+
+  <!-- AI service (later phase) -->
+  <rect x="880" y="500" width="296" height="96" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-dasharray="6 4"/>
+  <text x="894" y="522" font-size="12" font-weight="700" fill="#7c2d12">AI service :8002  (Phase 4, not built here)</text>
+  <text x="894" y="542" font-size="11" fill="#334155">ai/backend_client.py calls</text>
+  <text x="894" y="560" font-size="11" fill="#334155">GET /api/files/{doc_id}/content</text>
+  <text x="894" y="578" font-size="11" fill="#334155">X-User-Id: &lt;owner_id&gt;  (acting for owner)</text>
+  <line x1="880" y1="548" x2="790" y2="474" stroke="#ea580c" stroke-width="1.5" marker-end="url(#o)"/>
+
+  <!-- Flows -->
+  <rect x="24" y="500" width="830" height="106" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="38" y="522" font-size="12" font-weight="700" fill="#0f172a">Flows</text>
+  <text x="38" y="541" font-size="11" fill="#334155">M1-R01  upload → uploads/&lt;f&gt; v1 · list / get / content · replace → archive/v1/&lt;f&gt; and uploads/&lt;f&gt; v2 · delete</text>
+  <text x="38" y="558" font-size="11" fill="#334155">M1-R02  admin adds user → users row + profile.json + uploads/ archive/ curation/ · remove → row and folder deleted</text>
+  <text x="38" y="575" font-size="11" fill="#334155">M1-R03  owner requests review → snapshot + review.json (pending) · curator (not uploader) accepts → Core-KB copy</text>
+  <text x="38" y="592" font-size="11" fill="#334155">M1-R04  frontend and AI service reach users, files and curation only through these /api wrappers</text>
+
+  <!-- Logs -->
+  <rect x="24" y="620" width="1152" height="122" rx="8" fill="#0f172a"/>
+  <text x="38" y="642" font-size="11" font-weight="700" fill="#e2e8f0">Expected log lines (format: time | LEVEL | logger | event=&lt;area.action&gt; key=value …)</text>
+  <g font-family="Consolas, Menlo, monospace" font-size="10.5" fill="#a7f3d0">
+    <text x="38" y="663">INFO  | backend.users    | event=user.created actor=admin user=alice role=editor workspace=Knowledge/User-Workspace/alice</text>
+    <text x="38" y="681">INFO  | backend.files    | event=file.uploaded user=alice doc_id=3f9a1c2b7d0e filename=travel-policy.md version=1 size=542 path=Knowledge/User-Workspace/alice/uploads/travel-policy.md</text>
+    <text x="38" y="699">INFO  | backend.files    | event=file.replaced user=alice doc_id=3f9a1c2b7d0e filename=travel-policy.md version=2 archived=Knowledge/User-Workspace/alice/archive/v1/travel-policy.md</text>
+    <text x="38" y="717">INFO  | backend.curation | event=curation.accepted reviewer=carol doc_id=8b21e0c4a915 owner=alice version=1 core_path=Knowledge/Core-KB/lab-safety-handbook.md</text>
+    <text x="38" y="735">WARNING | backend.auth   | event=auth.denied user=bob role=editor need=system_admin,workspace_admin path=/api/users</text>
+  </g>
+</svg>

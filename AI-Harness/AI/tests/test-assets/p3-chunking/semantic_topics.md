@@ -1,0 +1,5 @@
+Coffee beans need a coffee grinder before any coffee brewing. The coffee grinder turns coffee beans into coffee grounds for brewing. Brewing coffee grounds with kettle water makes fresh filter coffee. Kettle water at 94 degrees pours over coffee grounds in the coffee filter. Filter coffee brewing finishes when the coffee drips into the mug.
+
+Volcano geology studies volcano magma, volcano lava and volcano craters. Magma rises inside the volcano and leaves the volcano crater as lava. Volcano lava cools into basalt rock around the volcano crater. A volcano eruption throws volcano ash and basalt above the crater. Geologists map volcano lava flows to predict the next volcano eruption.
+
+Tax filing means sending a yearly tax return about your salary to the tax office. Salary tax receipts and tax deduction receipts support the tax return. A tax deduction reduces the taxable salary on the tax return. Tax filing online sends the tax return and tax receipts to the tax office. Late tax filing adds a tax penalty to the salary tax bill.
