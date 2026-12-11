@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 3 (Milestone 2) — query-time vector search: two Chroma collections vs one filtered Qdrant query</title>
+  <desc>Top band, Milestone 1: the dense retriever picks the user's collection and core_kb, calls query(query_texts) on each, so the question is embedded twice, then merges the two result lists by score and cuts to k. Bottom band, Milestone 2: the retriever embeds the question once through the Embedder port with an LRU cache, then calls QdrantIndex.search with a required scope. The scope filter is owner_type core OR (owner_type user AND owner_id equal to the requester), and it runs as one query_points call on harness_chunks using payload indexes. Hits come back already ranked across user and core documents.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#db2777"/></marker>
+  </defs>
+  <rect width="1200" height="720" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 3 — query-time vector search</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">alice asks a question. Dense leg only; BM25, fusion and reranking belong to Phase 5.</text>
+
+  <!-- Legend -->
+  <rect x="790" y="12" width="386" height="50" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="802" y="22" width="22" height="14" rx="3" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="830" y="33" font-size="11" fill="#334155">unchanged from M1</text>
+  <rect x="946" y="22" width="22" height="14" rx="3" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="974" y="33" font-size="11" fill="#334155">new or changed in M2</text>
+  <text x="802" y="54" font-size="11" fill="#334155">P5 = Phase 5 retriever (owner of fusion and rerank)</text>
+
+  <!-- ===================== Band 1: Milestone 1 ===================== -->
+  <rect x="12" y="72" width="1176" height="290" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="96" font-size="14" font-weight="700" fill="#0f172a">Milestone 1</text>
+  <text x="122" y="96" font-size="12" fill="#64748b">isolation by choosing collections: user_alice + core_kb, never user_bob</text>
+
+  <rect x="28" y="124" width="180" height="96" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="42" y="148" font-size="14" font-weight="700" fill="#14532d">Backend</text>
+  <text x="42" y="170" font-size="12" fill="#0f172a">POST /api/ask</text>
+  <text x="42" y="188" font-size="12" fill="#0f172a">→ /ai/rag/query</text>
+  <text x="42" y="206" font-size="11" fill="#475569">user_id = alice</text>
+
+  <rect x="236" y="124" width="230" height="96" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="250" y="148" font-size="14" font-weight="700" fill="#7c2d12">P5 dense retriever</text>
+  <text x="250" y="170" font-size="12" fill="#0f172a">scoped collections(alice)</text>
+  <text x="250" y="188" font-size="12" fill="#0f172a">→ [user_alice, core_kb]</text>
+
+  <rect x="494" y="108" width="300" height="62" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="508" y="130" font-size="12" font-weight="600" fill="#0f172a">user_alice.query(query_texts=[q], k)</text>
+  <text x="508" y="150" font-size="11" fill="#475569">EF embeds q (call 1) · HNSW search 1</text>
+  <rect x="494" y="180" width="300" height="62" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="508" y="202" font-size="12" font-weight="600" fill="#0f172a">core_kb.query(query_texts=[q], k)</text>
+  <text x="508" y="222" font-size="11" fill="#475569">EF embeds q again (call 2) · HNSW search 2</text>
+
+  <rect x="822" y="124" width="170" height="96" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="836" y="148" font-size="13" font-weight="700" fill="#7c2d12">merge in Python</text>
+  <text x="836" y="168" font-size="12" fill="#0f172a">score = 1 − distance</text>
+  <text x="836" y="186" font-size="12" fill="#0f172a">sort, cut to k</text>
+  <text x="836" y="204" font-size="12" fill="#0f172a">tag owner_type</text>
+
+  <rect x="1020" y="124" width="156" height="96" rx="10" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="1034" y="148" font-size="13" font-weight="700" fill="#0f172a">top-k hits</text>
+  <text x="1034" y="170" font-size="12" fill="#0f172a">→ P6 answer</text>
+
+  <path d="M208 172 L234 172" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M466 160 L492 140" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M466 184 L492 210" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M794 140 L820 160" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M794 210 L820 186" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M992 172 L1018 172" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <text x="28" y="276" font-size="12" fill="#0f172a">• user_bob is never opened: isolation comes from which collections the retriever picks.</text>
+  <text x="28" y="296" font-size="12" fill="#0f172a">• 2 query embeddings and 2 HNSW searches per question; no cache, so a repeated question is embedded again.</text>
+  <text x="28" y="316" font-size="12" fill="#0f172a">• Sparse leg (BM25) rebuilds its corpus from collection.get() of both collections.</text>
+  <text x="28" y="336" font-size="11" fill="#475569">Capstone (for comparison): one ws_&lt;workspace_id&gt; collection per search; no user + core split.</text>
+
+  <!-- ===================== Band 2: Milestone 2 ===================== -->
+  <rect x="12" y="376" width="1176" height="330" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="400" font-size="14" font-weight="700" fill="#0f172a">Milestone 2</text>
+  <text x="122" y="400" font-size="12" fill="#64748b">isolation by a required payload filter on one collection</text>
+
+  <rect x="28" y="432" width="180" height="96" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="42" y="456" font-size="14" font-weight="700" fill="#14532d">Backend</text>
+  <text x="42" y="478" font-size="12" fill="#0f172a">POST /api/ask</text>
+  <text x="42" y="496" font-size="12" fill="#0f172a">→ /ai/rag/query</text>
+  <text x="42" y="514" font-size="11" fill="#475569">user_id = alice (same)</text>
+
+  <rect x="236" y="432" width="230" height="96" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="250" y="456" font-size="14" font-weight="700" fill="#831843">P5 retriever, dense leg</text>
+  <text x="250" y="478" font-size="12" fill="#0f172a">Scope(user_id="alice")</text>
+  <text x="250" y="496" font-size="12" fill="#0f172a">→ VectorIndex.search(...)</text>
+  <text x="250" y="514" font-size="11" fill="#475569">through the port, not a client</text>
+
+  <rect x="494" y="416" width="300" height="62" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="508" y="438" font-size="12" font-weight="600" fill="#831843">Embedder.embed_query(q)</text>
+  <text x="508" y="458" font-size="11" fill="#475569">LRU cache key (model, text): hit → 0 calls</text>
+
+  <rect x="494" y="496" width="300" height="108" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="508" y="518" font-size="12" font-weight="600" fill="#831843">QdrantIndex.search(vector, k, scope, filters)</text>
+  <text x="508" y="540" font-size="11" fill="#0f172a">scope_filter(alice) = should:</text>
+  <text x="522" y="558" font-size="11" fill="#0f172a">owner_type = core</text>
+  <text x="522" y="576" font-size="11" fill="#0f172a">| must: owner_type = user, owner_id = alice</text>
+  <text x="508" y="594" font-size="11" fill="#475569">+ optional must: doc_id, content_type</text>
+
+  <rect x="822" y="432" width="170" height="112" rx="10" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="836" y="456" font-size="13" font-weight="700" fill="#831843">harness_chunks</text>
+  <text x="836" y="476" font-size="12" fill="#0f172a">one query_points</text>
+  <text x="836" y="494" font-size="12" fill="#0f172a">filter on payload</text>
+  <text x="836" y="512" font-size="12" fill="#0f172a">indexes (keyword)</text>
+  <text x="836" y="530" font-size="11" fill="#475569">one HNSW graph</text>
+
+  <rect x="1020" y="432" width="156" height="112" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="1034" y="456" font-size="13" font-weight="700" fill="#831843">top-k hits</text>
+  <text x="1034" y="476" font-size="12" fill="#0f172a">ranked across</text>
+  <text x="1034" y="494" font-size="12" fill="#0f172a">user + core</text>
+  <text x="1034" y="512" font-size="12" fill="#0f172a">owner_type in</text>
+  <text x="1034" y="530" font-size="12" fill="#0f172a">payload → P5</text>
+
+  <path d="M208 480 L234 480" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M466 462 L492 448" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#b)"/>
+  <path d="M644 478 L644 494" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#b)"/>
+  <text x="652" y="491" font-size="10" fill="#831843">vector</text>
+  <path d="M794 540 L820 512" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#b)"/>
+  <path d="M992 488 L1018 488" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#b)"/>
+
+  <text x="28" y="634" font-size="12" fill="#0f172a">• One HNSW search and at most one embedding call; user and core scores come from the same index, so they are directly comparable.</text>
+  <text x="28" y="654" font-size="12" fill="#0f172a">• scope is a required argument; the port has no unscoped search method, and filter keys are whitelisted.</text>
+  <text x="28" y="674" font-size="12" fill="#0f172a">• BM25 leg (P5) reads the same scope via VectorIndex.iter_chunks(scope) → Qdrant scroll(filter).</text>
+  <text x="28" y="694" font-size="11" fill="#475569">ChromaIndex (kept) implements the same search(scope) by querying user_&lt;id&gt; and core_kb with one precomputed query vector, then merging.</text>
+</svg>

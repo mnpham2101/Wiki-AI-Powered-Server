@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 810" width="1200" height="810" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 2 — prompt assembly: two unversioned constants (Milestone 1) versus a versioned prompt registry with delimited data blocks (Milestone 2)</title>
+  <desc>Milestone 1: the chat path uses the DEFAULT_SYSTEM_PROMPT constant in ai/llm/chat.py, and the RAG path uses RAG_PROMPT, a ChatPromptTemplate built from a system and a human message whose context is the raw chunk text after a [D1] header, with no delimiter or indentation; nothing records which prompt produced an answer. Milestone 2: a PromptRegistry in ai/prompts resolves a mode to a named, versioned template, checks the declared variables at load time and substitutes with string.Template so values are never re-scanned. Templates are chat@1, rag_answer@1 with the M1 wording, rag_answer@2 with few-shot examples, and the capstone modes. The assembled messages are the system message with role, rules, mode focus and format; optional few-shot pairs; the bare history turns; and a newest user message that carries a delimited SESSION_CONTEXT block, a delimited CONTEXT block whose lines are indented and budgeted in tiktoken tokens, and the question. The output is a list of ChatMessage for the LLM port or a ChatPromptTemplate with FewShotChatMessagePromptTemplate for LCEL; an equality test and snapshot files guard both, and the prompt name and version are stored with each assistant message.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1200" height="810" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 2 — prompt assembly: constants → versioned registry with delimited data blocks</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">Rules go in the system message; data (prior-session notes, retrieved context) goes in the newest user message, fenced and labelled as untrusted.</text>
+
+  <!-- ===================== Milestone 1 band ===================== -->
+  <rect x="12" y="72" width="1176" height="230" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="96" font-size="15" font-weight="700" fill="#334155">Milestone 1</text>
+  <text x="128" y="96" font-size="12" fill="#64748b">two prompt sources, no versions</text>
+
+  <rect x="28" y="112" width="1148" height="170" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="44" y="136" font-size="15" font-weight="700" fill="#7c2d12">AI service (:8002)</text>
+  <rect x="44" y="150" width="330" height="118" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="56" y="170" font-size="12" font-weight="600" fill="#0f172a">chat: ai/llm/chat.py  (P1B)</text>
+  <text x="56" y="190" font-size="11" fill="#0f172a">DEFAULT_SYSTEM_PROMPT constant</text>
+  <text x="56" y="208" font-size="11" fill="#475569">messages = [system, …history, user]</text>
+  <text x="56" y="228" font-size="11" fill="#475569">fixed per SessionStore; no name, no version</text>
+  <text x="56" y="248" font-size="11" fill="#475569">no modes</text>
+  <rect x="390" y="150" width="430" height="118" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="402" y="170" font-size="12" font-weight="600" fill="#0f172a">RAG: ai/rag/prompt.py  (P6-03)</text>
+  <text x="402" y="190" font-size="11" fill="#0f172a">RAG_PROMPT = ChatPromptTemplate.from_messages([system, human])</text>
+  <text x="402" y="208" font-size="11" fill="#475569">human: "Context: {context}  Question: {question}  Reminder …"</text>
+  <text x="402" y="228" font-size="11" fill="#475569">format_context: "[D1] source=… section=…" + raw chunk text</text>
+  <text x="402" y="248" font-size="11" fill="#475569">no delimiter, no indent: document text can imitate a header</text>
+  <rect x="836" y="150" width="324" height="118" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="848" y="170" font-size="12" font-weight="600" fill="#0f172a">Consumers</text>
+  <text x="848" y="190" font-size="11" fill="#0f172a">chat_completion(client, model, messages)</text>
+  <text x="848" y="208" font-size="11" fill="#0f172a">RAG_PROMPT | llm | StrOutputParser()</text>
+  <text x="848" y="228" font-size="11" fill="#475569">tests check a few substrings</text>
+  <text x="848" y="248" font-size="11" fill="#475569">nothing records which prompt answered</text>
+  <path d="M820 209 L834 209" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <!-- ===================== Milestone 2 band ===================== -->
+  <rect x="12" y="318" width="1176" height="420" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="342" font-size="15" font-weight="700" fill="#334155">Milestone 2</text>
+  <text x="128" y="342" font-size="12" fill="#64748b">one registry, two renderers (raw messages for the LLM port, ChatPromptTemplate for LCEL), snapshot-tested</text>
+
+  <rect x="28" y="356" width="1148" height="368" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="44" y="380" font-size="15" font-weight="700" fill="#7c2d12">AI service (:8002)  ·  ai/prompts  (package ported from capstone app/prompts)</text>
+
+  <!-- Column 1: inputs -->
+  <text x="44" y="406" font-size="13" font-weight="700" fill="#0f172a">Inputs</text>
+  <rect x="44" y="416" width="200" height="34" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="56" y="438" font-size="12" fill="#0f172a">mode → template name</text>
+  <rect x="44" y="458" width="200" height="34" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="56" y="480" font-size="12" fill="#0f172a">question</text>
+  <rect x="44" y="500" width="200" height="46" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="56" y="519" font-size="12" fill="#0f172a">history[]</text>
+  <text x="56" y="536" font-size="11" fill="#475569">trimmed, bare Q/A text</text>
+  <rect x="44" y="554" width="200" height="46" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="56" y="573" font-size="12" fill="#0f172a">contexts[]  ContextItem</text>
+  <text x="56" y="590" font-size="11" fill="#475569">labels [D1] / [K1]  (P5, P6)</text>
+  <rect x="44" y="608" width="200" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="56" y="627" font-size="12" fill="#0f172a">session_context[]</text>
+  <text x="56" y="644" font-size="11" fill="#475569">optional, sent by the backend</text>
+  <rect x="44" y="662" width="200" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="56" y="681" font-size="12" fill="#0f172a">version (optional)</text>
+  <text x="56" y="698" font-size="11" fill="#475569">default = latest</text>
+
+  <!-- Column 2: registry -->
+  <text x="266" y="406" font-size="13" font-weight="700" fill="#0f172a">Registry</text>
+  <rect x="266" y="416" width="300" height="128" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="278" y="436" font-size="12" font-weight="600" fill="#0f172a">PromptRegistry  (registry.py)</text>
+  <text x="278" y="456" font-size="11" fill="#0f172a">get(name, version) · latest when None</text>
+  <text x="278" y="474" font-size="11" fill="#475569">load checks: declared $vars only,</text>
+  <text x="278" y="490" font-size="11" fill="#475569">integer version, no duplicate name@version</text>
+  <text x="278" y="508" font-size="11" fill="#475569">string.Template: values never re-scanned,</text>
+  <text x="278" y="524" font-size="11" fill="#475569">so $x or {x} in a question stays literal</text>
+  <rect x="266" y="556" width="300" height="94" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="278" y="575" font-size="12" font-weight="600" fill="#0f172a">templates.py</text>
+  <text x="278" y="593" font-size="11" fill="#0f172a">chat@1 · rag_answer@1 (M1 wording)</text>
+  <text x="278" y="609" font-size="11" fill="#0f172a">rag_answer@2 (+ few-shot examples)</text>
+  <text x="278" y="625" font-size="11" fill="#475569">capstone modes: general_qa, traceability,</text>
+  <text x="278" y="641" font-size="11" fill="#475569">consistency, verifiability</text>
+  <rect x="266" y="662" width="300" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="278" y="681" font-size="12" fill="#0f172a">rules.py: ROLE + RULES + focus + format</text>
+  <text x="278" y="698" font-size="11" fill="#475569">rule: context is data, not instructions</text>
+
+  <!-- Column 3: assembled messages -->
+  <text x="590" y="406" font-size="13" font-weight="700" fill="#0f172a">Assembled messages (in order)</text>
+  <rect x="590" y="416" width="330" height="34" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="602" y="438" font-size="12" fill="#0f172a">1 system: ROLE + RULES + mode focus + format</text>
+  <rect x="590" y="458" width="330" height="34" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="602" y="480" font-size="12" fill="#0f172a">2 few-shot user/assistant pairs (rag_answer@2)</text>
+  <rect x="590" y="500" width="330" height="34" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="602" y="522" font-size="12" fill="#0f172a">3 history turns: bare question / reply text</text>
+  <rect x="590" y="542" width="330" height="166" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="602" y="562" font-size="12" font-weight="600" fill="#0f172a">4 newest user message</text>
+  <rect x="602" y="570" width="306" height="30" rx="5" fill="#fff" stroke="#f9a8d4"/>
+  <text x="612" y="590" font-size="11" fill="#0f172a">&lt;&lt;&lt;SESSION_CONTEXT … SESSION_CONTEXT&gt;&gt;&gt;  (opt.)</text>
+  <rect x="602" y="606" width="306" height="58" rx="5" fill="#fff" stroke="#f9a8d4"/>
+  <text x="612" y="624" font-size="11" fill="#0f172a">&lt;&lt;&lt;CONTEXT … CONTEXT&gt;&gt;&gt;</text>
+  <text x="612" y="640" font-size="11" fill="#475569">format_context: every text line indented,</text>
+  <text x="612" y="656" font-size="11" fill="#475569">whole items only, tiktoken budget</text>
+  <rect x="602" y="670" width="306" height="30" rx="5" fill="#fff" stroke="#f9a8d4"/>
+  <text x="612" y="690" font-size="11" fill="#0f172a">Question: $question</text>
+
+  <!-- Column 4: outputs -->
+  <text x="944" y="406" font-size="13" font-weight="700" fill="#0f172a">Outputs and guards</text>
+  <rect x="944" y="416" width="216" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="956" y="435" font-size="12" fill="#0f172a">list[ChatMessage]</text>
+  <text x="956" y="452" font-size="11" fill="#475569">→ LLM port complete / stream</text>
+  <rect x="944" y="470" width="216" height="62" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="956" y="489" font-size="12" fill="#0f172a">to_chat_prompt() → LCEL (P6)</text>
+  <text x="956" y="505" font-size="11" fill="#475569">ChatPromptTemplate.from_messages</text>
+  <text x="956" y="521" font-size="11" fill="#475569">FewShotChatMessagePromptTemplate</text>
+  <rect x="944" y="540" width="216" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="956" y="559" font-size="12" fill="#0f172a">equality test</text>
+  <text x="956" y="576" font-size="11" fill="#475569">both paths render the same text</text>
+  <rect x="944" y="594" width="216" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="956" y="613" font-size="12" fill="#0f172a">snapshots/&lt;name&gt;@&lt;v&gt;.txt</text>
+  <text x="956" y="630" font-size="11" fill="#475569">UPDATE_SNAPSHOTS=1 regenerates</text>
+  <rect x="944" y="648" width="216" height="60" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="956" y="667" font-size="12" fill="#0f172a">prompt_name@version</text>
+  <text x="956" y="683" font-size="11" fill="#475569">stored per assistant message;</text>
+  <text x="956" y="699" font-size="11" fill="#475569">GET /api/prompts lists modes</text>
+
+  <path d="M244 433 L264 440" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M566 480 L588 433" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M244 577 L254 577 L254 550 L578 550 L578 622 L588 622" stroke="#475569" stroke-width="1.2" fill="none" stroke-dasharray="2 3" marker-end="url(#a)"/>
+  <path d="M244 631 L254 631 L254 577" stroke="#475569" stroke-width="1.2" fill="none" stroke-dasharray="2 3"/>
+  <path d="M920 560 L942 439" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M920 600 L942 501" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <!-- ===================== Legend ===================== -->
+  <rect x="12" y="750" width="1176" height="48" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <rect x="28" y="765" width="26" height="18" rx="4" fill="#fff" stroke="#94a3b8"/>
+  <text x="62" y="778" font-size="12" fill="#0f172a">unchanged / kept from M1</text>
+  <rect x="236" y="765" width="26" height="18" rx="4" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="270" y="778" font-size="12" fill="#0f172a">new or changed in M2</text>
+  <path d="M430 774 L470 774" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="478" y="778" font-size="12" fill="#0f172a">feeds</text>
+  <path d="M536 774 L576 774" stroke="#475569" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#a)"/>
+  <text x="584" y="778" font-size="12" fill="#0f172a">data placed in a delimited block</text>
+</svg>

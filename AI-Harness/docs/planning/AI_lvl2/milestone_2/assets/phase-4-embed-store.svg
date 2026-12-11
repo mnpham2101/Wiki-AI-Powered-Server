@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 730" width="1200" height="730" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 4 — approval flow, Milestone 1 vs Milestone 2</title>
+  <desc>Milestone 1: the owner uploads a file and approves it for embedding; the AI service then fetches, parses and chunks it and adds the chunks to Chroma, so nobody sees the chunks. For core knowledge the owner requests curation, a curator who is not the uploader sees metadata only and accepts, the file is copied to Core-KB, and the AI service re-parses it into core_kb. Milestone 2: upload triggers POST /ai/documents/prepare, which parses, chunks and verifies without embedding; the backend stores a review record in SQLite with status pending_review; the owner views, edits or re-chunks and approves, and the approved chunks are embedded into Qdrant. A failed prepare sets status failed with a reason; a rejection sets status rejected and keeps the file. Curation now needs an approved review for the same version; the curator sees metadata plus a review summary; on acceptance the same approved chunk set is embedded as core knowledge, without re-parsing.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1200" height="730" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 4 — approval flow: Milestone 1 vs Milestone 2</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">M2 inserts a chunk-review gate between upload and embedding. M1's curator approval, separation of duties and Core-KB copy are kept.</text>
+
+  <!-- ============ Milestone 1 band ============ -->
+  <rect x="16" y="72" width="1168" height="250" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="32" y="98" font-size="15" font-weight="700" fill="#0f172a">Milestone 1</text>
+  <text x="140" y="98" font-size="12" fill="#64748b">user document (M1 P1A, P4) · core knowledge (M1 P1A curation, P6 X1)</text>
+
+  <rect x="32" y="110" width="200" height="76" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="42" y="134" font-size="13" font-weight="700" fill="#0f172a">Upload / Replace</text>
+  <text x="42" y="154" font-size="11" fill="#334155">P1A files service</text>
+  <text x="42" y="172" font-size="11" fill="#334155">status = uploaded</text>
+
+  <rect x="262" y="110" width="200" height="76" rx="8" fill="#fef9c3" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="272" y="134" font-size="13" font-weight="700" fill="#713f12">Owner approves</text>
+  <text x="272" y="154" font-size="11" fill="#334155">POST …/approve-embedding</text>
+  <text x="272" y="172" font-size="11" fill="#334155">sees the file, not the chunks</text>
+
+  <rect x="492" y="110" width="200" height="76" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="502" y="134" font-size="13" font-weight="700" fill="#0f172a">AI embed (M1 P4)</text>
+  <text x="502" y="154" font-size="11" fill="#334155">fetch → parse → chunk</text>
+  <text x="502" y="172" font-size="11" fill="#334155">strategy recursive_section</text>
+
+  <rect x="722" y="110" width="200" height="76" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="732" y="134" font-size="13" font-weight="700" fill="#0f172a">Chroma user_&lt;id&gt;</text>
+  <text x="732" y="154" font-size="11" fill="#334155">delete by doc_id, then add</text>
+  <text x="732" y="172" font-size="11" fill="#334155">version in metadata</text>
+
+  <rect x="952" y="110" width="200" height="76" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="962" y="134" font-size="13" font-weight="700" fill="#0f172a">status = embedded</text>
+  <text x="962" y="154" font-size="11" fill="#334155">documents table (SQLite)</text>
+  <text x="962" y="172" font-size="11" fill="#334155">ask works on this version</text>
+
+  <path d="M232 148 L260 148" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M462 148 L490 148" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M692 148 L720 148" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M922 148 L950 148" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <rect x="32" y="212" width="200" height="76" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="42" y="236" font-size="13" font-weight="700" fill="#0f172a">Request curation</text>
+  <text x="42" y="256" font-size="11" fill="#334155">snapshot + review.json</text>
+  <text x="42" y="274" font-size="11" fill="#334155">status = pending</text>
+
+  <rect x="262" y="212" width="200" height="76" rx="8" fill="#fef9c3" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="272" y="236" font-size="13" font-weight="700" fill="#713f12">Curator decides</text>
+  <text x="272" y="256" font-size="11" fill="#334155">metadata only (X9)</text>
+  <text x="272" y="274" font-size="11" fill="#334155">uploader cannot accept</text>
+
+  <rect x="492" y="212" width="200" height="76" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="502" y="236" font-size="13" font-weight="700" fill="#0f172a">Accept</text>
+  <text x="502" y="256" font-size="11" fill="#334155">copy to Knowledge/Core-KB</text>
+  <text x="502" y="274" font-size="11" fill="#334155">registry.json updated</text>
+
+  <rect x="722" y="212" width="200" height="76" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="732" y="236" font-size="13" font-weight="700" fill="#0f172a">AI embed core (X1)</text>
+  <text x="732" y="256" font-size="11" fill="#334155">re-fetch → parse → chunk</text>
+  <text x="732" y="274" font-size="11" fill="#334155">owner_type = core</text>
+
+  <rect x="952" y="212" width="200" height="76" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="962" y="236" font-size="13" font-weight="700" fill="#0f172a">Chroma core_kb</text>
+  <text x="962" y="256" font-size="11" fill="#334155">read by every user</text>
+  <text x="962" y="274" font-size="11" fill="#334155">chunks never reviewed</text>
+
+  <path d="M232 250 L260 250" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M462 250 L490 250" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M692 250 L720 250" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M922 250 L950 250" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <text x="32" y="310" font-size="12" fill="#475569">Curator approval with separation of duties is an M1 feature the capstone lacked; M2 keeps it.</text>
+
+  <!-- ============ Milestone 2 band ============ -->
+  <rect x="16" y="338" width="1168" height="376" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="32" y="364" font-size="15" font-weight="700" fill="#0f172a">Milestone 2</text>
+  <text x="140" y="364" font-size="12" fill="#64748b">review records and decisions in backend SQLite · parsing and chunking in the AI service · embedding by Phase 3</text>
+
+  <rect x="32" y="378" width="200" height="76" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="42" y="402" font-size="13" font-weight="700" fill="#0f172a">Upload / Replace</text>
+  <text x="42" y="422" font-size="11" fill="#334155">P1A files service</text>
+  <text x="42" y="440" font-size="11" fill="#334155">status = uploaded</text>
+
+  <rect x="262" y="378" width="200" height="76" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+  <text x="272" y="402" font-size="13" font-weight="700" fill="#831843">AI prepare</text>
+  <text x="272" y="422" font-size="11" fill="#334155">POST /ai/documents/prepare</text>
+  <text x="272" y="440" font-size="11" fill="#334155">detect · parse · chunk · verify</text>
+
+  <rect x="492" y="378" width="200" height="76" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+  <text x="502" y="402" font-size="13" font-weight="700" fill="#831843">Review record</text>
+  <text x="502" y="422" font-size="11" fill="#334155">SQLite chunk_reviews</text>
+  <text x="502" y="440" font-size="11" fill="#334155">status = pending_review</text>
+
+  <rect x="722" y="378" width="200" height="76" rx="8" fill="#fef9c3" stroke="#db2777" stroke-width="1.5"/>
+  <text x="732" y="402" font-size="13" font-weight="700" fill="#713f12">Owner reviews chunks</text>
+  <text x="732" y="422" font-size="11" fill="#334155">edit · re-chunk · approve</text>
+  <text x="732" y="440" font-size="11" fill="#334155">GET / PATCH …/review</text>
+
+  <rect x="952" y="378" width="200" height="76" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+  <text x="962" y="402" font-size="13" font-weight="700" fill="#831843">Embed approved chunks</text>
+  <text x="962" y="422" font-size="11" fill="#334155">approve-embedding → embed</text>
+  <text x="962" y="440" font-size="11" fill="#334155">Qdrant · status = embedded</text>
+
+  <path d="M232 416 L260 416" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M462 416 L490 416" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M692 416 L720 416" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M922 416 L950 416" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <rect x="262" y="472" width="200" height="50" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+  <text x="272" y="492" font-size="12" font-weight="700" fill="#831843">Prepare fails</text>
+  <text x="272" y="510" font-size="11" fill="#334155">status = failed + reason shown</text>
+  <path d="M362 454 L362 470" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <rect x="722" y="472" width="200" height="50" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+  <text x="732" y="492" font-size="12" font-weight="700" fill="#831843">Reject</text>
+  <text x="732" y="510" font-size="11" fill="#334155">status = rejected · file kept</text>
+  <path d="M822 454 L822 470" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <path d="M592 454 L592 544 M592 544 L132 544 L132 572 M592 544 L822 544 L822 572" stroke="#db2777" stroke-width="1.5" stroke-dasharray="6 4" fill="none"/>
+  <path d="M132 562 L132 572" stroke="#db2777" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <path d="M822 562 L822 572" stroke="#db2777" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <text x="604" y="538" font-size="11" fill="#831843">approved review for (doc_id, version) is reused</text>
+
+  <rect x="32" y="574" width="200" height="76" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+  <text x="42" y="598" font-size="13" font-weight="700" fill="#831843">Request curation</text>
+  <text x="42" y="618" font-size="11" fill="#334155">needs an approved review</text>
+  <text x="42" y="636" font-size="11" fill="#334155">of the same version</text>
+
+  <rect x="262" y="574" width="200" height="76" rx="8" fill="#fef9c3" stroke="#db2777" stroke-width="1.5"/>
+  <text x="272" y="598" font-size="13" font-weight="700" fill="#713f12">Curator decides</text>
+  <text x="272" y="618" font-size="11" fill="#334155">metadata + review summary</text>
+  <text x="272" y="636" font-size="11" fill="#334155">counts · warnings · hash dup</text>
+
+  <rect x="492" y="574" width="200" height="76" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="502" y="598" font-size="13" font-weight="700" fill="#0f172a">Accept (≠ uploader)</text>
+  <text x="502" y="618" font-size="11" fill="#334155">copy to Knowledge/Core-KB</text>
+  <text x="502" y="636" font-size="11" fill="#334155">registry.json updated</text>
+
+  <rect x="722" y="574" width="200" height="76" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+  <text x="732" y="598" font-size="13" font-weight="700" fill="#831843">Embed the same chunks</text>
+  <text x="732" y="618" font-size="11" fill="#334155">no re-parse of the copy</text>
+  <text x="732" y="636" font-size="11" fill="#334155">owner_type = core</text>
+
+  <rect x="952" y="574" width="200" height="76" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+  <text x="962" y="598" font-size="13" font-weight="700" fill="#831843">Qdrant harness_chunks</text>
+  <text x="962" y="618" font-size="11" fill="#334155">payload owner_type = core</text>
+  <text x="962" y="636" font-size="11" fill="#334155">readable by every user</text>
+
+  <path d="M232 612 L260 612" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M462 612 L490 612" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M692 612 L720 612" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M922 612 L950 612" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <!-- Legend -->
+  <rect x="32" y="664" width="1120" height="40" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="44" y="688" font-size="12" font-weight="700" fill="#0f172a">Legend</text>
+  <rect x="104" y="677" width="22" height="14" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="134" y="689" font-size="11" fill="#334155">unchanged from Milestone 1</text>
+  <rect x="324" y="677" width="22" height="14" rx="3" fill="#fdf2f8" stroke="#db2777" stroke-width="1.5"/>
+  <text x="354" y="689" font-size="11" fill="#334155">new or changed in Milestone 2</text>
+  <rect x="564" y="677" width="22" height="14" rx="3" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="594" y="689" font-size="11" fill="#334155">human decision (border = unchanged / new)</text>
+  <path d="M854 684 L890 684" stroke="#db2777" stroke-width="1.5" stroke-dasharray="6 4" fill="none"/>
+  <text x="898" y="689" font-size="11" fill="#334155">data reused, not recomputed</text>
+</svg>

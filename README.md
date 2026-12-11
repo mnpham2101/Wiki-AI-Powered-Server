@@ -64,6 +64,17 @@ The AI Harness supports role-based access with five user types — each with dif
 - **editor**: Upload personal documents for AI knowledge, full query and chat access, see token usage
 - **viewer**: Query AI and browse knowledge base only (read-only, no uploads)
 
+## Mock Accounts for Testing
+
+Use these credentials for local development and testing:
+
+| Email | Password | Role | Purpose |
+|-------|----------|------|---------|
+| admin@wiki.local | admin123 | system_admin | Full platform access, user management |
+| wsadmin@wiki.local | admin123 | workspace_admin | Workspace management, team oversight |
+| editor@wiki.local | editor123 | editor | Document uploads and queries |
+| viewer@wiki.local | viewer123 | viewer | Read-only access to queries |
+
 ## Credits
 
 This project was done as part of a study group. The following people made contributions of various levels:

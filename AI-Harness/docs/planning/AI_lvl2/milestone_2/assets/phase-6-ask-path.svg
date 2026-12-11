@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 6 — ask path: Milestone 1 vs Milestone 2</title>
+  <desc>Top band, Milestone 1: the frontend posts to /api/ask, the backend forwards through AIClient.rag_query to /ai/rag/query, the AI service retrieves dense or sparse from Chroma (user collection plus core_kb), formats [D]/[K] context, runs prompt | llm | StrOutputParser and returns the answer and sources unchecked; with no chunks it returns NOT_FOUND without an LLM call. Bottom band, Milestone 2: the frontend asks by JSON or SSE; the backend first checks the caller's feedback memory in SQLite for similar not-helpful questions and prepares warnings, then calls the AI service through the httpx AIClient; the AI service runs the manual or LCEL engine with hybrid retrieval and reranking over Qdrant, renders the registry prompt with delimited context, calls the LLM (complete or stream), validates citations against the retrieved set and applies the grounding policy (answer or grounded refusal); the backend auto-saves ungrounded answers to feedback memory, attaches warnings and returns the response or the SSE final event.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1200" height="800" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 6 — ask path: Milestone 1 vs Milestone 2</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">Same public entry (/api/ask, user from X-User-Id). M2 adds feedback memory, hybrid retrieval, citation validation, grounded refusal and SSE streaming.</text>
+
+  <!-- ===================== Milestone 1 band ===================== -->
+  <rect x="12" y="72" width="1176" height="226" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="96" font-size="15" font-weight="700" fill="#334155">Milestone 1</text>
+  <text x="130" y="96" font-size="12" fill="#64748b">course design (planned) — the answer is returned exactly as the LLM wrote it</text>
+  <text x="28" y="120" font-size="11" font-weight="700" fill="#1e3a8a">FRONTEND</text>
+  <text x="192" y="120" font-size="11" font-weight="700" fill="#14532d">BACKEND :8001</text>
+  <text x="520" y="120" font-size="11" font-weight="700" fill="#7c2d12">AI SERVICE :8002</text>
+
+  <rect x="28" y="128" width="148" height="64" rx="6" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="38" y="148" font-size="12" font-weight="700" fill="#0f172a">Prompt panel</text>
+  <text x="38" y="166" font-size="11" fill="#334155">POST /api/ask</text>
+  <text x="38" y="182" font-size="11" fill="#475569">{question, strategy}</text>
+
+  <rect x="192" y="128" width="148" height="64" rx="6" fill="#f0fdf4" stroke="#16a34a"/>
+  <text x="202" y="148" font-size="12" font-weight="700" fill="#0f172a">/api/ask</text>
+  <text x="202" y="166" font-size="11" fill="#334155">ai_proxy/routes_ask.py</text>
+  <text x="202" y="182" font-size="11" fill="#475569">user_id = X-User-Id</text>
+
+  <rect x="356" y="128" width="148" height="64" rx="6" fill="#f0fdf4" stroke="#16a34a"/>
+  <text x="366" y="148" font-size="12" font-weight="700" fill="#0f172a">AIClient.rag_query</text>
+  <text x="366" y="166" font-size="11" fill="#334155">requests (JSON only)</text>
+  <text x="366" y="182" font-size="11" fill="#475569">→ POST /ai/rag/query</text>
+
+  <rect x="520" y="128" width="148" height="64" rx="6" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="530" y="148" font-size="12" font-weight="700" fill="#0f172a">retrieve()  (P5)</text>
+  <text x="530" y="166" font-size="11" fill="#334155">dense | sparse, k=4</text>
+  <text x="530" y="182" font-size="11" fill="#475569">user_&lt;id&gt; + core_kb</text>
+
+  <rect x="684" y="128" width="148" height="64" rx="6" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="694" y="148" font-size="12" font-weight="700" fill="#0f172a">format_context</text>
+  <text x="694" y="166" font-size="11" fill="#334155">[D1]… / [K1]… tags</text>
+  <text x="694" y="182" font-size="11" fill="#475569">fixed RAG_PROMPT</text>
+
+  <rect x="848" y="128" width="148" height="64" rx="6" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="858" y="148" font-size="12" font-weight="700" fill="#0f172a">LCEL tail</text>
+  <text x="858" y="166" font-size="11" fill="#334155">prompt | llm |</text>
+  <text x="858" y="182" font-size="11" fill="#475569">StrOutputParser()</text>
+
+  <rect x="1012" y="128" width="160" height="64" rx="6" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="1022" y="148" font-size="12" font-weight="700" fill="#0f172a">Response</text>
+  <text x="1022" y="166" font-size="11" fill="#334155">{answer, sources[label]}</text>
+  <text x="1022" y="182" font-size="11" fill="#475569">no check on citations</text>
+
+  <rect x="520" y="214" width="148" height="44" rx="6" fill="#faf5ff" stroke="#9333ea"/>
+  <text x="530" y="233" font-size="12" font-weight="700" fill="#0f172a">Chroma</text>
+  <text x="530" y="250" font-size="11" fill="#475569">collection per user</text>
+
+  <g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M176 160 L190 160"/>
+    <path d="M340 160 L354 160"/>
+    <path d="M504 160 L518 160"/>
+    <path d="M668 160 L682 160"/>
+    <path d="M832 160 L846 160"/>
+    <path d="M996 160 L1010 160"/>
+  </g>
+  <path d="M594 192 L594 212" stroke="#475569" stroke-width="1.4" fill="none" stroke-dasharray="5 3" marker-end="url(#a)"/>
+  <path d="M660 192 C660 236 690 236 720 236 L1092 236 L1092 196" stroke="#94a3b8" stroke-width="1.4" fill="none" stroke-dasharray="5 3" marker-end="url(#a)"/>
+  <text x="730" y="230" font-size="11" fill="#64748b">no chunks → NOT_FOUND, LLM skipped (kept in M2)</text>
+  <text x="28" y="284" font-size="11" fill="#64748b">Not in M1: citation validation · grounded refusal · feedback memory · similar-question warning · streaming · LCEL with retriever inside the chain</text>
+
+  <!-- ===================== Milestone 2 band ===================== -->
+  <rect x="12" y="314" width="1176" height="272" rx="12" fill="#ffffff" stroke="#db2777" stroke-width="1.5"/>
+  <text x="28" y="338" font-size="15" font-weight="700" fill="#9d174d">Milestone 2</text>
+  <text x="130" y="338" font-size="12" fill="#64748b">JSON and SSE share one path · engine=manual | lcel swaps only retrieve → LLM · validation and policy are shared</text>
+  <text x="28" y="362" font-size="11" font-weight="700" fill="#1e3a8a">FRONTEND</text>
+  <text x="204" y="362" font-size="11" font-weight="700" fill="#14532d">BACKEND :8001</text>
+  <text x="602" y="362" font-size="11" font-weight="700" fill="#7c2d12">AI SERVICE :8002</text>
+
+  <!-- Row A (left to right) -->
+  <rect x="28" y="370" width="160" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="38" y="391" font-size="12" font-weight="700" fill="#0f172a">Ask (JSON or SSE)</text>
+  <text x="38" y="410" font-size="11" fill="#334155">/api/ask (+ /stream)</text>
+  <text x="38" y="427" font-size="11" fill="#475569">engine · mode · session</text>
+
+  <rect x="204" y="370" width="190" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="214" y="391" font-size="12" font-weight="700" fill="#0f172a">Feedback-memory check</text>
+  <text x="214" y="410" font-size="11" fill="#334155">caller's not_helpful records</text>
+  <text x="214" y="427" font-size="11" fill="#475569">Jaccard ≥ 0.5 → warnings[]</text>
+
+  <rect x="410" y="370" width="176" height="70" rx="6" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="420" y="391" font-size="12" font-weight="700" fill="#0f172a">AIClient.ask (+stream)</text>
+  <text x="420" y="410" font-size="11" fill="#334155">httpx + SSE relay (P1, P2)</text>
+  <text x="420" y="427" font-size="11" fill="#475569">user_id from X-User-Id</text>
+
+  <rect x="602" y="370" width="190" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="612" y="391" font-size="12" font-weight="700" fill="#0f172a">/ai/rag/query | stream</text>
+  <text x="612" y="410" font-size="11" fill="#334155">RagPipeline (manual)</text>
+  <text x="612" y="427" font-size="11" fill="#475569">or full LCEL chain</text>
+
+  <rect x="808" y="370" width="176" height="70" rx="6" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="818" y="391" font-size="12" font-weight="700" fill="#0f172a">Retrieve + rerank (P5)</text>
+  <text x="818" y="410" font-size="11" fill="#334155">hybrid: dense + BM25 → RRF</text>
+  <text x="818" y="427" font-size="11" fill="#475569">filter: user + core</text>
+
+  <rect x="1000" y="370" width="172" height="70" rx="6" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="1010" y="391" font-size="12" font-weight="700" fill="#0f172a">Registry prompt (P2)</text>
+  <text x="1010" y="410" font-size="11" fill="#334155">rag.answer + mode</text>
+  <text x="1010" y="427" font-size="11" fill="#475569">delimited [Dn]/[Kn] context</text>
+
+  <!-- Stores between rows -->
+  <rect x="204" y="452" width="382" height="28" rx="6" fill="#fce7f3" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="214" y="471" font-size="11" font-weight="600" fill="#581c87">SQLite feedback_memory (D2) · per user · origin user|auto</text>
+  <rect x="808" y="452" width="176" height="28" rx="6" fill="#fef9c3" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="818" y="471" font-size="11" font-weight="600" fill="#581c87">Qdrant harness_chunks (P3)</text>
+
+  <!-- Row B (right to left) -->
+  <rect x="1000" y="492" width="172" height="70" rx="6" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="1010" y="513" font-size="12" font-weight="700" fill="#0f172a">LLM complete / stream</text>
+  <text x="1010" y="532" font-size="11" fill="#334155">gateway default (P2)</text>
+  <text x="1010" y="549" font-size="11" fill="#475569">Gemini optional</text>
+
+  <rect x="808" y="492" width="176" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="818" y="513" font-size="12" font-weight="700" fill="#0f172a">validate_citations()</text>
+  <text x="818" y="532" font-size="11" fill="#334155">labels ⊆ retrieved set</text>
+  <text x="818" y="549" font-size="11" fill="#475569">missing / unknown → issues</text>
+
+  <rect x="602" y="492" width="190" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="612" y="513" font-size="12" font-weight="700" fill="#0f172a">Grounding policy</text>
+  <text x="612" y="532" font-size="11" fill="#334155">grounded → answer + sources</text>
+  <text x="612" y="549" font-size="11" fill="#475569">else → grounded refusal</text>
+
+  <rect x="410" y="492" width="176" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="420" y="513" font-size="12" font-weight="700" fill="#0f172a">Auto-save if ungrounded</text>
+  <text x="420" y="532" font-size="11" fill="#334155">origin=auto + issues</text>
+  <text x="420" y="549" font-size="11" fill="#475569">JSON and stream routes</text>
+
+  <rect x="204" y="492" width="190" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="214" y="513" font-size="12" font-weight="700" fill="#0f172a">Response / SSE final</text>
+  <text x="214" y="532" font-size="11" fill="#334155">answer, sources, grounded,</text>
+  <text x="214" y="549" font-size="11" fill="#475569">citation_issues, warnings[]</text>
+
+  <rect x="28" y="492" width="160" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="38" y="513" font-size="12" font-weight="700" fill="#0f172a">Answer bubble</text>
+  <text x="38" y="532" font-size="11" fill="#334155">start · delta · final</text>
+  <text x="38" y="549" font-size="11" fill="#475569">final replaces draft</text>
+
+  <g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M188 405 L202 405"/>
+    <path d="M394 405 L408 405"/>
+    <path d="M586 405 L600 405"/>
+    <path d="M792 405 L806 405"/>
+    <path d="M984 405 L998 405"/>
+    <path d="M1086 440 L1086 490"/>
+    <path d="M1000 527 L986 527"/>
+    <path d="M808 527 L794 527"/>
+    <path d="M602 527 L588 527"/>
+    <path d="M410 527 L396 527"/>
+    <path d="M204 527 L190 527"/>
+  </g>
+  <g stroke="#9333ea" stroke-width="1.4" fill="none" stroke-dasharray="5 3" marker-end="url(#a)">
+    <path d="M299 440 L299 450"/>
+    <path d="M498 492 L498 482"/>
+    <path d="M896 440 L896 450"/>
+  </g>
+  <text x="304" y="449" font-size="10" fill="#581c87">read</text>
+  <text x="503" y="490" font-size="10" fill="#581c87">write</text>
+
+  <!-- Legend and notes -->
+  <rect x="12" y="602" width="1176" height="186" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="626" font-size="14" font-weight="700" fill="#0f172a">Legend</text>
+  <rect x="28" y="638" width="28" height="16" rx="3" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="64" y="651" font-size="11" fill="#334155">M1 node (fill = process: blue frontend, green backend, orange AI, purple store)</text>
+  <rect x="520" y="638" width="28" height="16" rx="3" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="556" y="651" font-size="11" fill="#334155">new or changed in Phase 6</text>
+  <rect x="740" y="638" width="28" height="16" rx="3" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="776" y="651" font-size="11" fill="#334155">changed by another M2 phase (P1–P5)</text>
+  <path d="M1000 646 L1040 646" stroke="#9333ea" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#a)"/>
+  <text x="1046" y="651" font-size="11" fill="#334155">storage access</text>
+
+  <text x="28" y="680" font-size="12" font-weight="700" fill="#0f172a">What differs</text>
+  <text x="28" y="700" font-size="11" fill="#334155">1. Before the AI call the backend scores the question against the caller's own not_helpful records; hits travel back as warnings[] in the same response.</text>
+  <text x="28" y="718" font-size="11" fill="#334155">2. After the LLM, citations are checked against the retrieved set; an ungrounded answer becomes a fixed grounded refusal (GROUNDING_POLICY=refuse) and is auto-saved.</text>
+  <text x="28" y="736" font-size="11" fill="#334155">3. Labels stay [Dn] user / [Kn] core (kept from M1). Sources are built from retrieved chunks, never parsed from the model text.</text>
+  <text x="28" y="758" font-size="11" font-family="Consolas, monospace" fill="#0f172a">SSE: start {sources, warnings, engine} → delta {text} … → final {answer, grounded, citation_valid, citation_issues, refused} | error {message}</text>
+  <text x="28" y="778" font-size="11" fill="#64748b">Kept from M1: user scope from X-User-Id only · no evidence → NOT_FOUND without an LLM call · question text never logged · approval gate (ask before Approve answers v1).</text>
+</svg>

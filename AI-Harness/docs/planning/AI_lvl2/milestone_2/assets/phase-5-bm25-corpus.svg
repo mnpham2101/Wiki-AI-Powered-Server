@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 5 — where the BM25 corpus comes from: rebuilt from Chroma per call (Milestone 1) versus cached per owner scope from Qdrant payload (Milestone 2)</title>
+  <desc>Milestone 1: every sparse call runs collection.get with the where filter on user_ plus the user id and on core_kb, wraps the chunks as LangChain Documents tagged with owner fields, builds BM25Retriever.from_documents with the default rank_bm25 IDF, which can be negative on tiny scopes, then scores with get_scores, drops chunks that share no token with the query and keeps the top k. The capstone cached one index per workspace but scrolled the whole workspace on every query to compute its signature. Milestone 2: on the write side the Phase 3 indexer upserts or filter-deletes a document and bumps a revision for its owner scope, core or user and id, which invalidates cache entries. On the read side the sparse lane asks Bm25Cache for the scope of user X with the key core revision plus user X revision. On a hit the cached index is reused. On a miss VectorIndex.scroll reads only payload, no vectors, with the same isolation filter as the dense lane; texts are tokenised once per owner, the core corpus being shared by all users; a Bm25Index with positive IDF is built over the user plus core union and kept in an LRU. Search scores all chunks, applies the overlap rule and the metadata filters, breaks ties on chunk_id and passes the top 30 to RRF.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#db2777"/></marker>
+  </defs>
+  <rect width="1200" height="720" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 5 — BM25 corpus: rebuilt per call → cached per owner scope from Qdrant payload</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">The vector store stays the single source of truth for chunk text in both milestones; Milestone 2 stops rebuilding on every query.</text>
+
+  <!-- ===================== Milestone 1 band ===================== -->
+  <rect x="12" y="72" width="1176" height="228" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="96" font-size="15" font-weight="700" fill="#334155">Milestone 1</text>
+  <text x="128" y="96" font-size="12" fill="#64748b">every sparse call reads all in-scope chunks from Chroma and rebuilds BM25</text>
+
+  <rect x="28" y="126" width="180" height="70" rx="8" fill="#fff" stroke="#94a3b8"/>
+  <text x="40" y="150" font-size="12" font-weight="700" fill="#0f172a">retrieve(strategy=sparse)</text>
+  <text x="40" y="169" font-size="11" fill="#475569">once per query</text>
+
+  <rect x="236" y="126" width="206" height="70" rx="8" fill="#faf5ff" stroke="#9333ea"/>
+  <text x="248" y="150" font-size="12" font-weight="700" fill="#581c87">collection.get(where)</text>
+  <text x="248" y="169" font-size="11" fill="#475569">user_&lt;id&gt; + core_kb (Chroma)</text>
+  <text x="248" y="185" font-size="11" fill="#475569">filter applied before BM25</text>
+
+  <rect x="470" y="126" width="190" height="70" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="482" y="150" font-size="12" font-weight="700" fill="#7c2d12">LangChain Documents</text>
+  <text x="482" y="169" font-size="11" fill="#475569">tag() owner fields</text>
+
+  <rect x="688" y="126" width="232" height="70" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="700" y="150" font-size="12" font-weight="700" fill="#7c2d12">BM25Retriever.from_documents</text>
+  <text x="700" y="169" font-size="11" fill="#475569">rebuilt on every call</text>
+  <text x="700" y="185" font-size="11" fill="#475569">rank_bm25 IDF (can be &lt; 0)</text>
+
+  <rect x="948" y="126" width="224" height="70" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="960" y="150" font-size="12" font-weight="700" fill="#7c2d12">get_scores + overlap rule</text>
+  <text x="960" y="169" font-size="11" fill="#475569">top k (one index, shared IDF)</text>
+
+  <path d="M208 161 L232 161" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M442 161 L466 161" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M660 161 L684 161" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M920 161 L944 161" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <text x="28" y="230" font-size="11" fill="#475569">Cost per query: read + tokenise + build over every in-scope chunk. One index over user + core keeps IDF and scores comparable (kept in M2).</text>
+  <text x="28" y="250" font-size="11" fill="#475569">Capstone reference (not adopted as is): Bm25Cache per workspace, but it scrolled the whole workspace on every query to compute its</text>
+  <text x="28" y="266" font-size="11" fill="#475569">signature (count, doc_id set, chunk_id set), and it had no user + core scope.</text>
+
+  <!-- ===================== Milestone 2 band ===================== -->
+  <rect x="12" y="316" width="1176" height="330" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="340" font-size="15" font-weight="700" fill="#9d174d">Milestone 2</text>
+  <text x="128" y="340" font-size="12" fill="#64748b">corpus = Qdrant payload under the isolation filter, cached per owner scope, invalidated by the indexer</text>
+
+  <text x="28" y="372" font-size="11" font-weight="700" fill="#334155">write side</text>
+  <rect x="28" y="380" width="180" height="58" rx="8" fill="#fff" stroke="#94a3b8"/>
+  <text x="40" y="403" font-size="12" font-weight="700" fill="#0f172a">Indexer (P3)</text>
+  <text x="40" y="422" font-size="11" fill="#475569">upsert / filter-delete doc</text>
+
+  <rect x="236" y="380" width="236" height="58" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="248" y="403" font-size="12" font-weight="700" fill="#9d174d">scope revision += 1</text>
+  <text x="248" y="422" font-size="11" fill="#475569">core, or user:&lt;id&gt; of the document</text>
+
+  <text x="28" y="472" font-size="11" font-weight="700" fill="#334155">read side</text>
+  <rect x="28" y="480" width="180" height="70" rx="8" fill="#fff" stroke="#94a3b8"/>
+  <text x="40" y="504" font-size="12" font-weight="700" fill="#0f172a">HybridRetriever</text>
+  <text x="40" y="523" font-size="11" fill="#475569">sparse lane, scope = user X</text>
+
+  <rect x="236" y="480" width="236" height="70" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="248" y="504" font-size="12" font-weight="700" fill="#9d174d">Bm25Cache.get(scope)</text>
+  <text x="248" y="523" font-size="11" fill="#475569">key = (core rev, user X rev)</text>
+  <text x="248" y="539" font-size="11" fill="#475569">LRU of scopes</text>
+
+  <rect x="500" y="480" width="216" height="70" rx="8" fill="#faf5ff" stroke="#db2777" stroke-width="2"/>
+  <text x="512" y="504" font-size="12" font-weight="700" fill="#581c87">VectorIndex.scroll</text>
+  <text x="512" y="523" font-size="11" fill="#475569">filter = core OR user X</text>
+  <text x="512" y="539" font-size="11" fill="#475569">payload only, no vectors</text>
+
+  <rect x="744" y="480" width="210" height="70" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="756" y="504" font-size="12" font-weight="700" fill="#9d174d">tokens per owner</text>
+  <text x="756" y="523" font-size="11" fill="#475569">indexed_text → tokenize</text>
+  <text x="756" y="539" font-size="11" fill="#475569">core tokenised once, shared</text>
+
+  <rect x="982" y="480" width="194" height="70" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="994" y="504" font-size="12" font-weight="700" fill="#9d174d">Bm25Index</text>
+  <text x="994" y="523" font-size="11" fill="#475569">over user X ∪ core</text>
+  <text x="994" y="539" font-size="11" fill="#475569">positive IDF, k1 1.5, b 0.75</text>
+
+  <rect x="500" y="576" width="676" height="52" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="512" y="598" font-size="12" font-weight="700" fill="#9d174d">search: score all → overlap rule → metadata filters → ties on chunk_id → top 30 → RRF</text>
+  <text x="512" y="616" font-size="11" fill="#475569">filters run after scoring, before the cut, so a filter never changes IDF and the cached index serves every filter</text>
+
+  <path d="M208 409 L232 409" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M354 438 L354 476" stroke="#db2777" stroke-width="1.8" fill="none" stroke-dasharray="5 3" marker-end="url(#p)"/>
+  <text x="362" y="463" font-size="10.5" fill="#9d174d">invalidate</text>
+  <path d="M208 515 L232 515" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M472 515 L496 515" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#p)"/>
+  <text x="474" y="508" font-size="10.5" fill="#9d174d">miss</text>
+  <path d="M716 515 L740 515" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#p)"/>
+  <path d="M954 515 L978 515" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#p)"/>
+  <path d="M440 480 C560 446 900 446 1070 476" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#p)"/>
+  <text x="700" y="440" font-size="10.5" fill="#9d174d">hit: reuse the cached index</text>
+  <path d="M1080 550 L1080 572" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#p)"/>
+
+  <text x="28" y="586" font-size="11" fill="#475569">Same isolation filter as the</text>
+  <text x="28" y="602" font-size="11" fill="#475569">dense lane: another user's chunks</text>
+  <text x="28" y="618" font-size="11" fill="#475569">never enter any BM25 index.</text>
+
+  <!-- ===================== Legend ===================== -->
+  <rect x="12" y="660" width="1176" height="48" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <rect x="28" y="675" width="26" height="18" rx="4" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="62" y="688" font-size="12" fill="#0f172a">AI-service step (M1)</text>
+  <rect x="210" y="675" width="26" height="18" rx="4" fill="#faf5ff" stroke="#9333ea"/>
+  <text x="244" y="688" font-size="12" fill="#0f172a">vector store</text>
+  <rect x="350" y="675" width="26" height="18" rx="4" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="384" y="688" font-size="12" fill="#0f172a">new or changed in M2 (pink border)</text>
+  <rect x="620" y="675" width="26" height="18" rx="4" fill="#fff" stroke="#94a3b8"/>
+  <text x="654" y="688" font-size="12" fill="#0f172a">caller / other phase</text>
+  <path d="M800 684 L840 684" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="848" y="688" font-size="12" fill="#0f172a">call</text>
+  <path d="M890 684 L930 684" stroke="#db2777" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#p)"/>
+  <text x="938" y="688" font-size="12" fill="#0f172a">event (invalidate)</text>
+  <path d="M1060 684 L1100 684" stroke="#db2777" stroke-width="1.8" marker-end="url(#p)"/>
+  <text x="1108" y="688" font-size="12" fill="#0f172a">new path</text>
+</svg>

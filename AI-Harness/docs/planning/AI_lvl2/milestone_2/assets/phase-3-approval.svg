@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 3 (Milestone 2) — approve → embed → store: Chroma per-user collections vs Qdrant harness_chunks</title>
+  <desc>Top band, Milestone 1: the backend approve route calls POST /ai/documents/embed. EmbeddingService fetches, parses and chunks the document, then calls collection.delete and collection.add on the owner's Chroma collection (user_id or core_kb). Chroma's OpenAIEmbeddingFunction embeds the whole document inside add, with no batching, backoff or cache. Bottom band, Milestone 2: the same route and EmbeddingService hand the chunks to a new Indexer. The Indexer embeds all chunks through the Embedder port (gateway default, Gemini or local optional, fake for tests) with batching, exponential backoff, a token-limit check and a dimension check. Then it upserts points with uuid5 ids into the single Qdrant collection harness_chunks, filter-deletes stale points of the same document and verifies the result. The Chroma adapter stays selectable behind the VectorIndex port.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#db2777"/></marker>
+  </defs>
+  <rect width="1200" height="800" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 3 — approve → embed → store</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">UC-1 / UC-2 approve-for-embedding. Same backend route and AI contract; the embedding and storage path changes.</text>
+
+  <!-- Legend -->
+  <rect x="790" y="12" width="386" height="50" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="802" y="22" width="22" height="14" rx="3" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="830" y="33" font-size="11" fill="#334155">unchanged from M1</text>
+  <rect x="946" y="22" width="22" height="14" rx="3" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="974" y="33" font-size="11" fill="#334155">new or changed in M2</text>
+  <rect x="802" y="42" width="22" height="14" rx="3" fill="#ffffff" stroke="#db2777" stroke-dasharray="4 2"/>
+  <text x="830" y="53" font-size="11" fill="#334155">kept adapter, selectable by config</text>
+
+  <!-- ===================== Band 1: Milestone 1 ===================== -->
+  <rect x="12" y="72" width="1176" height="318" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="96" font-size="14" font-weight="700" fill="#0f172a">Milestone 1</text>
+  <text x="122" y="96" font-size="12" fill="#64748b">Chroma computes the vectors inside collection.add(); one collection per owner</text>
+
+  <rect x="28" y="120" width="140" height="90" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="42" y="144" font-size="14" font-weight="700" fill="#1e3a8a">Frontend</text>
+  <text x="42" y="166" font-size="12" fill="#0f172a">Approve for</text>
+  <text x="42" y="182" font-size="12" fill="#0f172a">embedding</text>
+
+  <rect x="196" y="120" width="200" height="120" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="210" y="144" font-size="14" font-weight="700" fill="#14532d">Backend :8001</text>
+  <text x="210" y="166" font-size="12" fill="#0f172a">POST /api/files/{doc_id}/</text>
+  <text x="210" y="182" font-size="12" fill="#0f172a">approve-embedding</text>
+  <text x="210" y="204" font-size="11" fill="#475569">ai_client.embed_document()</text>
+  <text x="210" y="222" font-size="11" fill="#475569">status → embedded | failed</text>
+
+  <rect x="424" y="120" width="270" height="236" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="438" y="144" font-size="14" font-weight="700" fill="#7c2d12">AI service :8002</text>
+  <rect x="436" y="154" width="246" height="28" rx="6" fill="#ffffff" stroke="#fdba74"/>
+  <text x="448" y="173" font-size="12" font-weight="600" fill="#0f172a">POST /ai/documents/embed</text>
+  <text x="438" y="204" font-size="12" font-weight="700" fill="#7c2d12">EmbeddingService</text>
+  <text x="438" y="224" font-size="12" fill="#0f172a">a. fetch bytes (BackendClient)</text>
+  <text x="438" y="242" font-size="12" fill="#0f172a">b. parse (P2) · c. chunk (P3)</text>
+  <text x="438" y="260" font-size="12" fill="#0f172a">d. store_for(owner_type, owner_id)</text>
+  <text x="438" y="278" font-size="12" fill="#0f172a">e. replace_document:</text>
+  <text x="452" y="296" font-size="12" fill="#0f172a">collection.delete(where doc_id)</text>
+  <text x="452" y="314" font-size="12" fill="#0f172a">collection.add(ids, docs, metas)</text>
+  <text x="438" y="338" font-size="11" fill="#475569">f. get(where doc_id) → log read-back</text>
+
+  <rect x="722" y="120" width="454" height="236" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="738" y="144" font-size="14" font-weight="700" fill="#581c87">Chroma PersistentClient  (AI/data/chroma)</text>
+  <rect x="738" y="156" width="196" height="124" rx="6" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="750" y="176" font-size="12" font-weight="700" fill="#0f172a">OpenAIEmbeddingFunction</text>
+  <text x="750" y="196" font-size="11" fill="#475569">runs inside add() and query()</text>
+  <text x="750" y="214" font-size="11" fill="#475569">one call per add (all chunks)</text>
+  <text x="750" y="232" font-size="11" fill="#475569">no batching, no backoff</text>
+  <text x="750" y="250" font-size="11" fill="#475569">no query-embedding cache</text>
+  <text x="750" y="268" font-size="11" fill="#475569">dim fixed by model (1536)</text>
+  <rect x="954" y="156" width="206" height="34" rx="6" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="966" y="178" font-size="12" fill="#0f172a">user_alice  (UserDocumentStore)</text>
+  <rect x="954" y="198" width="206" height="34" rx="6" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="966" y="220" font-size="12" fill="#0f172a">user_bob  (UserDocumentStore)</text>
+  <rect x="954" y="240" width="206" height="34" rx="6" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="966" y="262" font-size="12" fill="#0f172a">core_kb  (CoreKBStore)</text>
+  <text x="738" y="302" font-size="11" fill="#475569">one HNSW index per user plus core_kb (cosine)</text>
+  <text x="738" y="320" font-size="11" fill="#475569">string ids {doc_id}:v{version}:{chunk_index}</text>
+  <text x="738" y="338" font-size="11" fill="#475569">metadata §3.7: str / int / float / bool only</text>
+
+  <path d="M168 165 L194 165" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M396 180 L422 180" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M694 305 L720 305" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M934 216 L952 216" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <!-- ===================== Band 2: Milestone 2 ===================== -->
+  <rect x="12" y="402" width="1176" height="384" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="426" font-size="14" font-weight="700" fill="#0f172a">Milestone 2</text>
+  <text x="122" y="426" font-size="12" fill="#64748b">Indexer embeds first through the Embedder port, then writes to one Qdrant collection</text>
+
+  <rect x="28" y="446" width="140" height="90" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="42" y="470" font-size="14" font-weight="700" fill="#1e3a8a">Frontend</text>
+  <text x="42" y="492" font-size="12" fill="#0f172a">Approve for</text>
+  <text x="42" y="508" font-size="12" fill="#0f172a">embedding</text>
+
+  <rect x="196" y="446" width="200" height="120" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="210" y="470" font-size="14" font-weight="700" fill="#14532d">Backend :8001</text>
+  <text x="210" y="492" font-size="12" fill="#0f172a">POST /api/files/{doc_id}/</text>
+  <text x="210" y="508" font-size="12" fill="#0f172a">approve-embedding</text>
+  <text x="210" y="530" font-size="11" fill="#475569">same contract as M1</text>
+  <text x="210" y="548" font-size="11" fill="#475569">failed → reason from report</text>
+
+  <rect x="424" y="446" width="270" height="326" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="438" y="470" font-size="14" font-weight="700" fill="#7c2d12">AI service :8002</text>
+  <rect x="436" y="480" width="246" height="28" rx="6" fill="#ffffff" stroke="#fdba74"/>
+  <text x="448" y="499" font-size="12" font-weight="600" fill="#0f172a">POST /ai/documents/embed  (same)</text>
+  <text x="438" y="530" font-size="12" font-weight="700" fill="#7c2d12">EmbeddingService (kept)</text>
+  <text x="438" y="550" font-size="12" fill="#0f172a">a. fetch bytes · b. parse (P4)</text>
+  <text x="438" y="568" font-size="12" fill="#0f172a">c. typed chunks (P4)</text>
+  <rect x="436" y="580" width="246" height="180" rx="8" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="448" y="602" font-size="12" font-weight="700" fill="#831843">Indexer.index_document (new)</text>
+  <text x="448" y="624" font-size="12" fill="#0f172a">1. embed all chunks → vectors</text>
+  <text x="448" y="644" font-size="12" fill="#0f172a">2. upsert v(N) points, uuid5 ids</text>
+  <text x="448" y="664" font-size="12" fill="#0f172a">3. delete stale: owner + doc_id</text>
+  <text x="462" y="682" font-size="12" fill="#0f172a">AND NOT has_id(new ids)</text>
+  <text x="448" y="702" font-size="12" fill="#0f172a">4. count + versions → IndexReport</text>
+  <text x="448" y="726" font-size="11" fill="#831843">embedding fails → nothing deleted,</text>
+  <text x="448" y="742" font-size="11" fill="#831843">the old version keeps serving</text>
+
+  <rect x="722" y="446" width="214" height="258" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="736" y="468" font-size="14" font-weight="700" fill="#831843">Embedder port</text>
+  <text x="736" y="484" font-size="10.5" fill="#475569">chosen by P1 settings / auto-detect</text>
+  <rect x="734" y="494" width="190" height="34" rx="6" fill="#ffffff" stroke="#f9a8d4"/>
+  <text x="744" y="509" font-size="11" font-weight="600" fill="#0f172a">GatewayEmbedder · default</text>
+  <text x="744" y="523" font-size="10.5" fill="#475569">text-embedding-3-small · 1536</text>
+  <rect x="734" y="534" width="190" height="34" rx="6" fill="#ffffff" stroke="#f9a8d4" stroke-dasharray="4 2"/>
+  <text x="744" y="549" font-size="11" font-weight="600" fill="#0f172a">GeminiEmbedder · optional</text>
+  <text x="744" y="563" font-size="10.5" fill="#475569">gemini-embedding-001 · 3072</text>
+  <rect x="734" y="574" width="190" height="34" rx="6" fill="#ffffff" stroke="#f9a8d4" stroke-dasharray="4 2"/>
+  <text x="744" y="589" font-size="11" font-weight="600" fill="#0f172a">LocalEmbedder · optional</text>
+  <text x="744" y="603" font-size="10.5" fill="#475569">all-MiniLM-L6-v2 · 384</text>
+  <rect x="734" y="614" width="190" height="34" rx="6" fill="#ffffff" stroke="#f9a8d4" stroke-dasharray="4 2"/>
+  <text x="744" y="629" font-size="11" font-weight="600" fill="#0f172a">FakeEmbedder · tests</text>
+  <text x="744" y="643" font-size="10.5" fill="#475569">hash vectors, offline</text>
+  <text x="736" y="668" font-size="11" fill="#0f172a">batch 64 · backoff on 429 / 5xx</text>
+  <text x="736" y="686" font-size="11" fill="#0f172a">≤ 8191 tokens · dimension check</text>
+
+  <rect x="956" y="446" width="220" height="326" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="970" y="468" font-size="14" font-weight="700" fill="#831843">VectorIndex port</text>
+  <rect x="968" y="478" width="196" height="58" rx="6" fill="#ffffff" stroke="#f9a8d4"/>
+  <text x="978" y="496" font-size="12" font-weight="600" fill="#0f172a">QdrantIndex · default</text>
+  <text x="978" y="512" font-size="11" fill="#475569">local mode, one client/process</text>
+  <text x="978" y="528" font-size="11" fill="#475569">path AI/data/qdrant</text>
+  <rect x="968" y="546" width="196" height="132" rx="6" fill="#fce7f3" stroke="#db2777"/>
+  <text x="978" y="566" font-size="13" font-weight="700" fill="#831843">harness_chunks</text>
+  <text x="978" y="584" font-size="11" fill="#0f172a">single collection · cosine</text>
+  <text x="978" y="602" font-size="11" fill="#0f172a">payload indexes:</text>
+  <text x="990" y="618" font-size="11" fill="#0f172a">owner_type, owner_id,</text>
+  <text x="990" y="634" font-size="11" fill="#0f172a">doc_id (keyword)</text>
+  <text x="990" y="650" font-size="11" fill="#0f172a">version (integer)</text>
+  <text x="978" y="668" font-size="11" fill="#475569">+ §3.7 metadata, chunk_id, text</text>
+  <rect x="968" y="690" width="196" height="66" rx="6" fill="#ffffff" stroke="#db2777" stroke-dasharray="4 2"/>
+  <text x="978" y="710" font-size="12" font-weight="600" fill="#0f172a">ChromaIndex · kept</text>
+  <text x="978" y="726" font-size="11" fill="#475569">VECTOR_BACKEND=chroma</text>
+  <text x="978" y="742" font-size="11" fill="#475569">M1 collections, same vectors</text>
+
+  <path d="M168 491 L194 491" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M396 506 L422 506" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M682 626 L720 626" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#b)"/>
+  <text x="686" y="618" font-size="10" fill="#831843">texts</text>
+  <path d="M720 650 L684 650" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#b)"/>
+  <text x="686" y="664" font-size="10" fill="#831843">vectors</text>
+  <path d="M682 722 L954 722" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#b)"/>
+  <text x="742" y="740" font-size="11" fill="#831843">upsert(points) · delete(filter)</text>
+</svg>

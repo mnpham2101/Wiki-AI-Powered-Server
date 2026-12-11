@@ -1,0 +1,88 @@
+<svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .box { fill: #e8f4f8; stroke: #0288d1; stroke-width: 2; }
+      .box-p2 { fill: #fff3e0; stroke: #f57c00; stroke-width: 2; }
+      .label { font-family: sans-serif; font-size: 14px; font-weight: bold; text-anchor: middle; }
+      .arrow { stroke: #333; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+      .dash-arrow { stroke: #999; stroke-width: 2; stroke-dasharray: 5,5; fill: none; marker-end: url(#arrowhead-gray); }
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#333" />
+    </marker>
+    <marker id="arrowhead-gray" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#999" />
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="450" y="25" class="label" font-size="16">Phase Execution Order & Dependencies</text>
+
+  <!-- Critical Path (top) -->
+  <g id="critical-path">
+    <!-- M1 -->
+    <rect x="20" y="60" width="60" height="50" class="box" />
+    <text x="50" y="92" class="label">M1</text>
+
+    <!-- Arrow M1 → P1 -->
+    <path d="M 80 85 L 110 85" class="arrow" />
+
+    <!-- P1 -->
+    <rect x="110" y="60" width="60" height="50" class="box" />
+    <text x="140" y="92" class="label">P1</text>
+
+    <!-- Arrow P1 → P3 -->
+    <path d="M 170 85 L 200 85" class="arrow" />
+
+    <!-- P3 -->
+    <rect x="200" y="60" width="60" height="50" class="box" />
+    <text x="230" y="92" class="label">P3</text>
+    <text x="230" y="108" class="label" font-size="11" fill="#666">(chunking)</text>
+
+    <!-- Arrow P3 → P4 -->
+    <path d="M 260 85 L 290 85" class="arrow" />
+
+    <!-- P4 -->
+    <rect x="290" y="60" width="60" height="50" class="box" />
+    <text x="320" y="92" class="label">P4</text>
+    <text x="320" y="108" class="label" font-size="11" fill="#666">(vector)</text>
+
+    <!-- Arrow P4 → P5 -->
+    <path d="M 350 85 L 380 85" class="arrow" />
+
+    <!-- P5 -->
+    <rect x="380" y="60" width="60" height="50" class="box" />
+    <text x="410" y="92" class="label">P5</text>
+    <text x="410" y="108" class="label" font-size="11" fill="#666">(retrieval)</text>
+
+    <!-- Arrow P5 → P6 -->
+    <path d="M 440 85 L 470 85" class="arrow" />
+
+    <!-- P6 -->
+    <rect x="470" y="60" width="60" height="50" class="box" />
+    <text x="500" y="92" class="label">P6</text>
+    <text x="500" y="108" class="label" font-size="11" fill="#666">(RAG)</text>
+  </g>
+
+  <!-- P2 (parallel) -->
+  <g id="parallel-p2">
+    <!-- P2 box -->
+    <rect x="110" y="170" width="60" height="50" class="box-p2" />
+    <text x="140" y="202" class="label">P2</text>
+    <text x="140" y="218" class="label" font-size="11" fill="#666">(chat)</text>
+
+    <!-- Dashed line from P1 to P2 -->
+    <path d="M 140 110 L 140 170" class="dash-arrow" />
+
+    <!-- Dashed line from P2 to P6 -->
+    <path d="M 170 195 L 470 195 L 500 110" class="dash-arrow" />
+  </g>
+
+  <!-- Legend -->
+  <text x="20" y="270" class="label" font-size="12" text-anchor="start" fill="#333">
+    Critical path (solid): M1 → P1 → P3 → P4 → P5 → P6
+  </text>
+  <text x="20" y="290" class="label" font-size="12" text-anchor="start" fill="#666">
+    P2 runs in parallel (dashed); feeds into P6 output
+  </text>
+</svg>

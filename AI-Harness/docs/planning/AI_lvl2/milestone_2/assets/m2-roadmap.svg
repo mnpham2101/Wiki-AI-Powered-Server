@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 350" width="1300" height="350" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Milestone 2 migration phases and dependencies</title>
+  <desc>Milestone 1 (done) feeds Phase 1. Phase 1 feeds Phase 3 (chunking). Phase 3 feeds Phase 4 (vector store). Phase 4 feeds Phase 5 (retrieval). Phase 5 feeds Phase 6 (RAG). Phase 2 (chat) runs in parallel and feeds Phase 6. Graph RAG (gap section 1.7) is out of scope.</desc>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+  <rect width="1300" height="350" fill="#fff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Milestone 2 — migration phases and dependencies</text>
+  <text x="24" y="54" font-size="12" fill="#64748b">Grey = Milestone 1 baseline. Orange = AI service. Purple = cross-service. § = gap-analysis section.</text>
+
+  <!-- M1 baseline -->
+  <rect x="24" y="140" width="140" height="70" rx="8" fill="#f8fafc" stroke="#475569" stroke-dasharray="5 4"/>
+  <text x="94" y="168" font-size="14" font-weight="700" text-anchor="middle" fill="#0f172a">M1 done</text>
+  <text x="94" y="187" font-size="11" text-anchor="middle" fill="#334155">course-only stack</text>
+  <text x="94" y="203" font-size="11" text-anchor="middle" fill="#334155">Chroma · SQLite · LCEL</text>
+
+  <!-- Critical path: M1 → P1 → P3 → P4 → P5 → P6 -->
+
+  <!-- P1: Setup -->
+  <rect x="210" y="135" width="160" height="80" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="290" y="163" font-size="14" font-weight="700" text-anchor="middle" fill="#4c1d95">P1 · §1.1 §1.3</text>
+  <text x="290" y="183" font-size="11" text-anchor="middle" fill="#334155">settings · ports &amp; adapters</text>
+  <text x="290" y="198" font-size="11" text-anchor="middle" fill="#334155">httpx · function calling · MCP</text>
+
+  <!-- P3: Parsing & Splitting -->
+  <rect x="420" y="135" width="160" height="80" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="500" y="163" font-size="14" font-weight="700" text-anchor="middle" fill="#7c2d12">P3 · §1.4 §1.11</text>
+  <text x="500" y="183" font-size="11" text-anchor="middle" fill="#334155">canonical md · typed chunks</text>
+  <text x="500" y="198" font-size="11" text-anchor="middle" fill="#334155">verify · chunk-review gate</text>
+
+  <!-- P4: Vector Store & Embeddings -->
+  <rect x="630" y="135" width="160" height="80" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="710" y="163" font-size="14" font-weight="700" text-anchor="middle" fill="#7c2d12">P4 · §1.5 §1.6</text>
+  <text x="710" y="183" font-size="11" text-anchor="middle" fill="#334155">embedder adapters</text>
+  <text x="710" y="198" font-size="11" text-anchor="middle" fill="#334155">Chroma → Qdrant</text>
+
+  <!-- P5: Hybrid Retrieval -->
+  <rect x="840" y="135" width="160" height="80" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="920" y="163" font-size="14" font-weight="700" text-anchor="middle" fill="#7c2d12">P5 · §1.8</text>
+  <text x="920" y="183" font-size="11" text-anchor="middle" fill="#334155">dense + BM25 → RRF</text>
+  <text x="920" y="198" font-size="11" text-anchor="middle" fill="#334155">→ reranker</text>
+
+  <!-- P6: RAG Pipeline -->
+  <rect x="1050" y="110" width="180" height="130" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="1140" y="142" font-size="14" font-weight="700" text-anchor="middle" fill="#4c1d95">P6 · §1.11 §1.12</text>
+  <text x="1140" y="162" font-size="11" text-anchor="middle" fill="#334155">citation validation</text>
+  <text x="1140" y="177" font-size="11" text-anchor="middle" fill="#334155">feedback memory · streaming</text>
+  <text x="1140" y="192" font-size="11" text-anchor="middle" fill="#334155">reviewer agents · ragas</text>
+  <text x="1140" y="207" font-size="11" text-anchor="middle" fill="#334155">UC-1 / UC-2 on M2</text>
+
+  <!-- P2: Chat (parallel) -->
+  <rect x="420" y="250" width="160" height="70" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-dasharray="4 4" stroke-width="2"/>
+  <text x="500" y="276" font-size="14" font-weight="700" text-anchor="middle" fill="#7c2d12">P2 · §1.2 §1.9 §1.10</text>
+  <text x="500" y="296" font-size="11" text-anchor="middle" fill="#334155">LLM adapters · SSE · prompt registry</text>
+
+  <!-- Out of scope -->
+  <rect x="1050" y="280" width="180" height="50" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4 4"/>
+  <text x="1140" y="303" font-size="12" font-weight="700" text-anchor="middle" fill="#64748b">§1.7 Graph RAG</text>
+  <text x="1140" y="320" font-size="11" text-anchor="middle" fill="#64748b">out of scope (Milestone 3)</text>
+
+  <!-- Arrows: Critical path -->
+  <g stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)">
+    <!-- M1 → P1 -->
+    <path d="M 164 175 L 210 175"/>
+    <!-- P1 → P3 -->
+    <path d="M 370 175 L 420 175"/>
+    <!-- P3 → P4 -->
+    <path d="M 580 175 L 630 175"/>
+    <!-- P4 → P5 -->
+    <path d="M 790 175 L 840 175"/>
+    <!-- P5 → P6 -->
+    <path d="M 1000 175 L 1050 175"/>
+  </g>
+
+  <!-- Arrow: P2 parallel (dashed) -->
+  <g stroke="#ea580c" stroke-width="1.5" stroke-dasharray="4 4" fill="none" marker-end="url(#a)">
+    <!-- P1 → P2 -->
+    <path d="M 290 215 L 290 240 L 500 240 L 500 250"/>
+    <!-- P2 → P6 -->
+    <path d="M 580 285 L 1000 285 L 1140 240"/>
+  </g>
+
+  <!-- Legend -->
+  <text x="24" y="335" font-size="11" fill="#475569" font-weight="700">Critical path (solid):</text>
+  <text x="24" y="348" font-size="11" fill="#475569">M1 → P1 → P3 → P4 → P5 → P6</text>
+  <text x="500" y="335" font-size="11" fill="#ea580c" font-weight="700">P2 (chat) in parallel (dashed):</text>
+  <text x="500" y="348" font-size="11" fill="#ea580c">P1 → P2 → P6 (feeds output stream)</text>
+</svg>

@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 830" width="1200" height="830" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 1 — tool use: Milestone 1 vs Milestone 2</title>
+  <desc>Top band, Milestone 1: the frontend calls POST /api/chat on the backend, which proxies with a requests-based AIClient to POST /ai/chat on the AI service, which calls chat.completions.create on the course gateway. There is no tool surface: no MCP endpoint and no function calling. Bottom band, Milestone 2: an external MCP client calls POST /api/mcp on the backend. A single ToolRegistry validates the arguments, checks the caller's role, writes an audit row to SQLite tool_invocations and runs the handler. Read tools forward through an httpx AIClient to /ai/retrieve (Phase 5) or /ai/rag/query (Phase 6). In assistant mode the frontend calls POST /api/assistant, which sends role-filtered tool schemas to POST /ai/assistant. run_tool_loop calls chat.completions.create with tools and tool_choice, reads message.tool_calls, and executes each call by sending tools/call back to the backend's /api/mcp through an httpx BackendClient with the end user's X-User-Id, then appends the result as a role tool message and repeats up to TOOL_LOOP_MAX_ROUNDS.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#db2777"/></marker>
+  </defs>
+  <rect width="1200" height="830" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 1 — tool use: Milestone 1 vs Milestone 2</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">Top: M1 is chat only. Bottom: M2 adds an MCP server (backend /api/mcp) and an OpenAI function-calling loop over one tool registry. Pink = new or changed.</text>
+
+  <!-- ============ Milestone 1 band ============ -->
+  <rect x="12" y="72" width="1176" height="214" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="96" font-size="15" font-weight="700" fill="#334155">Milestone 1</text>
+  <text x="130" y="96" font-size="12" fill="#64748b">no tool surface — chat is text in, text out</text>
+
+  <rect x="28" y="112" width="190" height="96" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="44" y="136" font-size="14" font-weight="700" fill="#1e3a8a">Frontend</text>
+  <text x="44" y="160" font-size="12" fill="#0f172a">Chat panel</text>
+  <text x="44" y="180" font-size="11" fill="#475569">POST /api/chat</text>
+
+  <rect x="268" y="112" width="270" height="96" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="284" y="136" font-size="14" font-weight="700" fill="#14532d">Backend (FastAPI :8001)</text>
+  <text x="284" y="160" font-size="12" fill="#0f172a">POST /api/chat (proxy)</text>
+  <text x="284" y="180" font-size="11" fill="#475569">AIClient(http=requests, timeout=60)</text>
+
+  <rect x="588" y="112" width="280" height="96" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="604" y="136" font-size="14" font-weight="700" fill="#7c2d12">AI service (FastAPI :8002)</text>
+  <text x="604" y="160" font-size="12" fill="#0f172a">POST /ai/chat · ChatSession</text>
+  <text x="604" y="180" font-size="11" fill="#475569">get_openai_client() · history resend</text>
+
+  <rect x="918" y="112" width="258" height="96" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="934" y="136" font-size="14" font-weight="700" fill="#581c87">LLM gateway (gpt-4o-mini)</text>
+  <text x="934" y="160" font-size="12" fill="#0f172a">chat.completions.create(</text>
+  <text x="934" y="180" font-size="12" fill="#0f172a">  model, messages) → content</text>
+
+  <path d="M218 160 L266 160" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M538 160 L586 160" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M868 160 L916 160" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <rect x="28" y="222" width="510" height="50" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="5 4"/>
+  <text x="44" y="243" font-size="12" font-weight="600" fill="#64748b">External MCP client / LLM agent</text>
+  <text x="44" y="261" font-size="11" fill="#64748b">no /api/mcp, no tools=[...], no tool_calls — cannot call the harness</text>
+  <text x="588" y="243" font-size="11" fill="#64748b">Gap §1.3: tools=[...], tool_choice, message.tool_calls — GAP</text>
+  <text x="588" y="261" font-size="11" fill="#64748b">Capstone: hand-rolled MCP only, no function calling, no caller identity</text>
+
+  <!-- ============ Milestone 2 band ============ -->
+  <rect x="12" y="302" width="1176" height="470" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="326" font-size="15" font-weight="700" fill="#334155">Milestone 2</text>
+  <text x="130" y="326" font-size="12" fill="#64748b">one tool registry → MCP server + OpenAI function-calling loop · every call role-checked and audited in the backend</text>
+
+  <!-- External MCP client -->
+  <rect x="28" y="346" width="190" height="78" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="44" y="370" font-size="14" font-weight="700" fill="#9d174d">External MCP client</text>
+  <text x="44" y="390" font-size="11" fill="#475569">IDE / agent</text>
+  <text x="44" y="408" font-size="11" fill="#475569">JSON-RPC 2.0 · X-User-Id</text>
+
+  <!-- Frontend -->
+  <rect x="28" y="600" width="190" height="96" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="44" y="624" font-size="14" font-weight="700" fill="#1e3a8a">Frontend</text>
+  <rect x="40" y="636" width="166" height="44" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="1.8"/>
+  <text x="52" y="655" font-size="12" font-weight="600" fill="#9d174d">Assistant (tools) mode</text>
+  <text x="52" y="671" font-size="11" fill="#475569">POST /api/assistant</text>
+
+  <!-- Backend -->
+  <rect x="258" y="346" width="304" height="404" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="274" y="370" font-size="14" font-weight="700" fill="#14532d">Backend (FastAPI :8001)</text>
+  <text x="274" y="387" font-size="11" fill="#475569">only public API · no AI imports</text>
+
+  <rect x="274" y="398" width="272" height="44" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="1.8"/>
+  <text x="286" y="416" font-size="12" font-weight="700" fill="#9d174d">POST /api/mcp</text>
+  <text x="286" y="433" font-size="11" fill="#475569">initialize · tools/list · tools/call · ping</text>
+
+  <rect x="274" y="452" width="272" height="62" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="1.8"/>
+  <text x="286" y="471" font-size="12" font-weight="700" fill="#9d174d">ToolRegistry (tools/registry.py)</text>
+  <text x="286" y="488" font-size="11" fill="#475569">ToolSpec: args_model → JSON Schema</text>
+  <text x="286" y="504" font-size="11" fill="#475569">→ MCP inputSchema · OpenAI parameters</text>
+
+  <rect x="274" y="524" width="272" height="44" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="1.8"/>
+  <text x="286" y="542" font-size="12" font-weight="700" fill="#9d174d">role check (min_role) + audit</text>
+  <text x="286" y="559" font-size="11" fill="#475569">SQLite tool_invocations · tool.called</text>
+
+  <rect x="274" y="578" width="272" height="44" rx="6" fill="#ffffff" stroke="#86efac"/>
+  <text x="286" y="596" font-size="12" font-weight="600" fill="#0f172a">handlers → existing services</text>
+  <text x="286" y="613" font-size="11" fill="#475569">files (P1A) · SQLite documents · health</text>
+
+  <rect x="274" y="632" width="272" height="44" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="1.8"/>
+  <text x="286" y="650" font-size="12" font-weight="700" fill="#9d174d">AIClient — httpx.Client (pooled)</text>
+  <text x="286" y="667" font-size="11" fill="#475569">retrieve() · ask() · assistant()</text>
+
+  <rect x="274" y="686" width="272" height="44" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="1.8"/>
+  <text x="286" y="704" font-size="12" font-weight="700" fill="#9d174d">POST /api/assistant</text>
+  <text x="286" y="721" font-size="11" fill="#475569">sends role-filtered tool schemas</text>
+
+  <path d="M410 442 L410 450" stroke="#475569" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+  <path d="M410 514 L410 522" stroke="#475569" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+  <path d="M410 568 L410 576" stroke="#475569" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+  <path d="M410 622 L410 630" stroke="#475569" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+
+  <!-- AI service -->
+  <rect x="602" y="346" width="300" height="404" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="618" y="370" font-size="14" font-weight="700" fill="#7c2d12">AI service (FastAPI :8002)</text>
+  <text x="618" y="387" font-size="11" fill="#475569">internal · not public</text>
+
+  <rect x="618" y="398" width="250" height="44" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="1.8"/>
+  <text x="630" y="416" font-size="12" font-weight="700" fill="#9d174d">BackendClient — httpx.Client</text>
+  <text x="630" y="433" font-size="11" fill="#475569">tools/call as the end user (X-User-Id)</text>
+
+  <rect x="618" y="452" width="250" height="44" rx="6" fill="#ffffff" stroke="#fdba74"/>
+  <text x="630" y="470" font-size="12" font-weight="600" fill="#0f172a">POST /ai/retrieve</text>
+  <text x="630" y="487" font-size="11" fill="#475569">workspace_search → evidence (P5)</text>
+
+  <rect x="618" y="506" width="250" height="44" rx="6" fill="#ffffff" stroke="#fdba74"/>
+  <text x="630" y="524" font-size="12" font-weight="600" fill="#0f172a">POST /ai/rag/query</text>
+  <text x="630" y="541" font-size="11" fill="#475569">query_workspace → answer (P6)</text>
+
+  <rect x="618" y="560" width="250" height="34" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="1.8"/>
+  <text x="630" y="582" font-size="12" font-weight="700" fill="#9d174d">POST /ai/assistant</text>
+
+  <rect x="618" y="604" width="250" height="134" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.8"/>
+  <text x="630" y="624" font-size="12" font-weight="700" fill="#9d174d">run_tool_loop (ai/tools/loop.py)</text>
+  <text x="636" y="644" font-size="11" fill="#0f172a">1. create(messages, tools=[...],</text>
+  <text x="636" y="660" font-size="11" fill="#0f172a">    tool_choice="auto" or forced)</text>
+  <text x="636" y="678" font-size="11" fill="#0f172a">2. message.tool_calls → json.loads</text>
+  <text x="636" y="696" font-size="11" fill="#0f172a">3. reject names not offered</text>
+  <text x="636" y="714" font-size="11" fill="#0f172a">4. append role="tool" → repeat</text>
+  <text x="636" y="730" font-size="11" fill="#475569">    at most TOOL_LOOP_MAX_ROUNDS (4)</text>
+
+  <path d="M743 594 L743 602" stroke="#475569" stroke-width="1.4" fill="none" marker-end="url(#a)"/>
+  <!-- loop -> BackendClient (internal) -->
+  <path d="M868 616 L884 616 L884 420 L870 420" stroke="#db2777" stroke-width="1.6" stroke-dasharray="5 3" fill="none" marker-end="url(#p)"/>
+
+  <!-- LLM gateway -->
+  <rect x="942" y="604" width="234" height="120" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="958" y="628" font-size="14" font-weight="700" fill="#581c87">LLM gateway</text>
+  <text x="958" y="646" font-size="11" fill="#475569">ToolCallingLLM (P2 adapter)</text>
+  <text x="958" y="666" font-size="12" fill="#0f172a">chat.completions.create(</text>
+  <text x="958" y="684" font-size="12" fill="#0f172a">  tools, tool_choice)</text>
+  <text x="958" y="704" font-size="12" fill="#0f172a">→ message.tool_calls</text>
+
+  <!-- Legend -->
+  <rect x="942" y="346" width="234" height="236" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="958" y="368" font-size="13" font-weight="700" fill="#0f172a">Legend</text>
+  <rect x="958" y="380" width="22" height="14" rx="3" fill="#fdf2f8" stroke="#db2777" stroke-width="1.8"/>
+  <text x="988" y="392" font-size="11" fill="#0f172a">new / changed in M2</text>
+  <rect x="958" y="404" width="22" height="14" rx="3" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="988" y="416" font-size="11" fill="#0f172a">kept from M1 / other phase</text>
+  <path d="M958 438 L982 438" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="988" y="442" font-size="11" fill="#0f172a">request</text>
+  <path d="M958 460 L982 460" stroke="#db2777" stroke-width="1.6" stroke-dasharray="5 3" fill="none" marker-end="url(#p)"/>
+  <text x="988" y="464" font-size="11" fill="#0f172a">tool call back to backend</text>
+  <text x="958" y="490" font-size="11" fill="#475569">MCP path: 1 → 2</text>
+  <text x="958" y="508" font-size="11" fill="#475569">Assistant path: A → B → C/D → E</text>
+  <text x="958" y="526" font-size="11" fill="#475569">E re-enters /api/mcp, so both</text>
+  <text x="958" y="542" font-size="11" fill="#475569">paths share one registry,</text>
+  <text x="958" y="558" font-size="11" fill="#475569">one role check, one audit table.</text>
+
+  <!-- M2 arrows -->
+  <path d="M218 385 L272 418" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="236" y="392" font-size="12" font-weight="700" fill="#0f172a">1</text>
+
+  <path d="M546 648 C584 648 584 474 616 474" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M546 656 C590 656 590 528 616 528" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="566" y="500" font-size="12" font-weight="700" fill="#0f172a">2</text>
+
+  <path d="M206 658 C240 658 240 708 272 708" stroke="#db2777" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+  <text x="226" y="700" font-size="12" font-weight="700" fill="#9d174d">A</text>
+
+  <path d="M546 712 C598 712 598 577 616 577" stroke="#db2777" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+  <text x="566" y="736" font-size="12" font-weight="700" fill="#9d174d">B</text>
+
+  <path d="M868 646 L940 646" stroke="#db2777" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+  <text x="898" y="640" font-size="12" font-weight="700" fill="#9d174d">C</text>
+  <path d="M940 690 L870 690" stroke="#db2777" stroke-width="1.6" fill="none" marker-end="url(#p)"/>
+  <text x="898" y="706" font-size="12" font-weight="700" fill="#9d174d">D</text>
+
+  <path d="M618 420 L548 420" stroke="#db2777" stroke-width="1.6" stroke-dasharray="5 3" fill="none" marker-end="url(#p)"/>
+  <text x="576" y="412" font-size="12" font-weight="700" fill="#9d174d">E</text>
+
+  <!-- Captions -->
+  <text x="24" y="796" font-size="11" fill="#475569">1 MCP tools/call → ToolRegistry validates args → role check + audit row → handler · 2 read tools forward to the AI service over httpx (workspace_search → P5, query_workspace → P6)</text>
+  <text x="24" y="814" font-size="11" fill="#475569">A–B assistant request with role-filtered tool schemas · C create(tools, tool_choice) · D message.tool_calls · E each call re-enters /api/mcp as the end user; result appended as role="tool"</text>
+</svg>

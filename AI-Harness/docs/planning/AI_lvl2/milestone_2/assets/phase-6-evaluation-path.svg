@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 6 — evaluation path: Milestone 1 vs Milestone 2</title>
+  <desc>Top band, Milestone 1: the only quality check is pytest. questions.json feeds the in-process harness, which calls /api/ask and /ai/rag/query with the echo fake or the real LLM, then asserts v1 and v2 fact substrings; the result is a pass or fail in the CI log and nothing is stored. Bottom band, Milestone 2: golden cases with reference answers are posted by a curator or system admin to /api/eval/runs; the backend loops over the cases one at a time, isolating errors; for each case the AI service endpoint /ai/eval/case runs the real answer pipeline (the same one /api/ask uses), then the persona ReviewerAgent judges and, optionally, ragas metrics and a scipy cosine check; the verdict bundle returns to the backend, which stores the run in SQLite as pending_review; a human approves or rejects it, and the summary counts approved runs only.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+  </defs>
+  <rect width="1200" height="800" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 6 — evaluation path: Milestone 1 vs Milestone 2</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">M1 checks answers only with pytest substrings. M2 adds stored, judged, human-approved evaluation runs over the real answer pipeline, plus ragas.</text>
+
+  <!-- ===================== Milestone 1 band ===================== -->
+  <rect x="12" y="72" width="1176" height="226" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="96" font-size="15" font-weight="700" fill="#334155">Milestone 1</text>
+  <text x="130" y="96" font-size="12" fill="#64748b">course design (planned) — UC-1 / UC-2 integration tests are the only quality check</text>
+  <text x="28" y="120" font-size="11" font-weight="700" fill="#64748b">TEST DATA</text>
+  <text x="192" y="120" font-size="11" font-weight="700" fill="#14532d">PYTEST HARNESS (integration_tests/)</text>
+  <text x="520" y="120" font-size="11" font-weight="700" fill="#64748b">ASSERTIONS</text>
+
+  <rect x="28" y="128" width="148" height="64" rx="6" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="38" y="148" font-size="12" font-weight="700" fill="#0f172a">questions.json</text>
+  <text x="38" y="166" font-size="11" fill="#334155">5 Q + 1 core question</text>
+  <text x="38" y="182" font-size="11" fill="#475569">v1/v2_expected strings</text>
+
+  <rect x="192" y="128" width="148" height="64" rx="6" fill="#f0fdf4" stroke="#16a34a"/>
+  <text x="202" y="148" font-size="12" font-weight="700" fill="#0f172a">Harness (P6-08)</text>
+  <text x="202" y="166" font-size="11" fill="#334155">backend + AI apps</text>
+  <text x="202" y="182" font-size="11" fill="#475569">in-process TestClients</text>
+
+  <rect x="356" y="128" width="148" height="64" rx="6" fill="#fff7ed" stroke="#ea580c"/>
+  <text x="366" y="148" font-size="12" font-weight="700" fill="#0f172a">/api/ask → /ai/rag</text>
+  <text x="366" y="166" font-size="11" fill="#334155">offline: echo fake LLM</text>
+  <text x="366" y="182" font-size="11" fill="#475569">@live: real gateway</text>
+
+  <rect x="520" y="128" width="148" height="64" rx="6" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="530" y="148" font-size="12" font-weight="700" fill="#0f172a">Substring asserts</text>
+  <text x="530" y="166" font-size="11" fill="#334155">v2 facts present</text>
+  <text x="530" y="182" font-size="11" fill="#475569">v1 facts gone (UC-2)</text>
+
+  <rect x="684" y="128" width="148" height="64" rx="6" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="694" y="148" font-size="12" font-weight="700" fill="#0f172a">pytest result</text>
+  <text x="694" y="166" font-size="11" fill="#334155">pass / fail in CI log</text>
+  <text x="694" y="182" font-size="11" fill="#475569">nothing stored</text>
+
+  <rect x="848" y="128" width="324" height="64" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="4 4"/>
+  <text x="858" y="148" font-size="12" font-weight="700" fill="#64748b">Not in M1</text>
+  <text x="858" y="166" font-size="11" fill="#64748b">no LLM judge · no metrics · no stored runs</text>
+  <text x="858" y="182" font-size="11" fill="#64748b">no human sign-off · no batch evaluation</text>
+
+  <g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M176 160 L190 160"/>
+    <path d="M340 160 L354 160"/>
+    <path d="M504 160 L518 160"/>
+    <path d="M668 160 L682 160"/>
+  </g>
+  <text x="28" y="230" font-size="11" fill="#64748b">Quality is binary: a fact substring is in the answer or it is not. Faithfulness, relevance and retrieval quality are never measured, and a run leaves no record.</text>
+  <text x="28" y="250" font-size="11" fill="#64748b">Kept in M2 as the offline regression gate, with a citing fake LLM in place of the echo fake (the echo would fail citation validation).</text>
+
+  <!-- ===================== Milestone 2 band ===================== -->
+  <rect x="12" y="314" width="1176" height="272" rx="12" fill="#ffffff" stroke="#db2777" stroke-width="1.5"/>
+  <text x="28" y="338" font-size="15" font-weight="700" fill="#9d174d">Milestone 2</text>
+  <text x="130" y="338" font-size="12" fill="#64748b">storage and approval in the backend (D1, D2) · judging in the AI service · roles from X-User-Id</text>
+  <text x="28" y="362" font-size="11" font-weight="700" fill="#1e3a8a">TEST DATA · UI</text>
+  <text x="204" y="362" font-size="11" font-weight="700" fill="#14532d">BACKEND :8001</text>
+  <text x="602" y="362" font-size="11" font-weight="700" fill="#7c2d12">AI SERVICE :8002</text>
+
+  <!-- Row A (left to right) -->
+  <rect x="28" y="370" width="160" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="38" y="391" font-size="12" font-weight="700" fill="#0f172a">Golden cases</text>
+  <text x="38" y="410" font-size="11" fill="#334155">questions.json + refs</text>
+  <text x="38" y="427" font-size="11" fill="#475569">+ expected doc_ids</text>
+
+  <rect x="204" y="370" width="190" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="214" y="391" font-size="12" font-weight="700" fill="#0f172a">POST /api/eval/runs</text>
+  <text x="214" y="410" font-size="11" fill="#334155">curator · system_admin</text>
+  <text x="214" y="427" font-size="11" fill="#475569">one case or cases[]</text>
+
+  <rect x="410" y="370" width="176" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="420" y="391" font-size="12" font-weight="700" fill="#0f172a">Per-case loop</text>
+  <text x="420" y="410" font-size="11" fill="#334155">≤ EVAL_BATCH_MAX, backoff</text>
+  <text x="420" y="427" font-size="11" fill="#475569">error → eval_batch_errors</text>
+
+  <rect x="602" y="370" width="190" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="612" y="391" font-size="12" font-weight="700" fill="#0f172a">POST /ai/eval/case</text>
+  <text x="612" y="410" font-size="11" fill="#334155">run_eval_case()</text>
+  <text x="612" y="427" font-size="11" fill="#475569">engine · mode · review_modes</text>
+
+  <rect x="808" y="370" width="176" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="818" y="391" font-size="12" font-weight="700" fill="#0f172a">Real answer pipeline</text>
+  <text x="818" y="410" font-size="11" fill="#334155">same code as /api/ask</text>
+  <text x="818" y="427" font-size="11" fill="#475569">incl. citation check</text>
+
+  <rect x="1000" y="370" width="172" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="1010" y="391" font-size="12" font-weight="700" fill="#0f172a">ReviewerAgent judges</text>
+  <text x="1010" y="410" font-size="11" fill="#334155">general + grounding</text>
+  <text x="1010" y="427" font-size="11" fill="#475569">defensive JSON parsing</text>
+
+  <!-- Stores / other-phase strips between rows -->
+  <rect x="204" y="452" width="382" height="28" rx="6" fill="#fce7f3" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="214" y="471" font-size="11" font-weight="600" fill="#581c87">SQLite eval_runs · eval_reviews · eval_batch_errors (D2)</text>
+  <rect x="808" y="452" width="176" height="28" rx="6" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="818" y="471" font-size="11" font-weight="600" fill="#713f12">P5 retriever · P2 LLM</text>
+  <rect x="1000" y="452" width="120" height="28" rx="6" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="1010" y="471" font-size="11" font-weight="600" fill="#713f12">EVAL_LLM (P1)</text>
+
+  <!-- Row B (right to left) -->
+  <rect x="1000" y="492" width="172" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2" stroke-dasharray="6 3"/>
+  <text x="1010" y="513" font-size="11" font-weight="700" fill="#0f172a">ragas (beyond capstone)</text>
+  <text x="1010" y="532" font-size="11" fill="#334155">faithfulness, relevancy,</text>
+  <text x="1010" y="549" font-size="11" fill="#475569">ctx precision, ctx recall</text>
+
+  <rect x="602" y="492" width="382" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="612" y="513" font-size="12" font-weight="700" fill="#0f172a">Verdict bundle → backend</text>
+  <text x="612" y="532" font-size="11" fill="#334155">answer, sources, grounded, reviews[pass|fail|uncertain]</text>
+  <text x="612" y="549" font-size="11" fill="#475569">metrics{ragas…, optional scipy cosine}</text>
+
+  <rect x="410" y="492" width="176" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="420" y="513" font-size="12" font-weight="700" fill="#0f172a">Persist run</text>
+  <text x="420" y="532" font-size="11" fill="#334155">status = pending_review</text>
+  <text x="420" y="549" font-size="11" fill="#475569">one review row per judge</text>
+
+  <rect x="204" y="492" width="190" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="214" y="513" font-size="12" font-weight="700" fill="#0f172a">Human approve / reject</text>
+  <text x="214" y="532" font-size="11" fill="#334155">decided_by = X-User-Id</text>
+  <text x="214" y="549" font-size="11" fill="#475569">pending only, else 409</text>
+
+  <rect x="28" y="492" width="160" height="70" rx="6" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="38" y="513" font-size="12" font-weight="700" fill="#0f172a">Eval summary</text>
+  <text x="38" y="532" font-size="11" fill="#334155">approved runs only</text>
+  <text x="38" y="549" font-size="11" fill="#475569">pass rates · mean ragas</text>
+
+  <g stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M188 405 L202 405"/>
+    <path d="M394 405 L408 405"/>
+    <path d="M586 405 L600 405"/>
+    <path d="M792 405 L806 405"/>
+    <path d="M984 405 L998 405"/>
+    <path d="M1146 440 L1146 490"/>
+    <path d="M1000 527 L986 527"/>
+    <path d="M602 527 L588 527"/>
+    <path d="M410 527 L396 527"/>
+    <path d="M204 527 L190 527"/>
+  </g>
+  <text x="1124" y="470" font-size="10" fill="#475569">if on</text>
+  <g stroke="#9333ea" stroke-width="1.4" fill="none" stroke-dasharray="5 3" marker-end="url(#a)">
+    <path d="M498 492 L498 482"/>
+    <path d="M299 492 L299 482"/>
+    <path d="M896 440 L896 450"/>
+    <path d="M1060 440 L1060 450"/>
+  </g>
+  <text x="503" y="490" font-size="10" fill="#581c87">insert</text>
+  <text x="304" y="490" font-size="10" fill="#581c87">update</text>
+
+  <!-- Legend and notes -->
+  <rect x="12" y="602" width="1176" height="186" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="626" font-size="14" font-weight="700" fill="#0f172a">Legend</text>
+  <rect x="28" y="638" width="28" height="16" rx="3" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="64" y="651" font-size="11" fill="#334155">M1 node</text>
+  <rect x="140" y="638" width="28" height="16" rx="3" fill="#fce7f3" stroke="#db2777" stroke-width="2"/>
+  <text x="176" y="651" font-size="11" fill="#334155">new in Phase 6</text>
+  <rect x="290" y="638" width="28" height="16" rx="3" fill="#fce7f3" stroke="#db2777" stroke-width="2" stroke-dasharray="6 3"/>
+  <text x="326" y="651" font-size="11" fill="#334155">new, optional (off by default)</text>
+  <rect x="510" y="638" width="28" height="16" rx="3" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="546" y="651" font-size="11" fill="#334155">provided by another M2 phase (P1, P2, P5)</text>
+  <path d="M820 646 L860 646" stroke="#9333ea" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#a)"/>
+  <text x="866" y="651" font-size="11" fill="#334155">storage access / port used</text>
+
+  <text x="28" y="680" font-size="12" font-weight="700" fill="#0f172a">What differs</text>
+  <text x="28" y="700" font-size="11" fill="#334155">1. Each case runs the same pipeline as /api/ask, so verdicts include refusals. The capstone TestAgent re-implemented retrieve → render → complete and skipped validation.</text>
+  <text x="28" y="718" font-size="11" fill="#334155">2. The backend loops case by case: a failure goes to eval_batch_errors and the loop continues; finished runs are already in SQLite (capstone: fixed 3.5 s sleep, JSON file).</text>
+  <text x="28" y="736" font-size="11" fill="#334155">3. Personas: general + grounding by default; the ASPICE pack (traceability, consistency, verifiability) loads only with EVAL_PERSONA_PACKS=aspice.</text>
+  <text x="28" y="754" font-size="11" fill="#334155">4. A verdict counts only after a curator or system_admin approves it; the approver comes from X-User-Id, never from the request body.</text>
+  <text x="28" y="778" font-size="11" fill="#64748b">Offline tests use FakeLLM judges and FakeAnswerEvaluator; ragas and real judges run only under @pytest.mark.live. LangSmith and DeepEval are Milestone 3.</text>
+</svg>

@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 2 — chat request path: blocking reply (Milestone 1) versus streamed SSE through the LLM port (Milestone 2)</title>
+  <desc>Milestone 1: the frontend posts JSON to POST /api/chat; the backend AIClient (requests) posts to POST /ai/chat; the AI service looks up the in-memory SessionStore, ChatSession.ask calls chat_completion on the OpenAI client pointed at the course gateway, and one JSON body returns only after the whole completion. Milestone 2: the frontend streamChat reads the response body with a reader and can cancel with AbortController; the backend POST /api/chat/stream checks the owner, loads history from SQLite and relays the AI service stream with httpx, persisting the turn on the final event; the AI service POST /ai/chat/stream trims history with tiktoken, renders the chat prompt from the registry and calls the LLM port, whose OpenAI adapter uses AsyncOpenAI with stream=True and whose optional Gemini adapter is chosen by settings. Events start, delta, final and error flow back unchanged to the browser. The blocking routes are kept.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#db2777"/></marker>
+  </defs>
+  <rect width="1200" height="780" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 2 — chat request: blocking reply → streamed SSE through the LLM port</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">Same three processes: frontend → backend :8001 (only public API) → AI service :8002. Numbers = call order; dashed = data flowing back.</text>
+
+  <!-- ===================== Milestone 1 band ===================== -->
+  <rect x="12" y="72" width="1176" height="250" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="96" font-size="15" font-weight="700" fill="#334155">Milestone 1</text>
+  <text x="128" y="96" font-size="12" fill="#64748b">blocking request/response: the user sees nothing until the whole completion is back</text>
+
+  <rect x="28" y="112" width="220" height="150" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="44" y="136" font-size="15" font-weight="700" fill="#1e3a8a">Frontend</text>
+  <rect x="44" y="150" width="188" height="46" rx="6" fill="#fff" stroke="#93c5fd"/>
+  <text x="56" y="169" font-size="12" font-weight="600" fill="#0f172a">api/chat.ts</text>
+  <text x="56" y="186" font-size="11" fill="#475569">POST JSON, await the reply</text>
+  <rect x="44" y="204" width="188" height="46" rx="6" fill="#fff" stroke="#93c5fd"/>
+  <text x="56" y="223" font-size="12" fill="#0f172a">chat panel</text>
+  <text x="56" y="240" font-size="11" fill="#475569">renders the full reply at once</text>
+
+  <rect x="290" y="112" width="250" height="150" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="306" y="136" font-size="15" font-weight="700" fill="#14532d">Backend (FastAPI :8001)</text>
+  <rect x="306" y="150" width="218" height="46" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="318" y="169" font-size="12" font-weight="600" fill="#0f172a">POST /api/chat</text>
+  <text x="318" y="186" font-size="11" fill="#475569">{session_id?, message} · proxy only</text>
+  <rect x="306" y="204" width="218" height="46" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="318" y="223" font-size="12" fill="#0f172a">ai_client.AIClient.chat</text>
+  <text x="318" y="240" font-size="11" fill="#475569">requests · timeout 60 s</text>
+
+  <rect x="582" y="112" width="360" height="150" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="598" y="136" font-size="15" font-weight="700" fill="#7c2d12">AI service (FastAPI :8002)</text>
+  <rect x="598" y="150" width="328" height="46" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="610" y="169" font-size="12" font-weight="600" fill="#0f172a">POST /ai/chat  (api/routes_chat.py)</text>
+  <text x="610" y="186" font-size="11" fill="#475569">SessionStore.get_or_create → ChatSession.ask</text>
+  <rect x="598" y="204" width="328" height="46" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="610" y="223" font-size="12" fill="#0f172a">chat_completion(client, model, messages)</text>
+  <text x="610" y="240" font-size="11" fill="#475569">OpenAI(base_url) · retry 429 after 1 s, 2 s</text>
+
+  <rect x="984" y="112" width="192" height="150" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="1000" y="136" font-size="15" font-weight="700" fill="#581c87">LLM provider</text>
+  <rect x="1000" y="150" width="160" height="46" rx="6" fill="#fff" stroke="#c4b5fd"/>
+  <text x="1012" y="169" font-size="12" font-weight="600" fill="#0f172a">Course gateway</text>
+  <text x="1012" y="186" font-size="11" fill="#475569">LLM_BASE_URL</text>
+  <rect x="1000" y="204" width="160" height="46" rx="6" fill="#fff" stroke="#c4b5fd"/>
+  <text x="1012" y="223" font-size="12" fill="#0f172a">chat.completions</text>
+  <text x="1012" y="240" font-size="11" fill="#475569">.create(model, messages)</text>
+
+  <path d="M232 173 L304 173" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="262" y="166" font-size="12" font-weight="700" fill="#0f172a">1</text>
+  <path d="M524 227 C560 227 560 173 596 173" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="560" y="196" font-size="12" font-weight="700" fill="#0f172a">2</text>
+  <path d="M926 227 L998 227" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="956" y="220" font-size="12" font-weight="700" fill="#0f172a">3</text>
+  <path d="M1080 262 L1080 290 L138 290 L138 264" stroke="#475569" stroke-width="1.6" fill="none" stroke-dasharray="5 3" marker-end="url(#a)"/>
+  <text x="300" y="310" font-size="11" fill="#475569">4  one JSON body {session_id, reply, turns} after the full completion · no partial text, no cancel</text>
+
+  <!-- ===================== Milestone 2 band ===================== -->
+  <rect x="12" y="338" width="1176" height="362" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="362" font-size="15" font-weight="700" fill="#334155">Milestone 2</text>
+  <text x="128" y="362" font-size="12" fill="#64748b">tokens stream as SSE events from the provider to the browser; the blocking routes stay for scripts and tests</text>
+
+  <rect x="28" y="378" width="220" height="210" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="44" y="402" font-size="15" font-weight="700" fill="#1e3a8a">Frontend</text>
+  <rect x="44" y="416" width="188" height="62" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="56" y="435" font-size="12" font-weight="600" fill="#0f172a">api/chat.ts streamChat()</text>
+  <text x="56" y="451" font-size="11" fill="#475569">fetch POST + body.getReader()</text>
+  <text x="56" y="467" font-size="11" fill="#475569">parses start / delta / final</text>
+  <rect x="44" y="486" width="188" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="56" y="505" font-size="12" fill="#0f172a">Cancel → AbortController</text>
+  <text x="56" y="522" font-size="11" fill="#475569">partial text kept, "Cancelled"</text>
+  <rect x="44" y="540" width="188" height="36" rx="6" fill="#fff" stroke="#93c5fd"/>
+  <text x="56" y="563" font-size="12" fill="#0f172a">chat panel: delta by delta</text>
+
+  <rect x="290" y="378" width="250" height="270" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="306" y="402" font-size="15" font-weight="700" fill="#14532d">Backend (FastAPI :8001)</text>
+  <rect x="306" y="416" width="218" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="318" y="435" font-size="12" font-weight="600" fill="#0f172a">POST /api/chat/stream</text>
+  <text x="318" y="452" font-size="11" fill="#475569">owner check · history from SQLite</text>
+  <rect x="306" y="470" width="218" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="318" y="489" font-size="12" fill="#0f172a">ai_proxy relay (httpx stream)</text>
+  <text x="318" y="506" font-size="11" fill="#475569">forwards SSE bytes unchanged</text>
+  <rect x="306" y="524" width="218" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="318" y="543" font-size="12" fill="#0f172a">on event: final</text>
+  <text x="318" y="560" font-size="11" fill="#475569">store the turn in chat_messages</text>
+  <rect x="306" y="578" width="218" height="56" rx="6" fill="#fff" stroke="#86efac"/>
+  <text x="318" y="598" font-size="12" fill="#0f172a">POST /api/chat  (kept)</text>
+  <text x="318" y="615" font-size="11" fill="#475569">blocking JSON, same contract</text>
+
+  <rect x="582" y="378" width="360" height="300" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="598" y="402" font-size="15" font-weight="700" fill="#7c2d12">AI service (FastAPI :8002)</text>
+  <rect x="598" y="416" width="328" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="610" y="435" font-size="12" font-weight="600" fill="#0f172a">POST /ai/chat/stream  (api/sse.py)</text>
+  <text x="610" y="452" font-size="11" fill="#475569">events: start · delta · final · error {code}</text>
+  <rect x="598" y="470" width="328" height="46" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="610" y="489" font-size="12" fill="#0f172a">trim_history  (tiktoken, kept from M1)</text>
+  <text x="610" y="506" font-size="11" fill="#475569">history arrives from the backend on every call</text>
+  <rect x="598" y="524" width="328" height="36" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="610" y="547" font-size="12" fill="#0f172a">registry.render("chat", version) → messages</text>
+  <rect x="598" y="568" width="328" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="610" y="587" font-size="12" font-weight="600" fill="#0f172a">LLM port (Protocol)</text>
+  <text x="610" y="604" font-size="11" fill="#475569">complete · stream · astream · typed LLMError</text>
+  <rect x="598" y="622" width="160" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="610" y="641" font-size="12" fill="#0f172a">OpenAIChatLLM</text>
+  <text x="610" y="658" font-size="11" fill="#475569">AsyncOpenAI, stream=True</text>
+  <rect x="766" y="622" width="160" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="778" y="641" font-size="12" fill="#0f172a">GeminiChatLLM</text>
+  <text x="778" y="658" font-size="11" fill="#475569">optional, env / auto-detect</text>
+
+  <rect x="984" y="378" width="192" height="210" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="1000" y="402" font-size="15" font-weight="700" fill="#581c87">LLM provider</text>
+  <rect x="1000" y="416" width="160" height="46" rx="6" fill="#fff" stroke="#c4b5fd"/>
+  <text x="1012" y="435" font-size="12" font-weight="600" fill="#0f172a">Course gateway</text>
+  <text x="1012" y="452" font-size="11" fill="#475569">default · LLM_API_KEY</text>
+  <rect x="1000" y="470" width="160" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="1012" y="489" font-size="12" fill="#0f172a">stream=True</text>
+  <text x="1012" y="506" font-size="11" fill="#475569">chunk.choices[0].delta</text>
+  <rect x="1000" y="524" width="160" height="46" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="1012" y="543" font-size="12" fill="#0f172a">Gemini API</text>
+  <text x="1012" y="560" font-size="11" fill="#475569">optional second provider</text>
+
+  <path d="M232 445 L304 439" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="262" y="434" font-size="12" font-weight="700" fill="#0f172a">1</text>
+  <path d="M524 493 C562 493 558 439 596 439" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="556" y="472" font-size="12" font-weight="700" fill="#0f172a">2</text>
+  <path d="M926 591 C964 591 960 447 998 447" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="966" y="520" font-size="12" font-weight="700" fill="#0f172a">3</text>
+  <path d="M926 604 C966 604 962 547 998 547" stroke="#475569" stroke-width="1.4" fill="none" stroke-dasharray="2 3" marker-end="url(#a)"/>
+  <path d="M1080 588 L1080 688 L138 688 L138 590" stroke="#db2777" stroke-width="1.8" fill="none" stroke-dasharray="5 3" marker-end="url(#p)"/>
+  <text x="300" y="666" font-size="11" font-weight="600" fill="#9d174d">4  start · delta × n · final</text>
+  <text x="300" y="680" font-size="11" fill="#9d174d">{reply, turns, trimmed, usage}</text>
+
+  <!-- ===================== Legend ===================== -->
+  <rect x="12" y="712" width="1176" height="56" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+  <rect x="28" y="731" width="26" height="18" rx="4" fill="#fff" stroke="#94a3b8"/>
+  <text x="62" y="744" font-size="12" fill="#0f172a">unchanged / kept from M1</text>
+  <rect x="236" y="731" width="26" height="18" rx="4" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="270" y="744" font-size="12" fill="#0f172a">new or changed in M2</text>
+  <path d="M430 740 L470 740" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="478" y="744" font-size="12" fill="#0f172a">request</text>
+  <path d="M548 740 L588 740" stroke="#db2777" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#p)"/>
+  <text x="596" y="744" font-size="12" fill="#0f172a">stream back</text>
+  <text x="700" y="744" font-size="11" fill="#475569">Before streaming: HTTP status. After: event: error {code} only.</text>
+</svg>

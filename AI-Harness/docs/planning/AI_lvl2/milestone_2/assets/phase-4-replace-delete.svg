@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 770" width="1200" height="770" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 3 (Milestone 2) — replace and delete a document: Chroma delete-then-add vs Qdrant embed, upsert, then filter-delete</title>
+  <desc>Top band, Milestone 1: after a replace and a new approval, EmbeddingService deletes the old chunks with collection.delete(where doc_id), then adds the new version, and Chroma embeds inside add. If the embedding call fails after the delete, the document has no chunks until the next approval. Deleting a document is a where-delete in the owner's collection; removing a user drops the collection. Bottom band, Milestone 2: the Indexer first embeds every new chunk, then upserts the new-version points with deterministic uuid5 ids, then filter-deletes points of the same owner and doc_id whose ids are not in the new set, and verifies count and versions. If embedding fails nothing is deleted. Deleting a document or a user is a filter delete on the single harness_chunks collection.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#db2777"/></marker>
+  </defs>
+  <rect width="1200" height="770" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 3 — replace and delete a document</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">UC-2: user replaces policy.md (v1 → v2) and approves again. Steps are numbered in call order.</text>
+
+  <!-- Legend -->
+  <rect x="790" y="12" width="386" height="50" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="802" y="22" width="22" height="14" rx="3" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="830" y="33" font-size="11" fill="#334155">unchanged from M1</text>
+  <rect x="946" y="22" width="22" height="14" rx="3" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="974" y="33" font-size="11" fill="#334155">new or changed in M2</text>
+  <rect x="802" y="42" width="22" height="14" rx="3" fill="#fef2f2" stroke="#dc2626"/>
+  <text x="830" y="53" font-size="11" fill="#334155">failure window (data at risk)</text>
+
+  <!-- ===================== Band 1: Milestone 1 ===================== -->
+  <rect x="12" y="72" width="1176" height="306" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="96" font-size="14" font-weight="700" fill="#0f172a">Milestone 1</text>
+  <text x="122" y="96" font-size="12" fill="#64748b">replace = delete where doc_id, then add (D8) inside the owner's Chroma collection</text>
+
+  <rect x="28" y="112" width="200" height="110" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="42" y="136" font-size="14" font-weight="700" fill="#14532d">Backend</text>
+  <text x="42" y="158" font-size="12" fill="#0f172a">PUT /api/files/{id} → v2</text>
+  <text x="42" y="176" font-size="12" fill="#0f172a">approve-embedding</text>
+  <text x="42" y="194" font-size="11" fill="#475569">→ POST /ai/documents/embed</text>
+
+  <rect x="256" y="112" width="250" height="110" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="270" y="136" font-size="14" font-weight="700" fill="#7c2d12">EmbeddingService</text>
+  <text x="270" y="158" font-size="12" fill="#0f172a">fetch → parse → chunk v2</text>
+  <text x="270" y="176" font-size="12" fill="#0f172a">store.replace_document(</text>
+  <text x="284" y="194" font-size="12" fill="#0f172a">doc_id, 2, chunks)</text>
+
+  <rect x="534" y="112" width="200" height="110" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="548" y="136" font-size="13" font-weight="700" fill="#581c87">1. collection.delete</text>
+  <text x="548" y="158" font-size="12" fill="#0f172a">(where doc_id)</text>
+  <text x="548" y="176" font-size="12" fill="#0f172a">all v1 chunks removed</text>
+  <text x="548" y="194" font-size="11" fill="#475569">user_alice collection</text>
+
+  <rect x="762" y="112" width="200" height="110" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="776" y="136" font-size="13" font-weight="700" fill="#7f1d1d">2. collection.add(v2)</text>
+  <text x="776" y="158" font-size="12" fill="#0f172a">EF embeds inside add()</text>
+  <text x="776" y="176" font-size="12" fill="#0f172a">gateway 429 / timeout →</text>
+  <text x="776" y="194" font-size="12" font-weight="600" fill="#7f1d1d">document has 0 chunks</text>
+
+  <rect x="990" y="112" width="186" height="110" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="1004" y="136" font-size="13" font-weight="700" fill="#581c87">3. get(where doc_id)</text>
+  <text x="1004" y="158" font-size="12" fill="#0f172a">verify versions {2}</text>
+  <text x="1004" y="176" font-size="12" fill="#0f172a">log ids, count</text>
+
+  <path d="M228 167 L254 167" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M506 167 L532 167" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M734 167 L760 167" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M962 167 L988 167" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <text x="28" y="250" font-size="12" font-weight="700" fill="#0f172a">Delete paths</text>
+  <rect x="28" y="262" width="300" height="84" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="42" y="286" font-size="12" font-weight="600" fill="#0f172a">DELETE /ai/documents/{doc_id}</text>
+  <text x="42" y="304" font-size="12" fill="#0f172a">?owner_type=&amp;owner_id=</text>
+  <text x="42" y="324" font-size="11" fill="#475569">called by backend file delete</text>
+
+  <rect x="356" y="262" width="300" height="84" rx="10" fill="#faf5ff" stroke="#9333ea" stroke-width="1.5"/>
+  <text x="370" y="286" font-size="12" font-weight="600" fill="#0f172a">user_&lt;id&gt;.delete(where doc_id)</text>
+  <text x="370" y="304" font-size="12" fill="#0f172a">or core_kb.delete(where doc_id)</text>
+  <text x="370" y="324" font-size="11" fill="#475569">collection chosen from owner_type</text>
+
+  <rect x="684" y="262" width="492" height="84" rx="10" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="698" y="286" font-size="12" fill="#0f172a">Remove a user → drop collection user_&lt;id&gt;</text>
+  <text x="698" y="306" font-size="11" fill="#475569">Capstone (for comparison): delete-first, then embed in batches;</text>
+  <text x="698" y="324" font-size="11" fill="#475569">its API could only delete a whole workspace collection ws_&lt;id&gt;.</text>
+
+  <path d="M328 304 L354 304" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <!-- ===================== Band 2: Milestone 2 ===================== -->
+  <rect x="12" y="392" width="1176" height="366" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="28" y="416" font-size="14" font-weight="700" fill="#0f172a">Milestone 2</text>
+  <text x="122" y="416" font-size="12" fill="#64748b">replace = embed first, upsert the new version, then filter-delete what is not in it (single collection)</text>
+
+  <rect x="28" y="432" width="200" height="110" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="42" y="456" font-size="14" font-weight="700" fill="#14532d">Backend</text>
+  <text x="42" y="478" font-size="12" fill="#0f172a">PUT /api/files/{id} → v2</text>
+  <text x="42" y="496" font-size="12" fill="#0f172a">approve-embedding</text>
+  <text x="42" y="514" font-size="11" fill="#475569">same routes as M1</text>
+
+  <rect x="256" y="432" width="250" height="110" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="270" y="456" font-size="14" font-weight="700" fill="#7c2d12">EmbeddingService</text>
+  <text x="270" y="478" font-size="12" fill="#0f172a">fetch → parse → chunk v2</text>
+  <rect x="268" y="488" width="226" height="42" rx="6" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="280" y="506" font-size="12" font-weight="600" fill="#831843">Indexer.index_document(</text>
+  <text x="294" y="522" font-size="12" fill="#831843">owner, doc_id, 2, chunks)</text>
+
+  <rect x="534" y="432" width="200" height="110" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="548" y="456" font-size="13" font-weight="700" fill="#831843">1. Embedder.embed</text>
+  <text x="548" y="478" font-size="12" fill="#0f172a">all v2 chunks, batched</text>
+  <text x="548" y="496" font-size="12" fill="#0f172a">with backoff</text>
+  <text x="548" y="516" font-size="11" font-weight="600" fill="#831843">fails → abort, v1 untouched</text>
+
+  <rect x="762" y="432" width="200" height="110" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="776" y="456" font-size="13" font-weight="700" fill="#831843">2. upsert v2 points</text>
+  <text x="776" y="478" font-size="12" fill="#0f172a">id = uuid5(NS, chunk id)</text>
+  <text x="776" y="496" font-size="12" fill="#0f172a">v2 ids differ from v1</text>
+  <text x="776" y="516" font-size="11" fill="#475569">v1 still searchable meanwhile</text>
+
+  <rect x="990" y="432" width="186" height="110" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="1004" y="456" font-size="13" font-weight="700" fill="#831843">3. filter delete</text>
+  <text x="1004" y="478" font-size="12" fill="#0f172a">owner_type, owner_id,</text>
+  <text x="1004" y="496" font-size="12" fill="#0f172a">doc_id AND NOT</text>
+  <text x="1004" y="514" font-size="12" fill="#0f172a">has_id(v2 ids)</text>
+
+  <path d="M506 487 L532 487" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#b)"/>
+  <path d="M734 487 L760 487" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#b)"/>
+  <path d="M962 487 L988 487" stroke="#db2777" stroke-width="1.8" fill="none" marker-end="url(#b)"/>
+  <path d="M228 487 L254 487" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+
+  <text x="534" y="566" font-size="12" fill="#0f172a">4. verify: count(owner + doc_id) == len(v2) and versions == {2} → IndexReport → backend status</text>
+  <text x="534" y="584" font-size="11" fill="#475569">Re-approving the same version: ids repeat, upsert overwrites, step 3 removes any surplus chunk_index.</text>
+
+  <text x="28" y="610" font-size="12" font-weight="700" fill="#0f172a">Delete paths</text>
+  <rect x="28" y="622" width="300" height="84" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="42" y="646" font-size="12" font-weight="600" fill="#0f172a">DELETE /ai/documents/{doc_id}</text>
+  <text x="42" y="664" font-size="12" fill="#0f172a">?owner_type=&amp;owner_id=  (same)</text>
+  <text x="42" y="684" font-size="11" fill="#475569">called by backend file delete</text>
+
+  <rect x="356" y="622" width="300" height="84" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="370" y="646" font-size="12" font-weight="600" fill="#831843">harness_chunks.delete(FilterSelector)</text>
+  <text x="370" y="664" font-size="12" fill="#0f172a">owner_type + owner_id + doc_id</text>
+  <text x="370" y="684" font-size="11" fill="#475569">count(filter) first → returns removed</text>
+
+  <rect x="684" y="622" width="492" height="84" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+  <text x="698" y="646" font-size="12" fill="#0f172a">Remove a user → filter delete owner_type=user, owner_id=&lt;id&gt;</text>
+  <text x="698" y="666" font-size="11" fill="#475569">No collection is created or dropped per user. Core documents use</text>
+  <text x="698" y="684" font-size="11" fill="#475569">owner_type=core and are deleted the same way (curator action).</text>
+
+  <path d="M328 664 L354 664" stroke="#475569" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <text x="28" y="738" font-size="11" fill="#475569">Kept from M1: per-document replace and delete. Kept from M1 D8: old versions are not retained in the index (AI-16.3 is a Milestone 3 step).</text>
+</svg>
