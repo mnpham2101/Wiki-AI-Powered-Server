@@ -1,42 +1,50 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { deleteFile, getFileText, listFiles, uploadFile, type DocumentOut } from '@/api/files';
 import styles from './MaterialsTab.module.css';
 
-interface UploadedDoc {
-  id: string;
-  name: string;
-  format: string;
-  size: string;
-  uploadDate: string;
-  status: 'pending' | 'indexing' | 'indexed' | 'failed';
-}
-
-const mockDocuments: UploadedDoc[] = [
-  { id: 'ud1', name: 'Q4 Strategy Report.pdf', format: 'PDF', size: '2.4 MB', uploadDate: '2026-12-01', status: 'indexed' },
-  { id: 'ud2', name: 'API Integration Guide.docx', format: 'DOCX', size: '1.1 MB', uploadDate: '2026-12-03', status: 'indexed' },
-  { id: 'ud3', name: 'Meeting Notes Nov.txt', format: 'TXT', size: '45 KB', uploadDate: '2026-12-05', status: 'indexing' },
-  { id: 'ud4', name: 'Architecture Overview.md', format: 'MD', size: '78 KB', uploadDate: '2026-12-06', status: 'pending' },
-  { id: 'ud5', name: 'Legacy Migration Plan.pdf', format: 'PDF', size: '3.2 MB', uploadDate: '2026-11-28', status: 'failed' },
-];
-
-const statusClass: Record<UploadedDoc['status'], string> = {
+type RowStatus = 'pending' | 'indexing' | 'indexed' | 'failed';
+const toRowStatus: Record<DocumentOut['status'], RowStatus> = { uploaded: 'pending', embedded: 'indexed', failed: 'failed' };
+const statusClass: Record<RowStatus, string> = {
   pending: styles.badgePending,
   indexing: styles.badgeIndexing,
   indexed: styles.badgeIndexed,
   failed: styles.badgeFailed,
 };
+const ACCEPT = '.md,.txt,.pdf,.html,.svg';
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
 
 export function MaterialsTab() {
-  const [docs, setDocs] = useState(mockDocuments);
+  const [docs, setDocs] = useState<DocumentOut[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ title: string; text: string } | null>(null);
   const [url, setUrl] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const handleDelete = (id: string) => {
-    setDocs((prev) => prev.filter((d) => d.id !== id));
-  };
+  const run = useCallback(async (action: () => Promise<unknown>) => {
+    setError(null);
+    try {
+      await action();
+      setDocs(await listFiles());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
 
-  const handleReindex = (id: string) => {
-    setDocs((prev) => prev.map((d) => (d.id === id ? { ...d, status: 'indexing' as const } : d)));
+  useEffect(() => { void run(async () => undefined); }, [run]);
+
+  const handleUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    void run(async () => { for (const f of files) await uploadFile(f); });
   };
+  const handleDelete = (docId: string) => void run(() => deleteFile(docId));
+  const handleView = (doc: DocumentOut) =>
+    void run(async () => setPreview({ title: `${doc.filename} (v${doc.version})`, text: await getFileText(doc.doc_id) }));
 
   return (
     <div className={styles.container}>
@@ -52,6 +60,7 @@ export function MaterialsTab() {
           <tr>
             <th>Name</th>
             <th>Format</th>
+            <th>Version</th>
             <th>Size</th>
             <th>Upload Date</th>
             <th>Status</th>
@@ -60,19 +69,21 @@ export function MaterialsTab() {
         </thead>
         <tbody>
           {docs.map((doc) => (
-            <tr key={doc.id}>
-              <td>{doc.name}</td>
-              <td>{doc.format}</td>
-              <td>{doc.size}</td>
-              <td>{doc.uploadDate}</td>
+            <tr key={doc.doc_id}>
+              <td>{doc.filename}</td>
+              <td>{doc.filename.split('.').pop()?.toUpperCase()}</td>
+              <td>v{doc.version}</td>
+              <td>{formatSize(doc.size_bytes)}</td>
+              <td>{doc.created_at.slice(0, 10)}</td>
               <td>
-                <span className={`${styles.badge} ${statusClass[doc.status]}`}>{doc.status}</span>
+                <span className={`${styles.badge} ${statusClass[toRowStatus[doc.status]]}`}>{toRowStatus[doc.status]}</span>
               </td>
               <td>
                 <div className={styles.actions}>
-                  <button className={styles.btnDelete} onClick={() => handleDelete(doc.id)}>Delete</button>
+                  <button className={styles.btnView} onClick={() => handleView(doc)}>View</button>
+                  <button className={styles.btnDelete} onClick={() => handleDelete(doc.doc_id)}>Delete</button>
                   {doc.status === 'failed' && (
-                    <button className={styles.btnReindex} onClick={() => handleReindex(doc.id)}>Re-index</button>
+                    <button className={styles.btnReindex} disabled title="Embedding arrives in Phase 4">Re-index</button>
                   )}
                 </div>
               </td>
@@ -81,14 +92,18 @@ export function MaterialsTab() {
         </tbody>
       </table>
 
+      {error && <div className={styles.error}>{error}</div>}
+      {preview && <pre className={styles.preview} aria-label={preview.title}>{preview.text}</pre>}
+
       <div className={styles.dropZone} onClick={() => fileRef.current?.click()}>
         Drag &amp; drop files here or click to browse
         <input
           ref={fileRef}
           type="file"
-          accept=".pdf,.docx,.txt,.md"
+          accept={ACCEPT}
           multiple
           hidden
+          onChange={handleUpload}
         />
       </div>
 
