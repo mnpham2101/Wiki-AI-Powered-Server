@@ -5,6 +5,7 @@ export interface DocumentOut {
   owner_id: string;
   filename: string;
   version: number;
+  doc_version: string | null;
   size_bytes: number;
   status: 'uploaded' | 'embedded' | 'failed';
   path: string;

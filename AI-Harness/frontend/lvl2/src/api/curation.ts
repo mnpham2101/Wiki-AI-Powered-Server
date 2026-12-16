@@ -15,10 +15,10 @@ export interface CurationOut {
   reviewed_at: string | null;
 }
 
-export const requestCuration = (docId: string, coreVersion: string) =>
+export const requestCuration = (docId: string, coreVersion?: string) =>
   request<CurationOut>(`/files/${docId}/curation`, {
     method: 'POST',
-    body: JSON.stringify({ core_version: coreVersion }),
+    ...(coreVersion ? { body: JSON.stringify({ core_version: coreVersion }) } : {}),
   });
 export const listPendingCuration = () => request<CurationOut[]>('/curation');
 export const getCurationBlob = async (docId: string): Promise<Blob> =>

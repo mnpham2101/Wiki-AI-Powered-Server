@@ -71,6 +71,13 @@ export function MaterialsTab() {
   };
 
   const handleRequestReview = (doc: DocumentOut) => {
+    if (doc.doc_version) {
+      void run(async () => {
+        const out = await requestCuration(doc.doc_id);
+        setNotice(`${out.filename} v${out.version} sent to knowledge curators as ${out.core_filename}`);
+      });
+      return;
+    }
     const answer = window.prompt(`Core-KB version for ${doc.filename} (e.g. 11.12)`, suggestCoreVersion(doc.filename));
     const coreVersion = answer?.trim();
     if (!coreVersion) return;
@@ -114,7 +121,16 @@ export function MaterialsTab() {
             <tr key={doc.doc_id}>
               <td>{doc.filename}</td>
               <td>{doc.filename.split('.').pop()?.toUpperCase()}</td>
-              <td>v{doc.version}</td>
+              <td>
+                {doc.doc_version ? (
+                  <>
+                    v{doc.doc_version}
+                    <div style={{ fontSize: '0.75em', opacity: 0.6 }}>rev {doc.version}</div>
+                  </>
+                ) : (
+                  <>v{doc.version}</>
+                )}
+              </td>
               <td>{formatSize(doc.size_bytes)}</td>
               <td>{doc.created_at.slice(0, 10)}</td>
               <td>
