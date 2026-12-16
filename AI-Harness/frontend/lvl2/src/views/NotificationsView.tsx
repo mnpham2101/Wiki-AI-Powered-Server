@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import CurationPanel from '@/components/curation/CurationPanel';
 import { mockApi } from '@/mocks/api';
 import { Notification } from '@/types';
 import styles from './NotificationsView.module.css';
@@ -67,6 +68,8 @@ export default function NotificationsView() {
           Mark all as read
         </button>
       </div>
+
+      {currentUser.role === 'knowledge_curator' && <CurationPanel />}
 
       {notifications.length === 0 ? (
         <div className={styles.emptyState}>

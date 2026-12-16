@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { deleteFile, getFileText, listFiles, replaceFile, uploadFile, type DocumentOut } from '@/api/files';
+import { requestCuration } from '@/api/curation';
 import styles from './MaterialsTab.module.css';
 
 type RowStatus = 'pending' | 'indexing' | 'indexed' | 'failed';
@@ -10,7 +11,13 @@ const statusClass: Record<RowStatus, string> = {
   indexed: styles.badgeIndexed,
   failed: styles.badgeFailed,
 };
+const VERSION_RE = /^\d+(\.\d+)*$/;
 const ACCEPT = '.md,.txt,.pdf,.html,.svg';
+
+function suggestCoreVersion(filename: string): string {
+  const stem = filename.replace(/\.[^.]+$/, '');
+  return /_v(\d+(?:\.\d+)*)$/.exec(stem)?.[1] ?? '';
+}
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -22,6 +29,7 @@ export function MaterialsTab() {
   const [docs, setDocs] = useState<DocumentOut[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ title: string; text: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [url, setUrl] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const replaceRef = useRef<HTMLInputElement>(null);
@@ -29,6 +37,7 @@ export function MaterialsTab() {
 
   const run = useCallback(async (action: () => Promise<unknown>) => {
     setError(null);
+    setNotice(null);
     try {
       await action();
       setDocs(await listFiles());
@@ -61,6 +70,20 @@ export function MaterialsTab() {
     void run(() => replaceFile(docId, file));
   };
 
+  const handleRequestReview = (doc: DocumentOut) => {
+    const answer = window.prompt(`Core-KB version for ${doc.filename} (e.g. 11.12)`, suggestCoreVersion(doc.filename));
+    const coreVersion = answer?.trim();
+    if (!coreVersion) return;
+    if (!VERSION_RE.test(coreVersion)) {
+      setNotice(null);
+      setError('Version must look like 11.12');
+      return;
+    }
+    void run(async () => {
+      const out = await requestCuration(doc.doc_id, coreVersion);
+      setNotice(`${out.filename} v${out.version} sent to knowledge curators as ${out.core_filename}`);
+    });
+  };
   const handleDelete = (docId: string) => void run(() => deleteFile(docId));
   const handleView = (doc: DocumentOut) =>
     void run(async () => setPreview({ title: `${doc.filename} (v${doc.version})`, text: await getFileText(doc.doc_id) }));
@@ -101,6 +124,7 @@ export function MaterialsTab() {
                 <div className={styles.actions}>
                   <button className={styles.btnView} onClick={() => handleView(doc)}>View</button>
                   <button className={styles.btnReplace} onClick={() => startReplace(doc)}>Replace</button>
+                  <button className={styles.btnReplace} onClick={() => handleRequestReview(doc)}>Request review</button>
                   <button className={styles.btnDelete} onClick={() => handleDelete(doc.doc_id)}>Delete</button>
                   {doc.status === 'failed' && (
                     <button className={styles.btnReindex} disabled title="Embedding arrives in Phase 4">Re-index</button>
@@ -115,6 +139,7 @@ export function MaterialsTab() {
       <input ref={replaceRef} type="file" hidden onChange={handleReplace} />
 
       {error && <div className={styles.error}>{error}</div>}
+      {notice && <div className={styles.notice}>{notice}</div>}
       {preview && <pre className={styles.preview} aria-label={preview.title}>{preview.text}</pre>}
 
       <div className={styles.dropZone} onClick={() => fileRef.current?.click()}>
