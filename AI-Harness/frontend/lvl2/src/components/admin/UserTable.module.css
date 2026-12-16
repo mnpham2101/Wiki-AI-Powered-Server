@@ -161,3 +161,9 @@
   flex: 1;
   min-width: 150px;
 }
+
+.error {
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--spacing-sm);
+}

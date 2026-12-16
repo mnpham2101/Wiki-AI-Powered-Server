@@ -1,38 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { mockUsers } from '@/mocks/users';
-import { User, UserRole } from '@/types';
+import { createUser, deleteUser, listUsers, type UserOut } from '@/api/users';
+import { UserRole } from '@/types';
 import styles from './UserTable.module.css';
-
-const extraMockUsers: User[] = [
-  {
-    id: 'user_005',
-    email: 'curator@wiki.local',
-    displayName: 'Knowledge Curator',
-    role: 'knowledge_curator',
-    createdAt: '2024-04-05T14:00:00Z',
-    lastLogin: '2026-12-06T08:20:00Z',
-    status: 'active',
-  },
-  {
-    id: 'user_006',
-    email: 'analyst@wiki.local',
-    displayName: 'Data Analyst',
-    role: 'editor',
-    createdAt: '2024-07-12T10:30:00Z',
-    lastLogin: '2026-12-04T17:00:00Z',
-    status: 'active',
-  },
-  {
-    id: 'user_007',
-    email: 'intern@wiki.local',
-    displayName: 'Intern User',
-    role: 'viewer',
-    createdAt: '2025-09-01T08:00:00Z',
-    lastLogin: '2026-11-20T12:00:00Z',
-    status: 'deactivated',
-  },
-];
 
 const allRoles: UserRole[] = ['system_admin', 'workspace_admin', 'knowledge_curator', 'editor', 'viewer'];
 
@@ -52,6 +22,8 @@ const roleLabels: Record<UserRole, string> = {
   viewer: 'Viewer',
 };
 
+const PRIVILEGED: UserRole[] = ['system_admin', 'workspace_admin', 'knowledge_curator'];
+
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {
     year: 'numeric',
@@ -63,44 +35,44 @@ function formatDate(iso: string): string {
 export default function UserTable() {
   const { currentUser } = useAuth();
   const isSystemAdmin = currentUser?.role === 'system_admin';
+  const assignableRoles = isSystemAdmin ? allRoles : allRoles.filter((r) => !PRIVILEGED.includes(r));
 
-  const [users, setUsers] = useState<User[]>([...mockUsers, ...extraMockUsers]);
+  const [users, setUsers] = useState<UserOut[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [formId, setFormId] = useState('');
   const [formName, setFormName] = useState('');
-  const [formEmail, setFormEmail] = useState('');
   const [formRole, setFormRole] = useState<UserRole>('viewer');
 
-  const handleDeactivate = (userId: string) => {
-    setUsers((prev) =>
-      prev.map((u) =>
-        u.id === userId
-          ? { ...u, status: u.status === 'active' ? 'deactivated' : 'active' }
-          : u
-      )
-    );
-  };
+  const run = useCallback(async (action: () => Promise<unknown>) => {
+    setError(null);
+    try {
+      await action();
+      setUsers(await listUsers());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
 
-  const handleRoleChange = (userId: string, role: UserRole) => {
-    setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role } : u)));
-  };
+  useEffect(() => { void run(async () => undefined); }, [run]);
 
   const handleAdd = () => {
-    if (!formName.trim() || !formEmail.trim()) return;
-    const newUser: User = {
-      id: `user_${Date.now()}`,
-      email: formEmail,
-      displayName: formName,
-      role: formRole,
-      createdAt: new Date().toISOString(),
-      lastLogin: new Date().toISOString(),
-      status: 'active',
-    };
-    setUsers((prev) => [...prev, newUser]);
-    setFormName('');
-    setFormEmail('');
-    setFormRole('viewer');
-    setShowForm(false);
+    if (!formId.trim() || !formName.trim()) return;
+    void run(async () => {
+      await createUser({ user_id: formId.trim(), display_name: formName.trim(), role: formRole });
+      setFormId('');
+      setFormName('');
+      setFormRole('viewer');
+      setShowForm(false);
+    });
   };
+
+  const handleRemove = (userId: string) => {
+    if (!window.confirm(`Remove ${userId} and delete their workspace folder?`)) return;
+    void run(() => deleteUser(userId));
+  };
+
+  const canRemove = (u: UserOut) => u.user_id !== currentUser?.id && (isSystemAdmin || !PRIVILEGED.includes(u.role));
 
   return (
     <div className={styles.section}>
@@ -114,18 +86,17 @@ export default function UserTable() {
       {showForm && (
         <div className={styles.inlineForm}>
           <input
+            placeholder="User ID (a-z 0-9 _ -)"
+            value={formId}
+            onChange={(e) => setFormId(e.target.value)}
+          />
+          <input
             placeholder="Name"
             value={formName}
             onChange={(e) => setFormName(e.target.value)}
           />
-          <input
-            placeholder="Email"
-            type="email"
-            value={formEmail}
-            onChange={(e) => setFormEmail(e.target.value)}
-          />
           <select value={formRole} onChange={(e) => setFormRole(e.target.value as UserRole)}>
-            {allRoles.map((r) => (
+            {assignableRoles.map((r) => (
               <option key={r} value={r}>{roleLabels[r]}</option>
             ))}
           </select>
@@ -133,57 +104,37 @@ export default function UserTable() {
         </div>
       )}
 
+      {error && <div className={styles.error}>{error}</div>}
+
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
             <tr>
               <th>Name</th>
-              <th>Email</th>
+              <th>User ID</th>
               <th>Role</th>
               <th>Registered</th>
-              <th>Last Login</th>
-              <th>Status</th>
+              <th>Workspace</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {users.map((user) => (
-              <tr key={user.id}>
-                <td>{user.displayName}</td>
-                <td>{user.email}</td>
+            {users.map((u) => (
+              <tr key={u.user_id}>
+                <td>{u.display_name}</td>
+                <td>{u.user_id}</td>
                 <td>
-                  <span className={`${styles.badge} ${roleBadgeClass[user.role]}`}>
-                    {roleLabels[user.role]}
+                  <span className={`${styles.badge} ${roleBadgeClass[u.role]}`}>
+                    {roleLabels[u.role]}
                   </span>
                 </td>
-                <td>{formatDate(user.createdAt)}</td>
-                <td>{formatDate(user.lastLogin)}</td>
+                <td>{formatDate(u.created_at)}</td>
+                <td>{u.workspace_path}</td>
                 <td>
-                  <span
-                    className={`${styles.badge} ${
-                      user.status === 'active' ? styles.badgeActive : styles.badgeDeactivated
-                    }`}
-                  >
-                    {user.status}
-                  </span>
-                </td>
-                <td>
-                  <button
-                    className={styles.deactivateBtn}
-                    onClick={() => handleDeactivate(user.id)}
-                  >
-                    {user.status === 'active' ? 'Deactivate' : 'Activate'}
-                  </button>
-                  {isSystemAdmin && (
-                    <select
-                      className={styles.roleSelect}
-                      value={user.role}
-                      onChange={(e) => handleRoleChange(user.id, e.target.value as UserRole)}
-                    >
-                      {allRoles.map((r) => (
-                        <option key={r} value={r}>{roleLabels[r]}</option>
-                      ))}
-                    </select>
+                  {canRemove(u) && (
+                    <button className={styles.deactivateBtn} onClick={() => handleRemove(u.user_id)}>
+                      Remove
+                    </button>
                   )}
                 </td>
               </tr>
