@@ -11,9 +11,9 @@ curator_only = require_roles("knowledge_curator")
 
 
 @router.post("/api/files/{doc_id}/curation", status_code=201, response_model=CurationOut)
-def request_review(doc_id: str, body: ReviewRequestIn, user=Depends(current_user), db=Depends(get_db),
+def request_review(doc_id: str, body: ReviewRequestIn | None = None, user=Depends(current_user), db=Depends(get_db),
                    s=Depends(get_app_settings)):
-    return service.request_review(db, s.knowledge_root, user, doc_id, body.core_version)
+    return service.request_review(db, s.knowledge_root, user, doc_id, body.core_version if body else None)
 
 
 @router.get("/api/curation", response_model=list[CurationOut])

@@ -8,14 +8,13 @@ from app.curation import repo
 from app.errors import BadRequest, Conflict, Forbidden, NotFound
 from app.files.service import get_owned
 from app.workspace import (core_kb_dir, curation_dir, display_path, now_iso, read_json,
-                           uploads_dir, write_json)
+                           split_version, uploads_dir, write_json)
 
 log = logging.getLogger("backend.curation")
 REVIEW_FILE = "review.json"
 REGISTRY_FILE = "registry.json"
 CURATOR_ROLE = "knowledge_curator"
 CORE_VERSION_RE = re.compile(r"^\d+(\.\d+)*$")
-VERSION_SUFFIX_RE = re.compile(r"_v\d+(\.\d+)*$")
 
 
 def validate_core_version(v: str) -> str:
@@ -25,8 +24,7 @@ def validate_core_version(v: str) -> str:
 
 
 def core_base_name(filename: str) -> str:
-    stem = Path(filename).stem
-    return VERSION_SUFFIX_RE.sub("", stem) or stem
+    return split_version(filename)[0]
 
 
 def core_filename(filename: str, core_version: str) -> str:
@@ -51,9 +49,17 @@ def _review_json(rec: dict) -> dict:
             "requested_at": rec["created_at"], "reviewed_at": rec["reviewed_at"]}
 
 
-def request_review(conn: sqlite3.Connection, root: Path, owner: dict, doc_id: str, core_version: str) -> dict:
-    validate_core_version(core_version)
+def request_review(conn: sqlite3.Connection, root: Path, owner: dict, doc_id: str,
+                   core_version: str | None = None) -> dict:
     doc = get_owned(conn, owner, doc_id)
+    doc_version = doc["doc_version"]
+    if core_version is None:
+        if doc_version is None:
+            raise BadRequest("core_version is required: the filename has no _v<version> suffix")
+        core_version = doc_version
+    validate_core_version(core_version)
+    if doc_version is not None and core_version != doc_version:
+        raise BadRequest(f"core_version {core_version} does not match the document version {doc_version}")
     existing = repo.get(conn, doc_id)
     if existing and existing["status"] == "pending":
         raise Conflict("a review is already pending for this document")
@@ -62,7 +68,7 @@ def request_review(conn: sqlite3.Connection, root: Path, owner: dict, doc_id: st
         shutil.rmtree(folder)                                 # re-request after a decision: start clean
     folder.mkdir(parents=True)
     shutil.copy2(uploads_dir(root, owner["user_id"]) / doc["filename"], folder / doc["filename"])
-    repo.upsert_pending(conn, doc_id, owner["user_id"], doc["version"], core_version, now_iso())
+    repo.upsert_pending(conn, doc_id, owner["user_id"], doc["version"], core_version, doc["filename"], now_iso())
     rec = _get(conn, doc_id)
     write_json(folder / REVIEW_FILE, _review_json(rec))
     log.info("event=curation.requested user=%s doc_id=%s filename=%s version=%d core_version=%s "

@@ -1,6 +1,6 @@
 import sqlite3
 
-SELECT = ("SELECT c.doc_id, c.owner_id, d.filename, c.version, c.core_version, c.status, c.reviewer_id, "
+SELECT = ("SELECT c.doc_id, c.owner_id, COALESCE(c.filename, d.filename) AS filename, c.version, c.core_version, c.status, c.reviewer_id, "
           "c.reason, c.core_path, c.created_at, c.reviewed_at FROM curation_requests c "
           "JOIN documents d ON d.doc_id = c.doc_id")
 
@@ -15,12 +15,12 @@ def list_pending(conn: sqlite3.Connection) -> list[dict]:
 
 
 def upsert_pending(conn: sqlite3.Connection, doc_id: str, owner_id: str, version: int,
-                   core_version: str, created_at: str) -> None:
+                   core_version: str, filename: str, created_at: str) -> None:
     conn.execute(
         "INSERT OR REPLACE INTO curation_requests "
-        "(doc_id, owner_id, version, core_version, status, reviewer_id, reason, core_path, created_at, reviewed_at) "
-        "VALUES (?, ?, ?, ?, 'pending', NULL, NULL, NULL, ?, NULL)",
-        (doc_id, owner_id, version, core_version, created_at))
+        "(doc_id, owner_id, version, core_version, filename, status, reviewer_id, reason, core_path, created_at, reviewed_at) "
+        "VALUES (?, ?, ?, ?, ?, 'pending', NULL, NULL, NULL, ?, NULL)",
+        (doc_id, owner_id, version, core_version, filename, created_at))
     conn.commit()
 
 

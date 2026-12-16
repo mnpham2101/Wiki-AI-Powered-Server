@@ -19,7 +19,7 @@ class CurationOut(BaseModel):
 
 
 class ReviewRequestIn(BaseModel):
-    core_version: str = Field(pattern=r"^\d+(\.\d+)*$", max_length=20)
+    core_version: str | None = Field(default=None, pattern=r"^\d+(\.\d+)*$", max_length=20)
 
 
 class ReviewIn(BaseModel):

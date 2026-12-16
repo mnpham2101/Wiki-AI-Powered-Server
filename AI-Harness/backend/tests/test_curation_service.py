@@ -138,3 +138,45 @@ def test_curator_reads_frozen_snapshot(db, env, setup, caplog):
     with pytest.raises(NotFound):
         service.read_snapshot(db, env.knowledge, carol, "nope")
     assert "event=curation.content_read reviewer=carol" in caplog.text
+
+
+def _versioned(db, env, alice, data=b"%PDF-1.4 v55"):
+    return files.upload(db, env.knowledge, alice, "X_v12.34.55.pdf", data)
+
+
+def test_request_defaults_core_version_from_filename(db, env, setup):
+    alice, _, _ = setup
+    doc = _versioned(db, env, alice)
+    rec = service.request_review(db, env.knowledge, alice, doc["doc_id"])
+    assert (rec["core_version"], rec["core_filename"]) == ("12.34.55", "X_v12.34.55.pdf")
+
+
+def test_request_rejects_mismatch_and_missing_version(db, env, setup):
+    alice, _, plain = setup
+    doc = _versioned(db, env, alice)
+    with pytest.raises(BadRequest, match="does not match"):
+        service.request_review(db, env.knowledge, alice, doc["doc_id"], "12.34.56")
+    with pytest.raises(BadRequest, match="core_version is required"):
+        service.request_review(db, env.knowledge, alice, plain["doc_id"])
+
+
+def test_replace_during_pending_review_keeps_frozen_name(db, env, setup):
+    alice, carol, _ = setup
+    doc = _versioned(db, env, alice, b"%PDF-1.4 old")
+    d = doc["doc_id"]
+    service.request_review(db, env.knowledge, alice, d)
+    files.replace(db, env.knowledge, alice, d, "X_v12.34.56.pdf", b"%PDF-1.4 new")
+    rec, data = service.read_snapshot(db, env.knowledge, carol, d)
+    assert data == b"%PDF-1.4 old" and rec["filename"] == "X_v12.34.55.pdf"
+    assert [r["filename"] for r in service.list_pending(db, carol)] == ["X_v12.34.55.pdf"]
+    service.decide(db, env.knowledge, carol, d, accept=True)
+    assert (env.knowledge / "Core-KB" / "X_v12.34.55.pdf").read_bytes() == b"%PDF-1.4 old"
+    folder = env.knowledge / "User-Workspace" / "alice" / "curation" / d
+    assert sorted(p.name for p in folder.iterdir()) == ["X_v12.34.55.pdf", "review.json"]
+
+    rec = service.request_review(db, env.knowledge, alice, d)
+    assert rec["core_version"] == "12.34.56"
+    service.decide(db, env.knowledge, carol, d, accept=True)
+    assert (env.knowledge / "Core-KB" / "X_v12.34.56.pdf").read_bytes() == b"%PDF-1.4 new"
+    registry = json.loads((env.knowledge / "Core-KB" / "registry.json").read_text(encoding="utf-8"))
+    assert {e["core_version"]: e["current"] for e in registry["documents"]} == {"12.34.55": False, "12.34.56": True}

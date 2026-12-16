@@ -61,9 +61,20 @@ def test_curation_permissions(client, doc):
 
 def test_request_review_requires_valid_core_version(client, doc):
     url = f"/api/files/{doc['doc_id']}/curation"
-    assert client.post(url, headers=hdr("alice")).status_code == 422
+    assert client.post(url, headers=hdr("alice")).status_code == 400
+    assert client.post(url, headers=hdr("alice"), json={}).status_code == 400
     assert client.post(url, headers=hdr("alice"), json={"core_version": "v1"}).status_code == 422
     assert client.post(url, headers=hdr("alice"), json={"core_version": "1.2.3"}).status_code == 201
+
+
+def test_request_review_defaults_to_filename_version(client, add_user):
+    add_user("alice", "editor")
+    for n, kw in enumerate([{}, {"json": {}}]):
+        d = client.post("/api/files", headers=hdr("alice"),
+                        files={"file": (f"spec{n}_v12.34.55.pdf", b"%PDF-1.4 x", "application/pdf")}).json()["doc_id"]
+        r = client.post(f"/api/files/{d}/curation", headers=hdr("alice"), **kw)
+        assert r.status_code == 201
+        assert (r.json()["core_version"], r.json()["core_filename"]) == ("12.34.55", f"spec{n}_v12.34.55.pdf")
 
 
 def test_curator_views_full_document(client, doc, caplog):

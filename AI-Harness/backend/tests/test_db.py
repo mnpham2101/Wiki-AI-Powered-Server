@@ -23,6 +23,14 @@ def test_init_adds_core_version_column_to_old_table(tmp_path):
     cols = [r[1] for r in conn.execute("PRAGMA table_info(curation_requests)")]
     assert "core_version" in cols
 
+def test_init_adds_filename_column_to_old_curation_table(tmp_path):
+    conn = connect(tmp_path / "h.db")
+    conn.execute("CREATE TABLE curation_requests (doc_id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, "
+                 "version INTEGER NOT NULL, core_version TEXT, status TEXT NOT NULL DEFAULT 'pending', "
+                 "reviewer_id TEXT, reason TEXT, core_path TEXT, created_at TEXT NOT NULL, reviewed_at TEXT)")
+    init_db(conn, "admin", tmp_path)
+    assert "filename" in [r[1] for r in conn.execute("PRAGMA table_info(curation_requests)")]
+
 def test_init_adds_doc_version_column_to_old_table(tmp_path):
     conn = connect(tmp_path / "h.db")
     conn.execute("CREATE TABLE documents (doc_id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, filename TEXT NOT NULL, "
