@@ -155,3 +155,13 @@
   font-size: var(--font-size-xs);
   white-space: pre-wrap;
 }
+
+.btnReplace {
+  background: none;
+  border: 1px solid var(--color-primary);
+  color: var(--color-primary);
+  padding: 2px var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}

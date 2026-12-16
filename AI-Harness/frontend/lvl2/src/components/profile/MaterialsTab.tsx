@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { deleteFile, getFileText, listFiles, uploadFile, type DocumentOut } from '@/api/files';
+import { deleteFile, getFileText, listFiles, replaceFile, uploadFile, type DocumentOut } from '@/api/files';
 import styles from './MaterialsTab.module.css';
 
 type RowStatus = 'pending' | 'indexing' | 'indexed' | 'failed';
@@ -24,6 +24,8 @@ export function MaterialsTab() {
   const [preview, setPreview] = useState<{ title: string; text: string } | null>(null);
   const [url, setUrl] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const replaceRef = useRef<HTMLInputElement>(null);
+  const replaceTarget = useRef<string | null>(null);
 
   const run = useCallback(async (action: () => Promise<unknown>) => {
     setError(null);
@@ -42,6 +44,23 @@ export function MaterialsTab() {
     e.target.value = '';
     void run(async () => { for (const f of files) await uploadFile(f); });
   };
+  const startReplace = (doc: DocumentOut) => {
+    const input = replaceRef.current;
+    if (!input) return;
+    replaceTarget.current = doc.doc_id;
+    input.accept = `.${doc.filename.split('.').pop()}`;
+    input.click();
+  };
+
+  const handleReplace = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    const docId = replaceTarget.current;
+    replaceTarget.current = null;
+    if (!file || !docId) return;
+    void run(() => replaceFile(docId, file));
+  };
+
   const handleDelete = (docId: string) => void run(() => deleteFile(docId));
   const handleView = (doc: DocumentOut) =>
     void run(async () => setPreview({ title: `${doc.filename} (v${doc.version})`, text: await getFileText(doc.doc_id) }));
@@ -81,6 +100,7 @@ export function MaterialsTab() {
               <td>
                 <div className={styles.actions}>
                   <button className={styles.btnView} onClick={() => handleView(doc)}>View</button>
+                  <button className={styles.btnReplace} onClick={() => startReplace(doc)}>Replace</button>
                   <button className={styles.btnDelete} onClick={() => handleDelete(doc.doc_id)}>Delete</button>
                   {doc.status === 'failed' && (
                     <button className={styles.btnReindex} disabled title="Embedding arrives in Phase 4">Re-index</button>
@@ -91,6 +111,8 @@ export function MaterialsTab() {
           ))}
         </tbody>
       </table>
+
+      <input ref={replaceRef} type="file" hidden onChange={handleReplace} />
 
       {error && <div className={styles.error}>{error}</div>}
       {preview && <pre className={styles.preview} aria-label={preview.title}>{preview.text}</pre>}
