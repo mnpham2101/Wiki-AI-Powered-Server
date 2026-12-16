@@ -13,3 +13,12 @@ def test_init_is_idempotent(tmp_path):
     conn = connect(tmp_path / "h.db")
     init_db(conn, "admin", tmp_path); init_db(conn, "admin", tmp_path)
     assert conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 1
+
+def test_init_adds_core_version_column_to_old_table(tmp_path):
+    conn = connect(tmp_path / "h.db")
+    conn.execute("CREATE TABLE curation_requests (doc_id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, "
+                 "version INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', reviewer_id TEXT, "
+                 "reason TEXT, core_path TEXT, created_at TEXT NOT NULL, reviewed_at TEXT)")
+    init_db(conn, "admin", tmp_path)
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(curation_requests)")]
+    assert "core_version" in cols

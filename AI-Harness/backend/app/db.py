@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS curation_requests (
   doc_id      TEXT PRIMARY KEY REFERENCES documents(doc_id) ON DELETE CASCADE,
   owner_id    TEXT NOT NULL,
   version     INTEGER NOT NULL,
+  core_version TEXT,
   status      TEXT NOT NULL DEFAULT 'pending',
   reviewer_id TEXT,
   reason      TEXT,
@@ -46,6 +47,8 @@ def connect(path: Path) -> sqlite3.Connection:
 
 def init_db(conn: sqlite3.Connection, seed_admin_id: str, knowledge_root: Path) -> None:
     conn.executescript(SCHEMA)
+    if "core_version" not in [r[1] for r in conn.execute("PRAGMA table_info(curation_requests)")]:
+        conn.execute("ALTER TABLE curation_requests ADD COLUMN core_version TEXT")
     ws = knowledge_root / "User-Workspace" / seed_admin_id
     conn.execute(
         "INSERT OR IGNORE INTO users VALUES (?,?,?,?,?)",
