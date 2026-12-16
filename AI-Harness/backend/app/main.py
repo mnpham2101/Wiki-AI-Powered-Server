@@ -4,6 +4,7 @@ from app.config import get_settings
 from app.db import connect, init_db
 from app.errors import register_error_handlers
 from app.logging_setup import setup_logging
+from app.files.routes import router as files_router
 from app.users.routes import router as users_router
 
 def create_app() -> FastAPI:
@@ -23,6 +24,7 @@ def create_app() -> FastAPI:
     app.state.settings = environmentSettings
     register_error_handlers(app)
     app.include_router(users_router)
+    app.include_router(files_router)
 
     @app.get("/api/health")
     def health():
