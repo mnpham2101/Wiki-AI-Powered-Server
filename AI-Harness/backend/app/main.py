@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.db import connect, init_db
+from app.errors import register_error_handlers
 from app.logging_setup import setup_logging
 
 def create_app() -> FastAPI:
@@ -18,6 +19,8 @@ def create_app() -> FastAPI:
         app.state.db, 
         environmentSettings.seed_admin_id,          # admin account for sqlite db
         environmentSettings.knowledge_root)
+    app.state.settings = environmentSettings
+    register_error_handlers(app)
 
     @app.get("/api/health")
     def health():
