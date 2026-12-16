@@ -99,9 +99,11 @@ Nothing from Phase 0 is renamed. These additions are needed to make Phase 1A con
 | # | Extension | Why |
 |---|---|---|
 | E1 | `UserOut = {user_id, display_name, role, workspace_path, created_at}` (Phase 0 says only "profile"). `profile.json` = `UserOut` + `created_by`. | Frontend + tests need an exact shape |
-| E2 | `CurationOut` gains `created_at`, `reviewed_at` (strings / `null`). | Curator panel shows when review was requested |
-| E3 | New file `Knowledge/User-Workspace/<owner>/curation/<doc_id>/review.json` = `{doc_id, owner_id, filename, version, decision:"pending"\|"accepted"\|"rejected", reviewer_id, reason, core_path, requested_at, reviewed_at}`. The snapshot `<filename>` is copied **when review is requested**, so the reviewed version is frozen even if the owner replaces the file later. | M1-R03 "2 files" |
-| E4 | New file `Knowledge/Core-KB/registry.json` = `{"documents":[{filename, core_path, source_doc_id, source_owner_id, version, accepted_by, accepted_at}]}`; one entry per filename (re-accepting the same filename replaces the entry and the file). | Keeps Core-KB simple; AI-16 history is later |
+| E2 | `CurationOut` gains `created_at`, `reviewed_at` (strings / `null`) and `core_version`, `core_filename` (E14). | Curator panel shows when review was requested and which Core-KB version it creates |
+| E3 | New file `Knowledge/User-Workspace/<owner>/curation/<doc_id>/review.json` = `{doc_id, owner_id, filename, version, core_version, core_filename, decision:"pending"\|"accepted"\|"rejected", reviewer_id, reason, core_path, requested_at, reviewed_at}`. The snapshot `<filename>` is copied **when review is requested**, so the reviewed version is frozen even if the owner replaces the file later. | M1-R03 "2 files" |
+| E4 | New file `Knowledge/Core-KB/registry.json` = `{"documents":[{filename, base_name, core_version, current, core_path, source_doc_id, source_owner_id, source_filename, file_version, accepted_by, accepted_at}]}`; one entry per Core-KB **filename**. Accepting a new `core_version` of the same `base_name` adds a new file + entry with `current: true` and sets `current: false` on the older entries (older files stay). Re-accepting the same filename replaces that file and entry. | Version-named Core-KB files (D3); AI-16 full history is later |
+| E14 | **Core-KB version (D3).** `POST /api/files/{doc_id}/curation` takes JSON `{"core_version": "<digits[.digits]*>"}` (≤ 20 chars, e.g. `11.12`), stored in new column `curation_requests.core_version`. Core-KB filename = `<base>_v<core_version><ext>`, where `<base>` is the stem without a trailing `_v<digits[.digits]*>` (so `3gpp_mac_layer.pdf` and `3gpp_mac_layer_v11.11.pdf` both give base `3gpp_mac_layer`; with `11.12` → `3gpp_mac_layer_v11.12.pdf`). The backend trusts the given version; it does not compare it with older ones. | User decision: version appended as filename postfix |
+| E15 | **Curator reads the document (D1).** `GET /api/curation/{doc_id}/content` — `knowledge_curator` only — returns the frozen snapshot bytes with headers `X-Doc-Version`, `X-Core-Version`, `X-Content-Type-Options: nosniff`; log `event=curation.content_read`. `GET /api/curation` stays metadata-only. | User decision: curator opens the whole document |
 | E5 | `GET /api/files/{doc_id}/content` adds response header `X-Doc-Version: <version>`. | AI service can log/verify which version it embeds |
 | E6 | Logger `backend.auth` with `event=auth.denied` / `event=auth.unknown_user`. | Role refusals are visible in the log |
 | E7 | Errors: body `{"detail": str}`. 400 invalid user id / filename / extension change on replace / removing yourself / empty file; 409 duplicate user, duplicate filename for the same owner (use `PUT`), review already pending, review already decided; 413 file above `MAX_UPLOAD_SIZE_MB`; 422 Pydantic validation (e.g. unknown role). | Deterministic tests |
@@ -2324,10 +2326,15 @@ import { requestCuration } from '@/api/curation';
 - [ ] MaterialsTab has a working **Replace** button; UserTable and CurationPanel use `src/api/*` (no mock data in these three views).
 - [ ] 15 commits, one per task, subjects as listed, each ≤ 72 characters.
 
-## 6. Open questions
+## 6. Decisions and open questions
 
-1. **Curator access to content.** M1 shows curators metadata only (AI-23.7) and keeps `/content` owner-only. The overall flow step 4 says the curator "opens the document in the review panel". Option for a later phase: `GET /api/curation/{doc_id}/snapshot` serving the frozen snapshot to curators only.
-2. **Second approver.** BE-05 §5.4/§5.5 wants a second curator/admin approval; M1 uses one curator (Phase 0 §3.3). Deferred.
-3. **Core-KB versioning.** Re-accepting the same filename overwrites `Core-KB/<filename>` and its registry entry (AI-16.3 history deferred).
-4. **Service identity.** E13 trusts `X-User-Id` from the AI service on localhost. A shared service token or JWT (BE-05 §5.6) should replace it before any non-local deployment.
-5. **Git hygiene.** Phase 0 ignores `Knowledge/User-Workspace/*` but not `Knowledge/Core-KB/*` outside `tests-docs/`; manual runs can leave untracked Core-KB files. Consider adding `Knowledge/Core-KB/*` + `!Knowledge/Core-KB/tests-docs/` in a Phase 0 follow-up.
+Decided (2026-12-16) and built into P1A-07/08/09/10/11/15 — where the task code blocks above differ, E14/E15 and the committed code win:
+
+- **D1 — Curator access to content:** the curator opens the whole document through `GET /api/curation/{doc_id}/content` (E15), served from the frozen snapshot. The CurationPanel has a **View** button.
+- **D2 — Second approver:** not needed for now; one `knowledge_curator` (not the uploader) decides.
+- **D3 — Core-KB versioning:** the version is appended to the filename (E14). The owner gives `core_version` when requesting review; the curator sees it in the pending list; the backend trusts it and only forwards the update.
+
+Still open:
+
+1. **Service identity.** E13 trusts `X-User-Id` from the AI service on localhost. A shared service token or JWT (BE-05 §5.6) should replace it before any non-local deployment.
+2. **Git hygiene.** Resolved: `.gitignore` already ignores `Knowledge/Core-KB/*` except `tests-docs/`.
