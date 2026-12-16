@@ -1,3 +1,8 @@
 # Claude Code — ignore personal/local files, keep shared rules and agents
 .claude/settings.local.json
 .claude/remotes.md
+# Milestone 1 user workspaces and curated Core-KB files (test docs stay tracked)
+Knowledge/User-Workspace/*
+!Knowledge/User-Workspace/test-docs/
+Knowledge/Core-KB/*
+!Knowledge/Core-KB/tests-docs/
