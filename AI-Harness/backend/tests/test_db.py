@@ -22,3 +22,11 @@ def test_init_adds_core_version_column_to_old_table(tmp_path):
     init_db(conn, "admin", tmp_path)
     cols = [r[1] for r in conn.execute("PRAGMA table_info(curation_requests)")]
     assert "core_version" in cols
+
+def test_init_adds_doc_version_column_to_old_table(tmp_path):
+    conn = connect(tmp_path / "h.db")
+    conn.execute("CREATE TABLE documents (doc_id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, filename TEXT NOT NULL, "
+                 "version INTEGER NOT NULL DEFAULT 1, path TEXT NOT NULL, size_bytes INTEGER NOT NULL, "
+                 "status TEXT NOT NULL DEFAULT 'uploaded', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)")
+    init_db(conn, "admin", tmp_path)
+    assert "doc_version" in [r[1] for r in conn.execute("PRAGMA table_info(documents)")]

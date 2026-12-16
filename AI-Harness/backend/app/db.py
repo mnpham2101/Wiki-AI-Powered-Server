@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS documents (
   owner_id    TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
   filename    TEXT NOT NULL,
   version     INTEGER NOT NULL DEFAULT 1,
+  doc_version TEXT,
   path        TEXT NOT NULL,
   size_bytes  INTEGER NOT NULL,
   status      TEXT NOT NULL DEFAULT 'uploaded',
@@ -49,6 +50,8 @@ def init_db(conn: sqlite3.Connection, seed_admin_id: str, knowledge_root: Path) 
     conn.executescript(SCHEMA)
     if "core_version" not in [r[1] for r in conn.execute("PRAGMA table_info(curation_requests)")]:
         conn.execute("ALTER TABLE curation_requests ADD COLUMN core_version TEXT")
+    if "doc_version" not in [r[1] for r in conn.execute("PRAGMA table_info(documents)")]:
+        conn.execute("ALTER TABLE documents ADD COLUMN doc_version TEXT")
     ws = knowledge_root / "User-Workspace" / seed_admin_id
     conn.execute(
         "INSERT OR IGNORE INTO users VALUES (?,?,?,?,?)",

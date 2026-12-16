@@ -44,3 +44,15 @@ def test_remove_user_dir(tmp_path):
     assert ws.remove_user_dir(root, "alice") is True
     assert not (root / "User-Workspace" / "alice").exists()
     assert ws.remove_user_dir(root, "alice") is False
+
+
+def test_split_version():
+    assert ws.split_version("X_v12.34.55.pdf") == ("X", "12.34.55")
+    assert ws.split_version("travel-policy-v2.md") == ("travel-policy-v2", None)
+    assert ws.split_version("notes.txt") == ("notes", None)
+    assert ws.split_version("_v1.md") == ("_v1", None)
+
+
+def test_version_key_compares_numerically():
+    assert ws.version_key("1.10") > ws.version_key("1.9")
+    assert ws.version_key("12.34.56") > ws.version_key("12.34.55")

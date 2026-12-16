@@ -71,3 +71,16 @@ def test_delete_returns_204(client, env, alice):
     doc = _upload(client, "alice", "travel-policy.md", "travel-policy-v1.md").json()
     assert client.delete(f"/api/files/{doc['doc_id']}", headers=hdr("alice")).status_code == 204
     assert client.get(f"/api/files/{doc['doc_id']}", headers=hdr("alice")).status_code == 404
+
+
+def test_versioned_replace_over_http(client, alice):
+    doc = client.post("/api/files", headers=hdr("alice"),
+                      files={"file": ("X_v12.34.55.pdf", b"%PDF-1.4 a", "application/pdf")}).json()
+    put = lambda name: client.put(f"/api/files/{doc['doc_id']}", headers=hdr("alice"),
+                                  files={"file": (name, b"%PDF-1.4 b", "application/pdf")})
+    r = put("X_v12.34.56.pdf")
+    assert r.status_code == 200
+    assert (r.json()["filename"], r.json()["doc_version"]) == ("X_v12.34.56.pdf", "12.34.56")
+    assert put("X_v12.34.55.pdf").status_code == 409
+    listed = client.get("/api/files", headers=hdr("alice")).json()
+    assert listed[0]["doc_version"] == "12.34.56"

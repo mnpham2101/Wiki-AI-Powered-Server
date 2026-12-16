@@ -8,6 +8,7 @@ class DocumentOut(BaseModel):
     owner_id: str
     filename: str
     version: int
+    doc_version: str | None = None
     size_bytes: int
     status: Literal["uploaded", "embedded", "failed"]
     path: str

@@ -11,6 +11,7 @@ FILENAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,120}$")
 ALLOWED_EXTENSIONS = {".md", ".txt", ".pdf", ".html", ".svg"}
 RESERVED_IDS = {"test-docs"}
 USER_SUBDIRS = ("uploads", "archive", "curation")
+VERSION_SUFFIX_RE = re.compile(r"^(?P<base>.+?)_v(?P<ver>\d+(?:\.\d+)*)$")
 
 
 def now_iso() -> str:
@@ -32,6 +33,16 @@ def safe_filename(name: str) -> str:
     return base
 
 
+def split_version(filename: str) -> tuple[str, str | None]:
+    stem = Path(filename).stem
+    m = VERSION_SUFFIX_RE.match(stem)
+    return (m["base"], m["ver"]) if m else (stem, None)
+
+
+def version_key(version: str) -> tuple[int, ...]:
+    return tuple(int(p) for p in version.split("."))
+
+
 def user_dir(root: Path, user_id: str) -> Path:
     return root / "User-Workspace" / validate_user_id(user_id)
 
@@ -40,7 +51,7 @@ def uploads_dir(root: Path, user_id: str) -> Path:
     return user_dir(root, user_id) / "uploads"
 
 
-def archive_dir(root: Path, user_id: str, version: int) -> Path:
+def archive_dir(root: Path, user_id: str, version: int | str) -> Path:
     return user_dir(root, user_id) / "archive" / f"v{version}"
 
 
