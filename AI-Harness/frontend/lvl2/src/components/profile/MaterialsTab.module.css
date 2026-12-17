@@ -77,6 +77,12 @@
   border-color: var(--color-primary);
 }
 
+.dropZone.dragging {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  opacity: 0.1;
+}
+
 .urlRow {
   display: flex;
   gap: var(--spacing-sm);

@@ -31,6 +31,7 @@ export function MaterialsTab() {
   const [preview, setPreview] = useState<{ title: string; text: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [url, setUrl] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const replaceRef = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<string | null>(null);
@@ -95,6 +96,26 @@ export function MaterialsTab() {
   const handleView = (doc: DocumentOut) =>
     void run(async () => setPreview({ title: `${doc.filename} (v${doc.version})`, text: await getFileText(doc.doc_id) }));
 
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    const files = Array.from(e.dataTransfer.files ?? []);
+    void run(async () => { for (const f of files) await uploadFile(f); });
+  };
+
   return (
     <div className={styles.container}>
       <div className={styles.storageBar}>
@@ -158,7 +179,13 @@ export function MaterialsTab() {
       {notice && <div className={styles.notice}>{notice}</div>}
       {preview && <pre className={styles.preview} aria-label={preview.title}>{preview.text}</pre>}
 
-      <div className={styles.dropZone} onClick={() => fileRef.current?.click()}>
+      <div
+        className={`${styles.dropZone} ${isDragging ? styles.dragging : ''}`}
+        onClick={() => fileRef.current?.click()}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
         Drag &amp; drop files here or click to browse
         <input
           ref={fileRef}
