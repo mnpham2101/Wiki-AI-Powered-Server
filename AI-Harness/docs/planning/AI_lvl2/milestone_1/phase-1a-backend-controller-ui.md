@@ -44,6 +44,10 @@ Nothing from Phase 1B is needed. Phase 1A runs **in parallel with Phase 1B**.
 | `frontend/lvl2/src/api/http.ts` (X-User-Id) + `files.ts`, `users.ts`, `curation.ts` | P1B / P6 add `chat.ts`, `ask.ts` next to them |
 | Folders `Knowledge/User-Workspace/<user_id>/…`, `Knowledge/Core-KB/registry.json` | P4 (embedding owner/core), P6 |
 
+### High Level Architecture design
+
+![Backend Architecture Overview](../../../assets/backend-architecture-overview.svg)
+
 ### Data flow and major API calls
 
 ![Phase 1A data flow and API calls](../../../assets/phase-1a-flow.svg)
