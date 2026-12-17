@@ -46,7 +46,7 @@ Nothing from Phase 1B is needed. Phase 1A runs **in parallel with Phase 1B**.
 
 ### Data flow and major API calls
 
-![Phase 1A data flow and API calls](assets/phase-1a-flow.svg)
+![Phase 1A data flow and API calls](../../../assets/phase-1a-flow.svg)
 
 ### Subphases
 

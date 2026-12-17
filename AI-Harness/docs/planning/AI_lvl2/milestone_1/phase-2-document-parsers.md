@@ -46,7 +46,7 @@ The parsers do not split anything. A markdown file stays **one** Document that h
 
 ### Data-flow diagram
 
-![Phase 2 parser flow](assets/phase-2-flow.svg)
+![Phase 2 parser flow](../../../assets/phase-2-flow.svg)
 
 ### Subphases
 

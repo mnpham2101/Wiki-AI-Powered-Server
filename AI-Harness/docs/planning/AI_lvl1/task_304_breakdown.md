@@ -51,7 +51,7 @@ by TASK-303 (the registry does not import `Chunk`).
 
 # Concept
 
-![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](../assets/phase3-rag-pipeline.svg)
+![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](../../assets/phase3-rag-pipeline.svg)
 
 In the query flow (the lower row) look at the **cyan PromptRegistry box between
 hybrid RAG and the LLM**. Its input is the user question, an optional

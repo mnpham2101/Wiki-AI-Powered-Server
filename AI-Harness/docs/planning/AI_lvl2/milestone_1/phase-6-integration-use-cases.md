@@ -78,7 +78,7 @@ Phase 6 adds five pieces:
 
 ### Data flow and API calls
 
-![Phase 6 — UC-1 and UC-2 end-to-end sequence](assets/phase-6-flow.svg)
+![Phase 6 — UC-1 and UC-2 end-to-end sequence](../../../assets/phase-6-flow.svg)
 
 ### Subphases
 

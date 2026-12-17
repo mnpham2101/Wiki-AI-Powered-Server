@@ -82,7 +82,7 @@ Rules for consumers:
 
 ### Data flow and API calls
 
-![Phase 1B data flow](assets/phase-1b-flow.svg)
+![Phase 1B data flow](../../../assets/phase-1b-flow.svg)
 
 ### Subphases
 

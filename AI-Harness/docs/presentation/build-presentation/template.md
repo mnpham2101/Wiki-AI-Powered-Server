@@ -22,7 +22,7 @@ Lead sentence. Keep sentences short and formal.
 
 **Input:** one phrase. **Output:** one phrase.
 
-![h:420 Caption phrase](assets/diagram.svg)
+![h:420 Caption phrase](../../assets/diagram.svg)
 
 <!--
 Rules: "#" = section divider, "##" = slide, "###" = in-slide label.

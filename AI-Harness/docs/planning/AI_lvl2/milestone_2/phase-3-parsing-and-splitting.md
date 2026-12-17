@@ -100,7 +100,7 @@ Where the code lives (D1):
 
 ### 3.1 Ingestion path
 
-![Phase 3 ingestion path, Milestone 1 vs Milestone 2](assets/phase-3-ingestion.svg)
+![Phase 3 ingestion path, Milestone 1 vs Milestone 2](../../../assets/phase-3-ingestion.svg)
 
 - **When parsing happens.** M1 parses and chunks inside the embed call, after the click. M2 parses at upload time in a separate `prepare` call, so the chunks exist before anyone approves them.
 - **How structure is found.** M1 passes flat Documents to a splitter that finds structure again with regex. M2 converts every format to canonical Markdown once, cuts it into sections by heading, and types each block before sizing it.
@@ -109,7 +109,7 @@ Where the code lives (D1):
 
 ### 3.2 Approval flow
 
-![Phase 3 approval flow, Milestone 1 vs Milestone 2](assets/phase-3-approval.svg)
+![Phase 3 approval flow, Milestone 1 vs Milestone 2](../../../assets/phase-3-approval.svg)
 
 - **What the owner approves.** In M1 the owner approves a file without seeing its chunks. In M2 the owner approves a concrete chunk set, and can edit it, re-chunk it or reject it.
 - **Document status.** The status grows from `uploaded → embedded | failed` to `uploaded → pending_review → embedded | rejected | failed`.

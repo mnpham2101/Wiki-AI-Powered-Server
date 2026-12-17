@@ -45,7 +45,7 @@ Phase 4 turns parsed, chunked documents into embeddings stored in **Chroma**, an
 
 ### Data flow and API calls
 
-![Phase 4 approve-for-embedding flow](assets/phase-4-flow.svg)
+![Phase 4 approve-for-embedding flow](../../../assets/phase-4-flow.svg)
 
 ### Subphases
 

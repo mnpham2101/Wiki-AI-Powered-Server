@@ -11,7 +11,7 @@ one objective, `Task-ID` trailer).
 
 # The system in one picture
 
-![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](../assets/phase3-rag-pipeline.svg)
+![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](../../assets/phase3-rag-pipeline.svg)
 
 The same diagram is embedded in all four breakdowns, so each task shows where
 it sits. Two flows share one Qdrant database:

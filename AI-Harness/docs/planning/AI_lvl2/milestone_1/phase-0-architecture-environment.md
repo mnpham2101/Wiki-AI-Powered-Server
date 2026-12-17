@@ -40,11 +40,11 @@ None. Phase 0 is the root.
 
 ### Architecture diagrams
 
-![Overall architecture](assets/m1-architecture.svg)
+![Overall architecture](../../../assets/m1-architecture.svg)
 
-![API calls between frontend, backend and AI](assets/m1-api-calls.svg)
+![API calls between frontend, backend and AI](../../../assets/m1-api-calls.svg)
 
-![Milestone 1 phase roadmap](assets/m1-roadmap.svg)
+![Milestone 1 phase roadmap](../../../assets/m1-roadmap.svg)
 
 ### Subphases
 

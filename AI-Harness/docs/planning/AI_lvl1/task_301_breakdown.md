@@ -51,7 +51,7 @@ stability benchmarking (TASK-305). Nothing in this file is implemented yet.
 
 # Concept
 
-![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](../assets/phase3-rag-pipeline.svg)
+![Ingest and query flows: upload endpoint, parsers, chunker, embedder, Qdrant, hybrid RAG, PromptRegistry, LLM, cited answer](../../assets/phase3-rag-pipeline.svg)
 
 The diagram shows two flows that share one Qdrant database. TASK-301 owns the
 **Embedder** and the **Qdrant box**; everything else it touches belongs to

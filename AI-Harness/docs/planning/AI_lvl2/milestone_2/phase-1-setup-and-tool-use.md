@@ -106,7 +106,7 @@ MCP tool map. The capstone tool names are kept for parity. Their meaning is narr
 
 ## 3. Data paths — M1 vs M2
 
-![Phase 1 — tool use: M1 vs M2](assets/phase-1-tool-use.svg)
+![Phase 1 — tool use: M1 vs M2](../../../assets/phase-1-tool-use.svg)
 
 - In M1 the harness has no tool surface. The only LLM path is text in and text out through `/api/chat` → `/ai/chat`, and external agents cannot call the system.
 - M2 adds two tool consumers over one backend registry:
@@ -115,7 +115,7 @@ MCP tool map. The capstone tool names are kept for parity. Their meaning is narr
 - Every tool call is executed and role-checked in the backend and recorded in SQLite `tool_invocations`. The AI loop reaches the backend over `httpx` with the end user's `X-User-Id`, so the LLM never holds more rights than the user.
 - Read tools forward to the AI service's retrieval (P5) and RAG (P6) endpoints. `upload_document` stops at the P4 review gate.
 
-![Phase 1 — configuration and adapter wiring: M1 vs M2](assets/phase-1-config-wiring.svg)
+![Phase 1 — configuration and adapter wiring: M1 vs M2](../../../assets/phase-1-config-wiring.svg)
 
 - In M1, routes call concrete factories (`get_openai_client(override, settings)`) that always target the course gateway and Chroma. Tests swap pieces through `override=` or `dependency_overrides`.
 - In M2, `from_env` → `resolve_providers` → `build_default_deps` produces one `AIDeps` bundle of lazy ports on `app.state.deps`. Adapters are chosen by env or auto-detection: gateway/Gemini, gateway/Gemini/local, Qdrant/Chroma.

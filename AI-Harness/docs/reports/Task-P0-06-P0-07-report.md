@@ -17,7 +17,7 @@
 
 **Architecture (Milestone 1):**
 
-See the architecture diagram: [`m1-architecture.svg`](../planning/AI_lvl2/milestone_1/assets/m1-architecture.svg)
+See the architecture diagram: ![`m1-architecture.svg`](../assets/m1-architecture.svg)
 
 **Overview from the diagram:**
 - **Frontend (Vite, :5174)** → calls backend only via `/api/*`

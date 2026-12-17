@@ -3,7 +3,7 @@
 Source prompt: [`.claude/prompts/milestone-1-planning.md`](../../../../../.claude/prompts/milestone-1-planning.md)
 Shared contracts (normative): [Phase 0 §3](phase-0-architecture-environment.md#3-shared-contracts-normative-for-phases-1a6)
 
-![Milestone 1 roadmap](assets/m1-roadmap.svg)
+![Milestone 1 roadmap](../../../assets/m1-roadmap.svg)
 
 ## Phases
 

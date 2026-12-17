@@ -19,7 +19,7 @@ A retrieval-augmented assistant that answers questions about AUTOSAR and ASPICE 
 
 ## Use case flow
 
-![h:420 Figure: use case flow from upload to cited answer](assets/usecase-flow.svg)
+![h:420 Figure: use case flow from upload to cited answer](../assets/usecase-flow.svg)
 
 ## Advantages of the AI features
 
@@ -43,13 +43,13 @@ A retrieval-augmented assistant that answers questions about AUTOSAR and ASPICE 
 
 ## Architecture
 
-![h:470 Figure: system architecture](assets/architecture.svg)
+![h:470 Figure: system architecture](../assets/architecture.svg)
 
 ## Ingestion pipeline
 
 **Input:** raw PDF, DOCX, Markdown, or text file. **Output:** typed chunks with metadata.
 
-![h:420 Figure: ingestion pipeline](assets/task-202-ingestion-pipeline.svg)
+![h:420 Figure: ingestion pipeline](../assets/task-202-ingestion-pipeline.svg)
 
 ## Ingestion design choices
 
@@ -66,7 +66,7 @@ A retrieval-augmented assistant that answers questions about AUTOSAR and ASPICE 
 
 **Input:** user question, workspace, ASPICE process. **Output:** answer with numbered source citations.
 
-![h:350 Figure: retrieval and answer pipeline](assets/query-flow.svg)
+![h:350 Figure: retrieval and answer pipeline](../assets/query-flow.svg)
 
 ## Retrieval design choices
 
@@ -93,7 +93,7 @@ A retrieval-augmented assistant that answers questions about AUTOSAR and ASPICE 
 
 **Input:** test question. **Output:** human-approved verdict.
 
-![h:420 Figure: agent evaluation pipeline](assets/task-405-agent-eval-pipeline.svg)
+![h:420 Figure: agent evaluation pipeline](../assets/task-405-agent-eval-pipeline.svg)
 
 ## Agent evaluation design choices
 
@@ -110,7 +110,7 @@ A retrieval-augmented assistant that answers questions about AUTOSAR and ASPICE 
 
 **Input:** closed chat session. **Output:** consented, expiring context record.
 
-![h:330 Figure: session context pipeline](assets/session-context-flow.svg)
+![h:330 Figure: session context pipeline](../assets/session-context-flow.svg)
 
 ## Session context design choices
 

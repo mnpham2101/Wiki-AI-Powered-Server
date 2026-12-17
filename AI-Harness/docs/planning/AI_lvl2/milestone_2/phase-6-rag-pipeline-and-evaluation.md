@@ -114,14 +114,14 @@ Phase 6 is where the other five M2 phases come together into one answer path and
 
 ## 3. Data paths — M1 vs M2
 
-![Phase 6 — ask path: M1 vs M2](assets/phase-6-ask-path.svg)
+![Phase 6 — ask path: M1 vs M2](../../../assets/phase-6-ask-path.svg)
 
 - M1 is a straight line: `/api/ask` → `/ai/rag/query` → dense or sparse `retrieve` over Chroma → `[Dn]`/`[Kn]` context → LCEL tail → `{answer, sources}`. Whatever the model writes is returned.
 - M2 adds three backend steps around the AI call: the similar-question check against SQLite `feedback_memory` before the call, the `warnings[]` attached to the response, and the auto-save when the answer comes back with `grounded=false`.
 - On the AI side, retrieval becomes hybrid + rerank over Qdrant (P5, P3) and the prompt comes from the registry with delimited context (P2). After the LLM step, two new steps run: `validate_citations` and the grounding policy, which returns either the answer or a grounded refusal.
 - The same path also serves `/api/ask/stream`. Tokens flow as `delta` events, and the validated result arrives in `final`, which can replace the draft. `engine=lcel` swaps only the retrieve → LLM section; validation and policy are shared.
 
-![Phase 6 — evaluation path: M1 vs M2](assets/phase-6-evaluation-path.svg)
+![Phase 6 — evaluation path: M1 vs M2](../../../assets/phase-6-evaluation-path.svg)
 
 - M1's only quality check is pytest: `questions.json` → harness → `/api/ask` → substring assertions → pass/fail. Nothing is stored, and there is no judge, no metric and no human sign-off.
 - M2 adds an evaluation run started by a curator or admin through the backend. Cases are looped one by one in the backend, and each case's errors are isolated.

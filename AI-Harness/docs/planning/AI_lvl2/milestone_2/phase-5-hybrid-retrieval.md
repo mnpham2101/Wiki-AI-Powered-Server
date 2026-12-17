@@ -86,14 +86,14 @@
 
 ## 3. Data paths — M1 vs M2
 
-![Phase 5 query to retrieval: Milestone 1 dense OR sparse versus Milestone 2 dense and BM25 in parallel, RRF, reranker and top-k with the isolation filter](assets/phase-5-query-retrieval.svg)
+![Phase 5 query to retrieval: Milestone 1 dense OR sparse versus Milestone 2 dense and BM25 in parallel, RRF, reranker and top-k with the isolation filter](../../../assets/phase-5-query-retrieval.svg)
 
 - **Choice → combination.** M1 runs dense **or** sparse, chosen by `strategy`. M2's default `hybrid` runs both searches in parallel, fuses them with RRF (ranks only) and reranks the top 30. The single searches remain as `dense` and `sparse`.
 - **Isolation.** In M1, isolation means opening only `user_<id>` and `core_kb`. In M2, it is one server-built filter on the single `harness_chunks` collection, applied to both searches and checked again on the results.
 - **New stages.** Embedding goes through P3's `Embedder` port with a query cache. Dense search goes through `VectorIndex.search`. BM25 reads from a cache instead of rebuilding.
 - **Output.** The results gain `sources` and, on request, a per-stage `RetrievalTrace`. A failed search degrades the answer to the other search instead of failing it.
 
-![Phase 5 BM25 corpus: Milestone 1 rebuilt from Chroma on every call versus Milestone 2 cached per owner scope from the Qdrant payload and invalidated by the indexer](assets/phase-5-bm25-corpus.svg)
+![Phase 5 BM25 corpus: Milestone 1 rebuilt from Chroma on every call versus Milestone 2 cached per owner scope from the Qdrant payload and invalidated by the indexer](../../../assets/phase-5-bm25-corpus.svg)
 
 - **Rebuild → cache.** M1 reads every in-scope chunk and rebuilds BM25 on each sparse call. M2 builds the index once per scope (user X ∪ core) and reuses it until P3's indexer changes a document of that user or of core.
 - **Source.** The corpus is still read from the vector store, now as a payload-only scan under the same isolation filter as dense search. Another user's chunks therefore never enter any BM25 index.

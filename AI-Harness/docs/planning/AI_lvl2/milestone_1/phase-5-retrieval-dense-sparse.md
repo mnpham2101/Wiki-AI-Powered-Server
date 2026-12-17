@@ -44,7 +44,7 @@ Out of scope (later milestones, see AI-03): hybrid search, RRF fusion, reranking
 
 ### Data flow
 
-![Phase 5 retrieval flow: request, scope, dense and sparse lanes, merged results](assets/phase-5-flow.svg)
+![Phase 5 retrieval flow: request, scope, dense and sparse lanes, merged results](../../../assets/phase-5-flow.svg)
 
 ### Subphases
 

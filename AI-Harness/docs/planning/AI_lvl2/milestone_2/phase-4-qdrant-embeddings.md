@@ -81,7 +81,7 @@ Phase 4 moves M1 to the capstone's embedding and Qdrant design. It keeps what M1
 
 ### (a) Approve → embed → store
 
-![Approve, embed and store: Chroma per-user collections vs Qdrant harness_chunks](assets/phase-4-embed-store.svg)
+![Approve, embed and store: Chroma per-user collections vs Qdrant harness_chunks](../../../assets/phase-4-embed-store.svg)
 
 - **Unchanged:** the frontend, the backend route and the AI contract `POST /ai/documents/embed`. `EmbeddingService` still fetches, parses and chunks; the chunks now come from P3.
 - **New:** the storage step goes to the `Indexer`, which calls the `Embedder` port explicitly (batches of 64, backoff, token and dimension checks) instead of letting Chroma embed inside `add()`.
@@ -90,7 +90,7 @@ Phase 4 moves M1 to the capstone's embedding and Qdrant design. It keeps what M1
 
 ### (b) Replace and delete
 
-![Replace and delete: Chroma delete-then-add vs Qdrant embed, upsert, then filter-delete](assets/phase-4-replace-delete.svg)
+![Replace and delete: Chroma delete-then-add vs Qdrant embed, upsert, then filter-delete](../../../assets/phase-4-replace-delete.svg)
 
 - **Reordered:** M1 deletes v1 and then embeds v2, so a gateway failure leaves the document empty. M2 embeds first, upserts v2 next to v1 and only then removes the points that are not in the new id set.
 - **Changed:** deletes are filter deletes that always include the owner (`owner_type`, `owner_id`, `doc_id`), so a user copy and a core copy with the same `doc_id` stay separate.
@@ -99,7 +99,7 @@ Phase 4 moves M1 to the capstone's embedding and Qdrant design. It keeps what M1
 
 ### (c) Query-time vector search with the isolation filter
 
-![Query-time search: two Chroma collections vs one filtered Qdrant query](assets/phase-4-query-search.svg)
+![Query-time search: two Chroma collections vs one filtered Qdrant query](../../../assets/phase-4-query-search.svg)
 
 - **Changed:** M1 queries `user_<id>` and `core_kb` separately (two embeddings, two searches, then a merge in Python). M2 embeds once, through the LRU cache, and runs one `query_points` with the scope filter `core OR (user AND owner_id)`.
 - **Changed:** isolation moves from "which collections are opened" to a **required** `scope` argument on the port, with whitelisted extra filters.

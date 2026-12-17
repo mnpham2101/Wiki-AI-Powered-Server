@@ -6,7 +6,7 @@ Migrates to: the capstone described in [*Curriculum vs Capstone — Gap Analysis
 
 These are **migration plans, not task plans**. Each phase has an introduction, a from → to migration table with the reason each change is better, and diagrams comparing the old and new data paths. Tasks and subphases will be added once Milestone 1 is implemented and a codebase exists.
 
-![Milestone 2 roadmap](assets/m2-roadmap.svg)
+![Milestone 2 roadmap](../../../assets/m2-roadmap.svg)
 
 ## Phases
 
@@ -24,7 +24,7 @@ How this differs from the suggested grouping: "phase 3" was listed twice ("Pinec
 
 **Execution order:** P4 must precede P3 (P4 defines chunks, P3 stores them). P2 runs in parallel. The critical path is M1 → P1 → P4 → P3 → P5 → P6.
 
-![Phase execution order](assets/phase-order.svg)
+![Phase execution order](../../../assets/phase-order.svg)
 
 ## Shared decisions (apply to every phase)
 
@@ -71,7 +71,7 @@ How this differs from the suggested grouping: "phase 3" was listed twice ("Pinec
 
 ## Diagrams
 
-Each phase plan embeds its own diagrams comparing the Milestone 1 path (top band) with the Milestone 2 path (bottom band). Changed or new nodes are highlighted. Files are in [`assets/`](assets/).
+Each phase plan embeds its own diagrams comparing the Milestone 1 path (top band) with the Milestone 2 path (bottom band). Changed or new nodes are highlighted. Files are in [`assets/`](../../../assets/).
 
 ## Open items
 

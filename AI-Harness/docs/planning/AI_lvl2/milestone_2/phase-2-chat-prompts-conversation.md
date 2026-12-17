@@ -92,7 +92,7 @@ Phase 2 combines the two in four moves:
 
 ### (a) Chat request
 
-![Chat request: blocking reply in M1, streamed SSE through the LLM port in M2](assets/phase-2-chat-streaming.svg)
+![Chat request: blocking reply in M1, streamed SSE through the LLM port in M2](../../../assets/phase-2-chat-streaming.svg)
 
 - **M1:** the reply crosses all three processes as one JSON body after the provider finishes. **M2:** `delta` events flow back as they are generated, and the browser renders each one immediately.
 - The AI route calls the `LLM` port instead of the OpenAI client. `OpenAIChatLLM` (using `AsyncOpenAI`, `stream=True`) or `GeminiChatLLM` sits behind it.
@@ -101,7 +101,7 @@ Phase 2 combines the two in four moves:
 
 ### (b) Conversation state
 
-![Conversation state: in-memory session in M1, SQLite transcript plus consent-gated condensed context in M2](assets/phase-2-conversation-state.svg)
+![Conversation state: in-memory session in M1, SQLite transcript plus consent-gated condensed context in M2](../../../assets/phase-2-conversation-state.svg)
 
 - History moves from a dictionary in the AI process to backend SQLite. The AI service holds no session and receives `history[]` on every call, so a restart loses nothing.
 - `tiktoken` trimming is unchanged. It still runs in the AI service, and its result is reported back as `trimmed`.
@@ -110,7 +110,7 @@ Phase 2 combines the two in four moves:
 
 ### (c) Prompt assembly
 
-![Prompt assembly: constants in M1, versioned registry with delimited data blocks in M2](assets/phase-2-prompt-assembly.svg)
+![Prompt assembly: constants in M1, versioned registry with delimited data blocks in M2](../../../assets/phase-2-prompt-assembly.svg)
 
 - Two unversioned constants become one registry. The mode selects a template, and the version defaults to the latest.
 - Message order is fixed: system (role, rules, mode focus, format) → optional few-shot pairs → bare history turns → the newest user message. Only the newest user message carries the `SESSION_CONTEXT` and `CONTEXT` data blocks, so old retrieved text is never resent.

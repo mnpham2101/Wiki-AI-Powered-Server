@@ -71,7 +71,7 @@ Recommendation for P4's default when embedding an uploaded file: `recursive_sect
 
 ### Data-flow diagram
 
-![Phase 3 chunking data flow](assets/phase-3-flow.svg)
+![Phase 3 chunking data flow](../../../assets/phase-3-flow.svg)
 
 ### Subphases
 

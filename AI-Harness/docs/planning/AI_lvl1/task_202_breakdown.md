@@ -55,7 +55,7 @@ Embedding and storage (TASK-301), retrieval (TASK-302), HTTP endpoints
 
 # Concept
 
-![Multi-Modal Ingestion Pipeline: raw file, detect and route, parse by format, canonical Markdown, chunk by type, tag and verify, hand off to TASK-301](../assets/task-202-ingestion-pipeline.svg)
+![Multi-Modal Ingestion Pipeline: raw file, detect and route, parse by format, canonical Markdown, chunk by type, tag and verify, hand off to TASK-301](../../assets/task-202-ingestion-pipeline.svg)
 
 Read the diagram left to right. Each stage has one job and one output that the
 next stage can rely on.
