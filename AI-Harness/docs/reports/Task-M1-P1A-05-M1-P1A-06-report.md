@@ -19,6 +19,8 @@ This report covers two backend tasks that implement file management as a RESTful
 
 ## High-Level Architecture
 
+![Backend Architecture Overview](../assets/backend-architecture-overview.svg)
+
 The five-layer architecture from earlier phases is extended here:
 
 - **Layer 1 (Routes):** HTTP endpoints accepting multipart file uploads (`POST /api/files`, `PUT /api/files/{doc_id}`, etc.)
@@ -27,7 +29,7 @@ The five-layer architecture from earlier phases is extended here:
 - **Layer 4 (Repo):** Raw SQLite queries on the documents table (insert, update, delete, list)
 - **Layer 5 (Schemas):** Pydantic model `DocumentOut` for validation
 
-The Files service connects to the SQLite database documents table and the filesystem (`Knowledge/User-Workspace/<user_id>/{uploads,archive,curation}` folders).
+The Files service connects to the SQLite database documents table and the filesystem (`Knowledge/User-Workspace/<user_id>/{uploads,archive,curation}` folders). The diagram shows how the three services (Users, Files, Curation) each follow the same five-layer pattern, with the shared SQLite database and filesystem at the base.
 
 ---
 
