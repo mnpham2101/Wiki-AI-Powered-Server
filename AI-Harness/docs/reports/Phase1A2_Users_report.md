@@ -1,4 +1,4 @@
-# Task M1-P1A-03 to Task M1-P1A-04 Implementation Report
+# Phase 1A.2 — Users Service and API Implementation Report
 
 ## Introduction
 
