@@ -203,10 +203,6 @@ python -m pytest -q          # offline: 63 passed, 6 live deselected
 python -m pytest tests\test-scripts\test_llm_live.py -m live -v   # opt-in, spends a few cents of key budget
 ```
 
-## Observations
-
-- `ChatSession.__init__` still has `owner_id="anonymous"` as a default, while the Phase 1B plan says "no anonymous default anywhere". It is harmless today because `SessionStore` always passes the verified user, but removing the default would make the rule hold in the class itself.
-
 ## Commits
 
 | Task | Commit |
@@ -216,3 +212,4 @@ python -m pytest tests\test-scripts\test_llm_live.py -m live -v   # opt-in, spen
 | P1B-07 `feat(chat): add POST /ai/chat route with verified user` | `2d5a808` |
 | P1B-08 `test(chat): add opt-in live chat and embedding tests` | `234da55` |
 | fix `fix(config): resolve TIKTOKEN_CACHE_DIR against the harness root` | `53a6a77` |
+| refactor `refactor(chat): require owner_id on ChatSession, drop anonymous default` | `8856585` |
