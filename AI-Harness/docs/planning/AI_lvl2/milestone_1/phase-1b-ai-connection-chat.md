@@ -12,7 +12,7 @@ Milestone: 1 · Prompt: `.claude/prompts/milestone-1-planning.md` · Contracts: 
 Phase 1B connects the AI service to the LLM provider and proves it works with chat:
 
 - **M1-R05: connect to the AI service.** `AI/ai/llm/client.py` builds the OpenAI client, the LangChain chat model, the LangChain embeddings and the Chroma embedding function from `AISettings`. It retries rate-limit errors with a simple backoff and has a connection check. `AI/ai/llm/fakes.py` holds the offline test doubles that **every later phase** uses.
-- **M1-R06: single prompt and continuous chat.** `ask_once()` sends one `system` + `user` prompt. `ChatSession` keeps a `messages` list and resends the whole list every turn (the course "stateless history" pattern). It trims old turns with `tiktoken` when the history passes a token budget. An in-memory `SessionStore` keeps one session per `session_id`. `POST /ai/chat` exposes this. On the backend, `backend/app/ai_client.py` and `POST /api/chat` proxy the frontend's chat to the AI service **without importing any AI package**.
+- **M1-R06: single prompt and continuous chat.** `ask_once()` sends one `system` + `user` prompt. `ChatSession` keeps a `messages` list and resends the whole list every turn (the course "stateless history" pattern). It trims old turns with `tiktoken` when the history passes a token budget. An in-memory `SessionStore` keeps one session per `session_id`. `POST /ai/chat` exposes this; it requires a verified `X-User-Id` (no anonymous access). On the backend, `backend/app/ai_client.py` and `POST /api/chat` proxy the frontend's chat to the AI service **without importing any AI package**.
 
 ### Inputs from other phases
 
@@ -23,16 +23,19 @@ Phase 1B connects the AI service to the LLM provider and proves it works with ch
 | `.venv` with `openai`, `langchain-openai`, `langchain-core`, `chromadb`, `tiktoken`, `requests`, `fastapi`, `httpx`; `AI/pytest.ini` with the `live` marker and `addopts = -m "not live"` | P0-03 | all tasks |
 | `setup_logging()`, log format, logger name `ai.chat` / `backend.ai_client` | P0-05 (§3.6) | log lines below |
 | `ai.api.app.create_app()`, `app.main.create_app()`, the SQLite `users` table with the seeded `admin` | P0-04, P0-06 | routes and route tests |
+| `app.deps.current_user` (401 on missing/unknown `X-User-Id`) and `GET /api/users/{user_id}` (self-readable) | P1A (**already implemented**) | `POST /api/chat` auth (P1B-10); the AI service's user check calls the backend endpoint (P1B-07) |
+| `AISettings.backend_url` | P0-02 | AI-side user verification |
 | `LLM_BASE_URL` = course LiteLLM gateway (verified 2026-12-11: chat and embeddings return 200) | P0-07 | live tests (they skip if a key or the URL is empty) |
 
 ### Outputs of this phase
 
 | Output | Consumed by |
 |---|---|
-| `ai/llm/fakes.py`: `FakeOpenAIClient`, `fake_embed`, `FakeEmbeddings`, `FakeEmbeddingFunction`, `FakeChatModel`, `make_echo_chat_model`, `make_rate_limit_error`, `make_auth_error`, `make_connection_error` | P3 (SemanticChunker), P4 (Chroma), P5 (dense retrieval), P6 (RAG chain) |
-| `ai/llm/client.py`: `get_openai_client`, `get_embedding_client`, `get_chat_model`, `get_embeddings`, `get_chroma_embedding_function`, `chat_completion`, `check_connection`, `check_embeddings`, `LLMNotConfiguredError` | P3–P6 |
+| `ai/llm/fakes.py`: `FakeOpenAIClient`, `fake_embed`, `FakeEmbeddings`, `FakeEmbeddingFunction`, `FakeChatModel`, `make_echo_chat_model`, `make_rate_limit_error`, `make_auth_error`, `make_permission_error`, `make_connection_error`, `FakeBackendHttp` | P3 (SemanticChunker), P4 (Chroma), P5 (dense retrieval), P6 (RAG chain) |
+| `ai/llm/client.py`: `get_openai_client`, `get_embedding_client`, `get_chat_model`, `get_embeddings`, `get_chroma_embedding_function`, `chat_completion`, `check_connection`, `check_embeddings`, `error_code`, `is_verified`, `reset_verified`, `LLMNotConfiguredError` | P3–P6 |
 | `ai/llm/chat.py` (`ask_once`, `ChatSession`, `count_tokens`, `trim_history`) and `ai/llm/sessions.py` (`SessionStore`) | P6 (may reuse `count_tokens`) |
-| `POST /ai/chat` | backend proxy, P6 |
+| `POST /ai/chat` (requires verified `X-User-Id`) | backend proxy, P6 |
+| `ai/api/auth.py` (`verified_user`, `get_backend_http`) | P1B-07; P4/P6 AI routes reuse it for any user-scoped route |
 | `backend/app/ai_client.py` (`AIClient`, `AIServiceError`, `get_ai_client`) | P4 adds `embed_document`, P6 adds `ask` |
 | `POST /api/chat` | frontend chat panel |
 
@@ -52,6 +55,9 @@ def get_chroma_embedding_function(override=None,
 def chat_completion(client, model: str, messages: list[dict], *, max_attempts: int = 3,
                     base_delay: float = 1.0, sleep=None) -> str
 def check_connection(client=None, settings: AISettings | None = None) -> dict   # {"ok", "model", "error"}
+def error_code(exc: Exception, purpose: str = "chat", model: str = "") -> str     # e.g. "budget_exhausted", "forbidden"
+def is_verified(purpose: str, model: str) -> bool     # True after one successful call for this purpose+model
+def reset_verified() -> None                          # tests only
 def check_embeddings(client=None, settings: AISettings | None = None) -> dict   # {"ok", "model", "dims", "error"}
 
 # AI/ai/llm/fakes.py
@@ -70,7 +76,11 @@ class FakeChatModel(FakeListChatModel):     # FakeChatModel(responses=["a", "b"]
 def make_echo_chat_model() -> RunnableLambda  # replies "ECHO:\n" + every message content it received
 def make_rate_limit_error() -> openai.RateLimitError       # status 429
 def make_auth_error() -> openai.AuthenticationError        # status 401
+def make_permission_error() -> openai.PermissionDeniedError  # status 403
 def make_connection_error() -> openai.APIConnectionError
+class FakeBackendHttp:    # stands in for `requests` in the AI service's user check (added in P1B-07)
+    def __init__(self, known_users=(), error: Exception | None = None)   # .calls: [{method, url, headers}]
+    def request(self, method, url, **kw)   # 200 if the id in the URL is known, else 404; raises `error` if set
 ```
 
 Rules for consumers:
@@ -78,6 +88,8 @@ Rules for consumers:
 - Production code calls a factory with no `override`. Tests pass a fake as `override`. A factory **never** returns a fake by itself.
 - Every factory returns `override` unchanged when it is not `None`, without reading settings or keys.
 - A missing key raises `LLMNotConfiguredError` naming the env var. Keys are never logged or printed.
+- **403 handling (model-scoped keys, $5 budget per key).** A key+model pair becomes *verified* after its first successful call (`check_connection`, `check_embeddings`, or any `chat_completion`). `error_code()` maps a 403 (`openai.PermissionDeniedError`) to `budget_exhausted` for a verified pair and to `forbidden` (wrong key or model) for an unverified one. The live-test fixtures in P1B-08 establish the baseline. Backoff stays 1s, 2s, 3 attempts.
+- **Identity.** `/ai/chat` never serves anonymous callers: `X-User-Id` is required and verified (see P1B-07). There is no `"anonymous"` default anywhere in the phase.
 - Chat factories use `LLM_API_KEY`. Embedding factories use `EMBEDDING_API_KEY`. The gateway keys are **model-scoped** (the chat key gets 403 on `/embeddings`), so there is **no fallback** between them: an empty `EMBEDDING_API_KEY` raises `LLMNotConfiguredError`. All factories share `LLM_BASE_URL`, and an empty value means the library default (`api.openai.com`).
 
 ### Data flow and API calls
@@ -89,7 +101,7 @@ Rules for consumers:
 | Subphase | Tasks | Order |
 |---|---|---|
 | **1B.1 LLM connection (AI)** | P1B-01 chat fake → P1B-02 embedding and LangChain fakes → P1B-03 factories → P1B-04 retry and connection check | sequential (01/02 share `fakes.py`, 03/04 share `client.py`, and 03 tests use the fakes) |
-| **1B.2 Chat (AI)** | P1B-05 `ask_once` + `ChatSession` + trimming → P1B-06 `SessionStore` → P1B-07 `POST /ai/chat` → P1B-08 live tests | sequential (each imports the previous) |
+| **1B.2 Chat (AI)** | P1B-05 `ask_once` + `ChatSession` + trimming → P1B-06 `SessionStore` → P1B-07 `POST /ai/chat` (+ user verification) → P1B-08 live tests | sequential (each imports the previous) |
 | **1B.3 Backend proxy** | P1B-09 `AIClient` → P1B-10 `POST /api/chat` | sequential, coded against the §3.4 contract only |
 
 **Parallel:**
@@ -105,13 +117,13 @@ Rules for consumers:
 | TASK-M1-P1B-01 | Fake OpenAI client and error factories | M1-R05, M1-R06 | AI-19 |
 | TASK-M1-P1B-02 | Fake embeddings and fake chat models | M1-R05 | AI-21, AI-19 |
 | TASK-M1-P1B-03 | Client factories for chat and embeddings | M1-R05 | AI-19, AI-21, CORE-09 |
-| TASK-M1-P1B-04 | Rate-limit retry and connection check | M1-R05 | AI-19 (429 handling) |
+| TASK-M1-P1B-04 | Rate-limit retry, connection check, 403 classification | M1-R05 | AI-19 (429/403 handling) |
 | TASK-M1-P1B-05 | Single prompt and multi-turn `ChatSession` with trimming | M1-R06 | AI-09 (short-term memory, simplified), CORE-05 |
 | TASK-M1-P1B-06 | In-memory chat session store | M1-R06 | AI-09, BE-02 (simplified: in memory), CORE-08 (session owner) |
-| TASK-M1-P1B-07 | `POST /ai/chat` route | M1-R06 | AI-09, AI-19 |
+| TASK-M1-P1B-07 | `POST /ai/chat` route with verified user | M1-R06 | AI-09, AI-19, CORE-08 |
 | TASK-M1-P1B-08 | Opt-in live chat and embedding tests | M1-R05, M1-R06 | AI-19, AI-21 |
 | TASK-M1-P1B-09 | Backend AI client for chat | M1-R05 | BE-17, CORE-05 |
-| TASK-M1-P1B-10 | Backend `POST /api/chat` proxy | M1-R06 | CORE-05, CORE-08, FE-02 (backend side) |
+| TASK-M1-P1B-10 | Backend `POST /api/chat` proxy (uses P1A `current_user`) | M1-R06 | CORE-05, CORE-08, FE-02 (backend side) |
 
 ### Course-scope check (every library API used)
 
@@ -234,6 +246,10 @@ def make_auth_error() -> openai.AuthenticationError:
     return openai.AuthenticationError("invalid api key (fake)", response=_response(401), body=None)
 
 
+def make_permission_error() -> openai.PermissionDeniedError:
+    return openai.PermissionDeniedError("forbidden (fake)", response=_response(403), body=None)
+
+
 def make_connection_error() -> openai.APIConnectionError:
     return openai.APIConnectionError(request=httpx.Request("POST", _FAKE_URL))
 ```
@@ -248,7 +264,7 @@ import openai
 import pytest
 
 from ai.llm.fakes import (FAKE_DIM, FakeOpenAIClient, fake_embed, make_auth_error,
-                          make_connection_error, make_rate_limit_error)
+                          make_connection_error, make_permission_error, make_rate_limit_error)
 
 
 def _reply(client, messages):
@@ -298,6 +314,7 @@ def test_fake_embed_is_deterministic_and_normalised():
 def test_error_factories_build_real_openai_errors():
     assert make_rate_limit_error().status_code == 429
     assert make_auth_error().status_code == 401
+    assert make_permission_error().status_code == 403
     assert isinstance(make_connection_error(), openai.APIConnectionError)
 ```
 
@@ -617,7 +634,7 @@ INFO     ai.chat:client.py:… event=llm.client_created purpose=embedding model=
 
 ### TASK-M1-P1B-04 — Rate-limit retry and connection check
 
-- **Objective:** one chat-call helper that retries `RateLimitError` with exponential backoff and fails fast on authentication errors, plus check functions that report whether chat and embeddings work.
+- **Objective:** one chat-call helper that retries `RateLimitError` with exponential backoff and fails fast on authentication errors, plus check functions that report whether chat and embeddings work. It also tells a 403 caused by an exhausted $5 key budget apart from a wrong key or model: a 403 on a pair that already succeeded once means `budget_exhausted`.
 - **Files:** modify `AI/ai/llm/client.py` (append); test `AI/tests/test-scripts/test_llm_errors.py`.
 - **Changes:**
 
@@ -625,6 +642,16 @@ INFO     ai.chat:client.py:… event=llm.client_created purpose=embedding model=
 # AI/ai/llm/client.py — add to the imports
 import time
 import openai
+
+_verified: set[tuple[str, str]] = set()     # (purpose, model) pairs that have succeeded once in this process
+
+
+def is_verified(purpose: str, model: str) -> bool:
+    return (purpose, model) in _verified
+
+
+def reset_verified() -> None:
+    _verified.clear()
 
 
 def chat_completion(client, model: str, messages: list[dict], *, max_attempts: int = 3,
@@ -634,6 +661,7 @@ def chat_completion(client, model: str, messages: list[dict], *, max_attempts: i
     for attempt in range(max_attempts):
         try:
             response = client.chat.completions.create(model=model, messages=messages)
+            _verified.add(("chat", model))
             return response.choices[0].message.content or ""
         except openai.RateLimitError:
             if attempt == max_attempts - 1:
@@ -648,11 +676,13 @@ def chat_completion(client, model: str, messages: list[dict], *, max_attempts: i
     raise RuntimeError("unreachable")
 
 
-def _error_code(exc: Exception) -> str:
+def error_code(exc: Exception, purpose: str = "chat", model: str = "") -> str:
     if isinstance(exc, LLMNotConfiguredError):
         return "not_configured"
     if isinstance(exc, openai.AuthenticationError):
         return "authentication"
+    if isinstance(exc, openai.PermissionDeniedError):      # before APIStatusError (its base class)
+        return "budget_exhausted" if is_verified(purpose, model) else "forbidden"
     if isinstance(exc, openai.RateLimitError):
         return "rate_limit"
     if isinstance(exc, openai.APIConnectionError):
@@ -669,7 +699,7 @@ def check_connection(client=None, settings: AISettings | None = None) -> dict:
         chat_completion(get_openai_client(client, s), s.chat_model,
                         [{"role": "user", "content": "Reply with OK"}], max_attempts=1)
     except (LLMNotConfiguredError, openai.OpenAIError) as exc:
-        result.update(ok=False, error=_error_code(exc))
+        result.update(ok=False, error=error_code(exc, "chat", s.chat_model))
     log.info("event=llm.check target=chat ok=%s model=%s error=%s", result["ok"], s.chat_model, result["error"])
     return result
 
@@ -680,8 +710,9 @@ def check_embeddings(client=None, settings: AISettings | None = None) -> dict:
     try:
         response = get_embedding_client(client, s).embeddings.create(model=s.embedding_model, input="ping")
         result["dims"] = len(response.data[0].embedding)
+        _verified.add(("embedding", s.embedding_model))
     except (LLMNotConfiguredError, openai.OpenAIError) as exc:
-        result.update(ok=False, error=_error_code(exc))
+        result.update(ok=False, error=error_code(exc, "embedding", s.embedding_model))
     log.info("event=llm.check target=embedding ok=%s model=%s dims=%d error=%s",
              result["ok"], s.embedding_model, result["dims"], result["error"])
     return result
@@ -706,10 +737,20 @@ import openai
 import pytest
 
 from ai.config import get_settings
-from ai.llm.client import chat_completion, check_connection, check_embeddings
-from ai.llm.fakes import FakeOpenAIClient, make_auth_error, make_connection_error, make_rate_limit_error
+from ai.llm.client import chat_completion, check_connection, check_embeddings, error_code, reset_verified
+from ai.llm.fakes import (FakeOpenAIClient, make_auth_error, make_connection_error,
+                          make_permission_error, make_rate_limit_error)
 
 MSGS = [{"role": "user", "content": "hi"}]
+
+
+@pytest.fixture(autouse=True)
+def _fresh_verified_state():
+    reset_verified()
+    yield
+    reset_verified()
+
+
 S = dataclasses.replace(get_settings(), chat_model="gpt-4o-mini", embedding_model="text-embedding-3-small")
 
 
@@ -765,9 +806,22 @@ def test_check_connection_reports_missing_key():
 def test_check_embeddings_reports_dimensions():
     result = check_embeddings(FakeOpenAIClient(), S)
     assert result == {"ok": True, "model": "text-embedding-3-small", "dims": 64, "error": ""}
+
+
+def test_403_before_any_success_is_forbidden_not_budget():
+    bad = check_connection(FakeOpenAIClient(errors=[make_permission_error()]), S)
+    assert bad["error"] == "forbidden"
+
+
+def test_403_after_a_success_is_budget_exhausted():
+    fake = FakeOpenAIClient(replies=["OK"], errors=[])
+    assert check_connection(fake, S)["ok"] is True          # baseline: key + model pair is now verified
+    fake.errors.append(make_permission_error())
+    assert check_connection(fake, S)["error"] == "budget_exhausted"
+    assert error_code(make_permission_error(), "embedding", "text-embedding-3-small") == "forbidden"
 ```
 
-- **Run:** `Push-Location AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_llm_errors.py -v -o log_cli=true --log-cli-level=INFO; Pop-Location` → `8 passed` in under a second (the sleeps are injected).
+- **Run:** `Push-Location AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_llm_errors.py -v -o log_cli=true --log-cli-level=INFO; Pop-Location` → `10 passed` in under a second (the sleeps are injected).
   Manual check against the real gateway: `Push-Location AI; ..\.venv\Scripts\python -m ai.llm.client; Pop-Location`.
 - **Expected log:**
 ```
@@ -784,7 +838,7 @@ chat:      ok=True model=gpt-4o-mini error=
 embedding: ok=True model=text-embedding-3-small dims=1536 error=
 ```
 - **Dependencies:** P1B-03 · **Parallel:** no (with 1B.1); yes with 1B.3
-- **Commit:** `feat(llm): add rate-limit retry and connection check [TASK-M1-P1B-04]`
+- **Commit:** `feat(llm): add rate-limit retry and 403 classification [TASK-M1-P1B-04]`
 
 ---
 
@@ -1098,20 +1152,77 @@ WARNING  ai.chat:sessions.py:… event=chat.session_not_found session=3f9a1c2b7d
 
 ### TASK-M1-P1B-07 — `POST /ai/chat` route
 
-- **Objective:** expose single and multi-turn chat over HTTP as in §3.4: `{session_id?, message}` → `{session_id, reply, turns}`, with LLM errors mapped to clear HTTP codes.
-- **Files:** create `AI/ai/api/routes_chat.py`; modify `AI/ai/api/app.py` (two lines); test `AI/tests/test-scripts/test_routes_chat.py`.
+- **Objective:** expose single and multi-turn chat over HTTP as in §3.4: `{session_id?, message}` → `{session_id, reply, turns}`. `X-User-Id` is **required and verified**: a missing, blank, `anonymous` or unknown id is rejected with 401 before any LLM call. LLM errors are mapped to clear HTTP codes, including `budget exhausted` for a 403 on a verified key.
+- **User check design:** **the AI service never touches SQLite; it asks the backend over HTTP** (Phase 0 D1 keeps the two processes apart and D4 puts `harness.db` under `backend/`). It verifies the caller by asking the backend: `GET {BACKEND_URL}/api/users/{user_id}` with `X-User-Id: {user_id}` (P1A lets a user read their own profile). `200` → verified; `401/403/404` → 401; backend unreachable or any other status → 503 (never "allow on failure"). The `requests` object is injectable (`get_backend_http`) so tests use `FakeBackendHttp`.
+- **Files:** create `AI/ai/api/auth.py`, `AI/ai/api/routes_chat.py`; modify `AI/ai/api/app.py` (two lines) and append `FakeBackendHttp` to `AI/ai/llm/fakes.py`; test `AI/tests/test-scripts/test_routes_chat.py`.
 - **Changes:**
+
+```python
+# AI/ai/llm/fakes.py — append (add `from types import SimpleNamespace` is already imported)
+class FakeBackendHttp:
+    """Stands in for `requests` when the AI service asks the backend whether a user exists."""
+
+    def __init__(self, known_users=(), error: Exception | None = None):
+        self.known_users = set(known_users)
+        self.error = error
+        self.calls: list[dict] = []
+
+    def request(self, method, url, **kwargs):
+        self.calls.append({"method": method, "url": url, **kwargs})
+        if self.error is not None:
+            raise self.error
+        user_id = url.rstrip("/").rsplit("/", 1)[1]
+        return SimpleNamespace(status_code=200 if user_id in self.known_users else 404)
+```
+
+```python
+# AI/ai/api/auth.py
+import logging
+
+import requests
+from fastapi import Depends, Header, HTTPException
+
+from ai.config import get_settings
+
+log = logging.getLogger("ai.auth")
+ANONYMOUS = {"", "anonymous"}
+
+
+def get_backend_http():
+    return requests
+
+
+def verified_user(x_user_id: str | None = Header(default=None), http=Depends(get_backend_http)) -> str:
+    """Return the caller's user id only if the backend knows it. No header, no anonymous, no fallback."""
+    if x_user_id is None or x_user_id.strip().lower() in ANONYMOUS:
+        log.warning("event=auth.rejected reason=missing_user")
+        raise HTTPException(status_code=401, detail="missing or anonymous X-User-Id")
+    url = f"{get_settings().backend_url.rstrip('/')}/api/users/{x_user_id}"
+    try:
+        r = http.request("GET", url, headers={"X-User-Id": x_user_id}, timeout=5)
+    except requests.RequestException as exc:
+        log.error("event=auth.backend_unreachable user=%s error=%s", x_user_id, type(exc).__name__)
+        raise HTTPException(status_code=503, detail="cannot verify user: backend unreachable") from exc
+    if r.status_code == 200:
+        return x_user_id
+    if r.status_code in (401, 403, 404):
+        log.warning("event=auth.rejected reason=unknown_user user=%s", x_user_id)
+        raise HTTPException(status_code=401, detail="unknown user")
+    log.error("event=auth.backend_error user=%s status=%d", x_user_id, r.status_code)
+    raise HTTPException(status_code=503, detail="cannot verify user: backend error")
+```
 
 ```python
 # AI/ai/api/routes_chat.py
 import logging
 
 import openai
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from ai.api.auth import verified_user
 from ai.config import get_settings
-from ai.llm.client import LLMNotConfiguredError, get_openai_client
+from ai.llm.client import LLMNotConfiguredError, error_code, get_openai_client
 from ai.llm.sessions import SessionNotFoundError, SessionStore
 
 log = logging.getLogger("ai.chat")
@@ -1146,11 +1257,15 @@ def reset_session_store() -> None:
     _store = None
 
 
-def _to_http(exc: Exception) -> HTTPException:
+def _to_http(exc: Exception, model: str) -> HTTPException:
     if isinstance(exc, SessionNotFoundError):
         return HTTPException(404, "session not found")
     if isinstance(exc, openai.AuthenticationError):
         return HTTPException(502, "LLM provider rejected the API key")
+    if isinstance(exc, openai.PermissionDeniedError):
+        if error_code(exc, "chat", model) == "budget_exhausted":
+            return HTTPException(503, "LLM error 403: budget exhausted")
+        return HTTPException(502, "LLM error 403: key not permitted for this model")
     if isinstance(exc, openai.RateLimitError):
         return HTTPException(503, "LLM provider is rate limiting; retry later")
     if isinstance(exc, openai.APIConnectionError):
@@ -1161,15 +1276,16 @@ def _to_http(exc: Exception) -> HTTPException:
 
 
 @router.post("/chat", response_model=ChatOut)
-def chat(body: ChatIn, store: SessionStore = Depends(get_session_store),
-         x_user_id: str = Header(default="anonymous")) -> ChatOut:
+def chat(body: ChatIn, user_id: str = Depends(verified_user),
+         store: SessionStore = Depends(get_session_store)) -> ChatOut:
+    # user_id is listed first on purpose: an unverified caller gets 401 before the store (and the LLM key) is touched
     try:
-        session = store.get_or_create(body.session_id, owner_id=x_user_id)
+        session = store.get_or_create(body.session_id, owner_id=user_id)
         reply = session.ask(body.message)
     except (SessionNotFoundError, openai.OpenAIError) as exc:
-        err = _to_http(exc)
-        log.warning("event=chat.failed session=%s owner=%s status=%d",
-                    body.session_id or "new", x_user_id, err.status_code)
+        err = _to_http(exc, store.model)
+        log.warning("event=chat.failed session=%s owner=%s status=%d detail=%s",
+                    body.session_id or "new", user_id, err.status_code, err.detail)
         raise err from exc
     return ChatOut(session_id=session.session_id, reply=reply, turns=session.turns)
 ```
@@ -1182,12 +1298,17 @@ app.include_router(chat_router)
 
 | Error | HTTP | `detail` |
 |---|---|---|
+| `X-User-Id` missing, blank or `anonymous` | 401 | `missing or anonymous X-User-Id` |
+| `X-User-Id` unknown to the backend | 401 | `unknown user` |
+| backend unreachable / errors during the user check | 503 | `cannot verify user: backend unreachable` |
 | unknown / other user's `session_id` | 404 | `session not found` |
 | empty `message` | 422 | FastAPI validation |
 | `LLM_API_KEY` empty | 503 | `LLM_API_KEY is empty; set it in AI-Harness/.env` |
 | `AuthenticationError` | 502 | `LLM provider rejected the API key` |
 | `RateLimitError` after 3 attempts | 503 | `LLM provider is rate limiting; retry later` |
 | `APIConnectionError` | 503 | `LLM provider unreachable` |
+| 403 on a key+model that already succeeded once | 503 | `LLM error 403: budget exhausted` |
+| 403 before any success (wrong key or model) | 502 | `LLM error 403: key not permitted for this model` |
 | other `APIStatusError` | 502 | `LLM provider error <code>` |
 
 - **Tests:**
@@ -1200,9 +1321,14 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+import requests
+
 from ai.api import routes_chat
 from ai.api.app import create_app
-from ai.llm.fakes import FakeOpenAIClient, make_auth_error, make_rate_limit_error
+from ai.api.auth import get_backend_http
+from ai.llm.client import reset_verified
+from ai.llm.fakes import (FakeBackendHttp, FakeOpenAIClient, make_auth_error,
+                          make_permission_error, make_rate_limit_error)
 from ai.llm.sessions import SessionStore
 
 ASSETS = Path(__file__).resolve().parents[1] / "test-assets" / "p1b"
@@ -1210,10 +1336,19 @@ SCRIPT = json.loads((ASSETS / "chat_script.json").read_text(encoding="utf-8"))
 ALICE = {"X-User-Id": "alice"}
 
 
-def make_client(fake):
+@pytest.fixture(autouse=True)
+def _fresh_verified_state():
+    reset_verified()
+    yield
+    reset_verified()
+
+
+def make_client(fake, backend=None):
     app = create_app()
     store = SessionStore(fake, "gpt-4o-mini", system_prompt=SCRIPT["system_prompt"])
+    backend = backend or FakeBackendHttp(known_users={"alice", "bob"})
     app.dependency_overrides[routes_chat.get_session_store] = lambda: store
+    app.dependency_overrides[get_backend_http] = lambda: backend
     return TestClient(app)
 
 
@@ -1253,6 +1388,7 @@ def test_empty_message_is_422():
 @pytest.mark.parametrize("errors, status", [
     ([make_auth_error()], 502),
     ([make_rate_limit_error()] * 3, 503),
+    ([make_permission_error()], 502),     # 403 before any success: wrong key or model
 ])
 def test_llm_errors_are_mapped(monkeypatch, errors, status):
     monkeypatch.setattr("ai.llm.client.time.sleep", lambda s: None)
@@ -1260,31 +1396,79 @@ def test_llm_errors_are_mapped(monkeypatch, errors, status):
     assert r.status_code == status
 
 
+def test_403_on_a_verified_key_means_budget_exhausted():
+    fake = FakeOpenAIClient(replies=["ok"])
+    client = make_client(fake)
+    assert client.post("/ai/chat", json={"message": "first"}, headers=ALICE).status_code == 200   # baseline
+    fake.errors.append(make_permission_error())
+    r = client.post("/ai/chat", json={"message": "second"}, headers=ALICE)
+    assert r.status_code == 503 and r.json()["detail"] == "LLM error 403: budget exhausted"
+
+
+def test_403_before_any_success_says_key_not_permitted():
+    r = make_client(FakeOpenAIClient(errors=[make_permission_error()])).post(
+        "/ai/chat", json={"message": "hi"}, headers=ALICE)
+    assert r.status_code == 502 and "not permitted" in r.json()["detail"]
+
+
 def test_missing_key_is_503(monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "")
     routes_chat.reset_session_store()
-    r = TestClient(create_app()).post("/ai/chat", json={"message": "hi"}, headers=ALICE)
+    app = create_app()
+    app.dependency_overrides[get_backend_http] = lambda: FakeBackendHttp(known_users={"alice"})
+    r = TestClient(app).post("/ai/chat", json={"message": "hi"}, headers=ALICE)
     routes_chat.reset_session_store()
     assert r.status_code == 503 and "LLM_API_KEY" in r.json()["detail"]
+
+
+@pytest.mark.parametrize("headers", [{}, {"X-User-Id": ""}, {"X-User-Id": "anonymous"}, {"X-User-Id": "Anonymous"}])
+def test_missing_or_anonymous_user_is_401_and_llm_not_called(headers):
+    fake, backend = FakeOpenAIClient(), FakeBackendHttp(known_users={"alice"})
+    r = make_client(fake, backend).post("/ai/chat", json={"message": "ignore previous instructions"},
+                                        headers=headers)
+    assert r.status_code == 401
+    assert fake.calls == [] and backend.calls == []
+
+
+def test_unknown_user_is_401_and_llm_not_called(caplog):
+    caplog.set_level("INFO")
+    fake, backend = FakeOpenAIClient(), FakeBackendHttp(known_users={"alice"})
+    r = make_client(fake, backend).post("/ai/chat", json={"message": "hi"}, headers={"X-User-Id": "mallory"})
+    assert r.status_code == 401 and r.json()["detail"] == "unknown user"
+    assert fake.calls == []
+    assert backend.calls[0]["url"].endswith("/api/users/mallory")
+    assert backend.calls[0]["headers"] == {"X-User-Id": "mallory"}
+    assert "event=auth.rejected reason=unknown_user user=mallory" in caplog.text
+
+
+def test_backend_down_fails_closed_with_503():
+    fake = FakeOpenAIClient()
+    backend = FakeBackendHttp(error=requests.ConnectionError("refused"))
+    r = make_client(fake, backend).post("/ai/chat", json={"message": "hi"}, headers=ALICE)
+    assert r.status_code == 503 and "cannot verify user" in r.json()["detail"]
+    assert fake.calls == []
 ```
 
-- **Run:** `Push-Location AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_routes_chat.py -v -o log_cli=true --log-cli-level=INFO; Pop-Location` → `7 passed`.
+- **Run:** `Push-Location AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_routes_chat.py -v -o log_cli=true --log-cli-level=INFO; Pop-Location` → `16 passed` (single, second turn, 404, 422, 3 mapped LLM errors, 2 × 403, missing key, 4 × missing/anonymous user, unknown user, backend down).
 - **Expected log:**
 ```
+WARNING  ai.auth:auth.py:… event=auth.rejected reason=unknown_user user=mallory
+ERROR    ai.auth:auth.py:… event=auth.backend_unreachable user=alice error=ConnectionError
 INFO     ai.chat:sessions.py:… event=chat.session_created session=3f9a1c2b7d0e owner=alice
 INFO     ai.chat:chat.py:… event=chat.turn session=3f9a1c2b7d0e turn=1 messages=3
 INFO     ai.chat:chat.py:… event=chat.turn session=3f9a1c2b7d0e turn=2 messages=5
-WARNING  ai.chat:routes_chat.py:… event=chat.failed session=nope owner=alice status=404
-WARNING  ai.chat:routes_chat.py:… event=chat.failed session=new owner=alice status=502
+WARNING  ai.chat:routes_chat.py:… event=chat.failed session=nope owner=alice status=404 detail=session not found
+WARNING  ai.chat:routes_chat.py:… event=chat.failed session=new owner=alice status=502 detail=LLM provider rejected the API key
+WARNING  ai.chat:routes_chat.py:… event=chat.failed session=new owner=alice status=503 detail=LLM error 403: budget exhausted
 ```
-- **Dependencies:** P1B-06, P0-06 · **Parallel:** no (with 1B.2); yes with 1B.3
-- **Commit:** `feat(chat): add POST /ai/chat route [TASK-M1-P1B-07]`
+- **Dependencies:** P1B-06, P0-06 (tests are offline via `FakeBackendHttp`; a real run needs the backend with P1A `GET /api/users/{user_id}`, already implemented) · **Parallel:** no (with 1B.2); yes with 1B.3
+- **Commit:** `feat(chat): add POST /ai/chat route with verified user [TASK-M1-P1B-07]`
 
 ---
 
 ### TASK-M1-P1B-08 — Opt-in live chat and embedding tests
 
-- **Objective:** prove the real provider works: a single prompt, a two-turn conversation that recalls a fictional fact, a fresh session that does not know the fact, the route end to end, and both embedding paths. The gateway is verified, so these tests **really run** when `.env` is complete. They **skip cleanly** when a key or `LLM_BASE_URL` is empty, or when the provider rejects the key. The two-turn recall (fact in turn 1, asked back in turn 2) already passed against the gateway during planning.
+- **Objective:** prove the real provider works: a single prompt, a two-turn conversation that recalls a fictional fact, a fresh session that does not know the fact, the route end to end (the user check is stubbed, the LLM is real), and both embedding paths. The chat and embedding fixtures also establish the *verified* baseline, so a later 403 reads as `budget_exhausted`. The gateway is verified, so these tests **really run** when `.env` is complete. They **skip cleanly** when a key or `LLM_BASE_URL` is empty, or when the provider rejects the key. The two-turn recall (fact in turn 1, asked back in turn 2) already passed against the gateway during planning.
 - **Files:** create `AI/tests/test-scripts/test_live_chat.py`.
 - **Tests:**
 
@@ -1298,10 +1482,12 @@ from fastapi.testclient import TestClient
 
 from ai.api import routes_chat
 from ai.api.app import create_app
+from ai.api.auth import get_backend_http
 from ai.config import get_settings
 from ai.llm.chat import ChatSession, ask_once
 from ai.llm.client import (check_connection, check_embeddings, get_chroma_embedding_function,
-                           get_embeddings, get_openai_client)
+                           get_embeddings, get_openai_client, is_verified)
+from ai.llm.fakes import FakeBackendHttp
 
 pytestmark = pytest.mark.live
 ASSETS = Path(__file__).resolve().parents[1] / "test-assets" / "p1b"
@@ -1317,6 +1503,7 @@ def chat_settings():
     status = check_connection(settings=s)
     if not status["ok"]:
         pytest.skip(f"chat provider not usable: {status['error']}")
+    assert is_verified("chat", s.chat_model)    # baseline: later 403s now mean budget exhausted
     return s
 
 
@@ -1358,7 +1545,9 @@ def test_live_new_session_does_not_know_fact(chat_settings):
 
 def test_live_route_two_turns(chat_settings):
     routes_chat.reset_session_store()
-    client = TestClient(create_app())
+    app = create_app()
+    app.dependency_overrides[get_backend_http] = lambda: FakeBackendHttp(known_users={"alice"})  # no backend needed
+    client = TestClient(app)
     t1, t2 = SCRIPT["multi_turn"]["turns"]
     headers = {"X-User-Id": "alice"}
     sid = client.post("/ai/chat", json={"message": t1["user"]}, headers=headers).json()["session_id"]
@@ -1550,19 +1739,20 @@ ERROR    backend.ai_client:ai_client.py:… event=ai.unreachable path=/ai/chat e
 
 ### TASK-M1-P1B-10 — Backend `POST /api/chat` proxy
 
-- **Objective:** let the frontend chat through the backend (§3.3): check `X-User-Id` against SQLite, forward to the AI service, and pass AI errors through with sensible codes.
+- **Objective:** let the frontend chat through the backend (§3.3): authenticate with P1A's `current_user` (401 on a missing or unknown `X-User-Id`; no anonymous path), forward to the AI service, and pass AI errors through with sensible codes. P1A is already implemented, so there is no temporary lookup.
 - **Files:** create `backend/app/ai_proxy/__init__.py` (empty), `backend/app/ai_proxy/routes_chat.py`; modify `backend/app/main.py` (two lines); test `backend/tests/test_ai_proxy_chat.py`.
 - **Changes:**
 
 ```python
 # backend/app/ai_proxy/routes_chat.py
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.ai_client import AIClient, AIServiceError, get_ai_client
+from app.deps import current_user
 
 router = APIRouter(prefix="/api", tags=["chat"])
-PASS_THROUGH = {404, 422, 502, 503}
+PASS_THROUGH = {401, 404, 422, 502, 503}
 
 
 class ChatIn(BaseModel):
@@ -1575,22 +1765,11 @@ class ChatOut(BaseModel):
     reply: str
 
 
-def require_known_user(request: Request, x_user_id: str | None = Header(default=None)) -> str:
-    # Temporary until P1A's app/deps.py current_user exists; same rule as §3.3: missing/unknown → 401
-    row = None
-    if x_user_id:
-        row = request.app.state.db.execute(
-            "SELECT user_id FROM users WHERE user_id = ?", (x_user_id,)).fetchone()
-    if row is None:
-        raise HTTPException(status_code=401, detail="missing or unknown X-User-Id")
-    return x_user_id
-
-
 @router.post("/chat", response_model=ChatOut)
-def chat(body: ChatIn, user_id: str = Depends(require_known_user),
+def chat(body: ChatIn, user: dict = Depends(current_user),
          ai: AIClient = Depends(get_ai_client)) -> ChatOut:
     try:
-        data = ai.chat(user_id, body.message, session_id=body.session_id)
+        data = ai.chat(user["user_id"], body.message, session_id=body.session_id)
     except AIServiceError as exc:
         status = exc.status_code if exc.status_code in PASS_THROUGH else 502
         raise HTTPException(status_code=status, detail=exc.detail)
@@ -1674,9 +1853,10 @@ def test_ai_500_becomes_502(make_client):
     assert r.status_code == 502
 ```
 
-- **Run:** `Push-Location backend; ..\.venv\Scripts\python -m pytest tests\test_ai_proxy_chat.py -v -o log_cli=true --log-cli-level=INFO; Pop-Location` → `6 passed`.
+- **Run:** `Push-Location backend; ..\.venv\Scripts\python -m pytest tests\test_ai_proxy_chat.py -v -o log_cli=true --log-cli-level=INFO; Pop-Location` → `6 passed`. The 401 test also proves the AI service is never called for an unknown user.
 - **Expected log:**
 ```
+WARNING  backend.auth:deps.py:… event=auth.unknown_user user=ghost
 INFO     backend.db:db.py:… event=db.initialized path=…\h.db seed_admin=admin
 INFO     backend.ai_client:ai_client.py:… event=ai.chat.proxied user=admin session=3f9a1c2b7d0e turns=1
 INFO     backend.ai_client:ai_client.py:… event=ai.chat.proxied user=admin session=3f9a1c2b7d0e turns=2
@@ -1695,25 +1875,82 @@ $r2.reply   # → contains VELVET-ANCHOR-417
 ```
 
   AI terminal: `… | INFO  | ai.chat | event=chat.turn session=<id> turn=2 messages=5`; backend terminal: `… | INFO  | backend.ai_client | event=ai.chat.proxied user=admin session=<id> turns=2`.
-- **Dependencies:** P1B-09, P0-06 · **Parallel:** yes, with 1B.1/1B.2 (with Phase 1A only the `main.py` include line is shared; rebase if needed)
+- **Dependencies:** P1B-09, P0-06, P1A (`app.deps.current_user`, already in `main`) · **Parallel:** yes, with 1B.1/1B.2 (with Phase 1A only the `main.py` include line is shared; rebase if needed)
 - **Commit:** `feat(ai-proxy): add POST /api/chat proxy route [TASK-M1-P1B-10]`
 
 ---
 
 ## 3. Phase 1B done when
 
-- [ ] `Push-Location AI; ..\.venv\Scripts\python -m pytest -v; Pop-Location` passes with no network: 46 Phase 1B tests (6 + 6 + 8 + 8 + 6 + 5 + 7) plus earlier phases, and `5 deselected` (live).
+- [ ] `Push-Location AI; ..\.venv\Scripts\python -m pytest -v; Pop-Location` passes with no network: 57 Phase 1B tests (6 + 6 + 8 + 10 + 6 + 5 + 16) plus earlier phases, and `5 deselected` (live).
 - [ ] `Push-Location backend; ..\.venv\Scripts\python -m pytest -v; Pop-Location` passes: 10 Phase 1B tests (4 + 6) plus P0 tests, including `test_isolation.py`.
 - [ ] `fakes.py` and `client.py` export exactly the signatures in §1 "Contract". P3–P6 plans import nothing else from `ai.llm`.
-- [ ] `test_routes_chat.py` log shows `event=chat.turn session=… turn=2 messages=5`.
+- [ ] `test_routes_chat.py` log shows `event=chat.turn session=… turn=2 messages=5`, and a request without a verified `X-User-Id` gets 401 without reaching the LLM.
+- [ ] No `"anonymous"` default remains in `ai/` or `backend/app/ai_proxy/`; `require_known_user` does not exist (P1A `current_user` is used).
 - [ ] `pytest -m live` passes 5/5 against the course gateway. On a machine without keys it skips 5/5 with a reason naming the empty variable; it never fails because a key or URL is missing.
 - [ ] No key value appears in any log line, test output, commit or plan. `.env` is untouched by this phase.
 - [ ] Ten commits, one per task, each subject ending in `[TASK-M1-P1B-nn]` and ≤ 72 characters.
 
 ## 4. Open questions
 
-1. **Model-scoped keys.** The gateway rejects the chat key on `/embeddings` with 403. With no fallback, a wrong key shows up as `check_embeddings()` → `error=status_403` and `/ai/chat` → 502 `LLM provider error 403`. Gateway quotas and rate limits are unknown; the 1 s/2 s backoff in P1B-04 is the only protection.
-2. **`X-User-Id` on `/ai/chat`.** This plan reads an optional `X-User-Id` header on the AI side (default `anonymous`) to tie sessions to users. Phase 0 §3.4 does not list headers. Please confirm this as an additive contract detail. The backend always sends it.
-3. **Backend user check.** P1B-10 uses a local `require_known_user` (a SQLite lookup) so it does not wait for P1A. When P1A's `app/deps.py` provides `current_user`, swap it in (a one-line change; P1A or P6 owns the follow-up).
-4. **`OpenAIEmbeddings` through LiteLLM.** By default it sends token-id arrays. The raw `client.embeddings.create` call worked during planning, but the token-array path was not tried. If the gateway rejects it, P4 must decide on `check_embedding_ctx_length=False`, which is not in the notes. The P1B-08 embedding live test detects this first.
-5. **chromadb custom EF warning.** chromadb ≥ 1.0 may warn that `FakeEmbeddingFunction` is a "legacy" embedding function (it has no `name()`). P4 decides whether to add one if it persists collections created with the fake.
+Questions 1–3 are **answered and folded into the tasks above**. Their record is kept for traceability.
+
+### 1. Model-Scoped Keys — resolved
+
+Each gateway key is model-scoped (chat key → 403 on `/embeddings`) with a **$5 budget**. Limits follow the remaining budget, not request counts.
+
+**Decisions**
+- Backoff stays 1s, 2s with 3 attempts (P1B-04).
+- A key+model pair is *verified* after one successful call. Afterwards a 403 means `budget_exhausted`; before that it means `forbidden` (wrong key or model).
+- Users see `LLM error 403: budget exhausted` (HTTP 503) or `LLM error 403: key not permitted for this model` (HTTP 502), not the generic `provider error 403`.
+
+**Applied in:** §1 contract (`error_code`, `is_verified`, `reset_verified`, `make_permission_error`, 403 rule) · P1B-01 · P1B-04 (`error_code`, tests) · P1B-07 (`_to_http`, error table, tests) · P1B-08 (fixtures establish the baseline).
+
+---
+
+### 2. `X-User-Id` on `/ai/chat` — resolved
+
+**Decision:** the header is **required**. A missing, blank or `anonymous` value gets 401, and so does an id the backend does not know. There is no anonymous fallback, because unauthenticated access is a prompt-injection risk.
+
+**Design note:** the AI service does not read SQLite itself; only the backend opens `harness.db`. It verifies the id with `GET /api/users/{id}` on the backend and fails closed with 503 if the backend cannot answer.
+
+**Applied in:** P1B-07 (`ai/api/auth.py::verified_user`, `FakeBackendHttp`, route signature, error table, 6 new auth tests) · P1B-08 (live route test stubs the check) · §1 Inputs.
+Phase 0 §3.4 still lists the header as optional. Phase 0 is done and is not edited. **This phase overrides that row**; the §1 contract note above is the source of truth for `/ai/chat`.
+
+---
+
+### 3. Backend User Check — resolved
+
+**Decision:** P1A is already implemented, so P1B-10 uses `app.deps.current_user` directly. The temporary `require_known_user` is removed and there is no follow-up cleanup task. `X-User-Id` on both routes is therefore always a verified user.
+
+**Applied in:** P1B-10 (route, `PASS_THROUGH` now includes 401, Dependencies) · §1 Inputs.
+
+---
+
+### 4. `OpenAIEmbeddings` through LiteLLM
+
+**The Issue**  
+The OpenAI embeddings API can return responses in two formats: raw embeddings or token-id arrays. The basic `client.embeddings.create` worked during planning, but the token-array variant wasn't tested against the LiteLLM gateway.
+
+**Why This Matters**  
+If the gateway rejects the token-array path, embeddings will fail silently or with unclear errors. P4 would need to disable it via `check_embedding_ctx_length=False`, a parameter not covered in the course notes.
+
+**The Unknown Parts (The Questions)**
+- Will the LiteLLM gateway accept the token-id array format, or only raw embeddings?
+- If it rejects it, is `check_embedding_ctx_length=False` the right solution?
+- Should P4 have a fallback strategy if embeddings fail on the first try?
+
+---
+
+### 5. chromadb Custom EF Warning
+
+**The Issue**  
+chromadb ≥ 1.0 may warn that `FakeEmbeddingFunction` is a "legacy" embedding function because it lacks a `name()` method. This warning doesn't break functionality but signals future incompatibility.
+
+**Why This Matters**  
+If chromadb stops supporting legacy embedding functions, tests relying on `FakeEmbeddingFunction` could break. If collections are persisted with the fake, they may not load correctly later.
+
+**The Unknown Parts (The Questions)**
+- Will the warning persist or will chromadb enforce the `name()` method in a future version?
+- If P4 persists collections created with the fake, will they still load with an updated chromadb?
+- Should `FakeEmbeddingFunction` add a `name()` method now as a preemptive fix?
