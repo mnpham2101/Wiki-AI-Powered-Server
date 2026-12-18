@@ -7,6 +7,7 @@ from app.logging_setup import setup_logging
 from app.files.routes import router as files_router
 from app.curation.routes import router as curation_router
 from app.users.routes import router as users_router
+from app.ai_proxy.routes_chat import router as chat_proxy_router
 
 def create_app() -> FastAPI:
     environmentSettings = get_settings()
@@ -27,6 +28,7 @@ def create_app() -> FastAPI:
     app.include_router(users_router)
     app.include_router(files_router)
     app.include_router(curation_router)
+    app.include_router(chat_proxy_router)
 
     @app.get("/api/health")
     def health():
