@@ -10,6 +10,9 @@ def _path(name: str, default: str) -> Path:
     p = Path(os.getenv(name, default))
     return p if p.is_absolute() else (HARNESS_ROOT / p).resolve()
 
+# tiktoken reads this variable itself and would resolve a relative value against the cwd
+os.environ["TIKTOKEN_CACHE_DIR"] = str(_path("TIKTOKEN_CACHE_DIR", "AI/data/tiktoken"))
+
 @dataclass(frozen=True)
 class AISettings:
     llm_api_key: str
