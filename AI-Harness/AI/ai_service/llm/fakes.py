@@ -1,0 +1,86 @@
+"""Offline test doubles for the LLM layer. Used by tests in every phase, never by production code."""
+import copy
+import hashlib
+import math
+import re
+from types import SimpleNamespace
+
+import httpx
+import openai
+
+FAKE_DIM = 64
+_FAKE_URL = "https://fake-llm.test/v1/chat/completions"
+
+
+def fake_embed(text: str, dim: int = FAKE_DIM) -> list[float]:
+    """Bag-of-words hashing into `dim` buckets, L2-normalised: texts sharing words are close."""
+    vec = [0.0] * dim
+    for word in re.findall(r"[a-z0-9]+", text.lower()):
+        # md5, not hash(): Python's hash() is salted per process and would break determinism
+        vec[int(hashlib.md5(word.encode("utf-8")).hexdigest(), 16) % dim] += 1.0
+    norm = math.sqrt(sum(v * v for v in vec))
+    if norm == 0.0:
+        vec[0] = 1.0
+        return vec
+    return [v / norm for v in vec]
+
+
+class FakeOpenAIClient:
+    """Duck-types openai.OpenAI: client.chat.completions.create and client.embeddings.create."""
+
+    def __init__(self, replies=None, errors=None, default_reply="fake reply"):
+        self.replies = list(replies or [])
+        self.errors = list(errors or [])
+        self.default_reply = default_reply
+        self.calls: list[dict] = []
+        self.embedding_calls: list[dict] = []
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create_completion))
+        self.embeddings = SimpleNamespace(create=self._create_embedding)
+
+    def _create_completion(self, model, messages, **kwargs):
+        # 1. Record the call (deep copy!)
+        self.calls.append({"model": model, "messages": copy.deepcopy(messages), "kwargs": kwargs})
+        # 2. If errors queued, raise the first one
+        if self.errors:
+            raise self.errors.pop(0)        
+        # 3. Return a scripted reply (or default)
+        content = self.replies.pop(0) if self.replies else self.default_reply   
+        # 4. Package as a real OpenAI response
+        message = SimpleNamespace(role="assistant", content=content)
+        return SimpleNamespace(
+            model=model,
+            choices=[SimpleNamespace(index=0, message=message, finish_reason="stop")],
+            usage=SimpleNamespace(prompt_tokens=0, completion_tokens=0, total_tokens=0),
+        )
+
+    def _create_embedding(self, model, input, **kwargs):
+        # 1. Normalize input (string → list of strings)
+        texts = [input] if isinstance(input, str) else list(input)
+        self.embedding_calls.append({"model": model, "input": texts})
+        # 2. If errors queued, raise first one
+        if self.errors:
+            raise self.errors.pop(0)
+        # 3. Embed each text with fake_embed()
+        data = [SimpleNamespace(index=i, embedding=fake_embed(t)) for i, t in enumerate(texts)]
+        # 4. Package as real OpenAI response
+        return SimpleNamespace(model=model, data=data)
+
+
+def _response(status: int) -> httpx.Response:
+    return httpx.Response(status, request=httpx.Request("POST", _FAKE_URL))
+
+
+def make_rate_limit_error() -> openai.RateLimitError:
+    return openai.RateLimitError("rate limited (fake)", response=_response(429), body=None)
+
+
+def make_auth_error() -> openai.AuthenticationError:
+    return openai.AuthenticationError("invalid api key (fake)", response=_response(401), body=None)
+
+
+def make_permission_error() -> openai.PermissionDeniedError:
+    return openai.PermissionDeniedError("forbidden (fake)", response=_response(403), body=None)
+
+
+def make_connection_error() -> openai.APIConnectionError:
+    return openai.APIConnectionError(request=httpx.Request("POST", _FAKE_URL))
