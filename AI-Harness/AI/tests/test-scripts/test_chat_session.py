@@ -29,7 +29,7 @@ def test_turn_two_resends_turn_one_user_and_assistant(caplog):
     caplog.set_level("INFO")
     t1, t2 = SCRIPT["multi_turn"]["turns"]
     fake = FakeOpenAIClient(replies=[t1["fake_reply"], t2["fake_reply"]])
-    session = ChatSession("s1", fake, MODEL, system_prompt=SYSTEM)
+    session = ChatSession("s1", fake, MODEL, owner_id="alice", system_prompt=SYSTEM)
     session.ask(t1["user"])
     assert session.ask(t2["user"]) == t2["expect_contains"]
     assert fake.calls[1]["messages"] == [
@@ -45,8 +45,8 @@ def test_turn_two_resends_turn_one_user_and_assistant(caplog):
 def test_sessions_do_not_share_history():
     iso = SCRIPT["isolation"]
     fake = FakeOpenAIClient(replies=[iso["session_a_fake_reply"], iso["session_b_fake_reply"]])
-    a = ChatSession("a", fake, MODEL, system_prompt=SYSTEM)
-    b = ChatSession("b", fake, MODEL, system_prompt=SYSTEM)
+    a = ChatSession("a", fake, MODEL, owner_id="alice", system_prompt=SYSTEM)
+    b = ChatSession("b", fake, MODEL, owner_id="alice", system_prompt=SYSTEM)
     a.ask(iso["session_a_user"])
     b.ask(iso["session_b_user"])
     sent_by_b = fake.calls[1]["messages"]
@@ -58,7 +58,7 @@ def test_history_is_trimmed_to_token_budget(caplog):
     caplog.set_level("INFO")
     tr = SCRIPT["trimming"]
     fake = FakeOpenAIClient(default_reply=tr["fake_reply"])
-    session = ChatSession("s-trim", fake, MODEL, system_prompt=SYSTEM,
+    session = ChatSession("s-trim", fake, MODEL, owner_id="alice", system_prompt=SYSTEM,
                           max_history_tokens=tr["max_history_tokens"])
     for text in tr["filler_turns"]:
         session.ask(text)
@@ -78,7 +78,8 @@ def test_trim_keeps_system_and_newest_user_even_over_budget():
 
 
 def test_failed_call_does_not_keep_unanswered_message():
-    session = ChatSession("s-err", FakeOpenAIClient(errors=[make_auth_error()]), MODEL, system_prompt=SYSTEM)
+    session = ChatSession("s-err", FakeOpenAIClient(errors=[make_auth_error()]), MODEL,
+                          owner_id="alice", system_prompt=SYSTEM)
     with pytest.raises(Exception):
         session.ask("hello")
     assert session.messages == [{"role": "system", "content": SYSTEM}] and session.turns == 0

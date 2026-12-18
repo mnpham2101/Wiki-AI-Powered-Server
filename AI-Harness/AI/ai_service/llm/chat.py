@@ -45,10 +45,9 @@ def ask_once(question: str, *, system_prompt: str = DEFAULT_SYSTEM_PROMPT,
 class ChatSession:
     """Course 'stateless history' pattern: append user, send the full list, append the assistant reply."""
 
-    def __init__(self, session_id: str, client, model: str, *,
+    def __init__(self, session_id: str, client, model: str, *, owner_id: str,
                  system_prompt: str = DEFAULT_SYSTEM_PROMPT,
-                 max_history_tokens: int | None = DEFAULT_MAX_HISTORY_TOKENS,
-                 owner_id: str = "anonymous"):
+                 max_history_tokens: int | None = DEFAULT_MAX_HISTORY_TOKENS):
         self.session_id = session_id
         self.owner_id = owner_id
         self.client = client

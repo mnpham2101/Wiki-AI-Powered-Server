@@ -53,7 +53,7 @@ def test_live_single_prompt(chat_settings):
 def test_live_multi_turn_recalls_fictional_fact(chat_settings):
     t1, t2 = SCRIPT["multi_turn"]["turns"]
     session = ChatSession("live-mt", get_openai_client(settings=chat_settings),
-                          chat_settings.chat_model, system_prompt=SCRIPT["system_prompt"])
+                          chat_settings.chat_model, owner_id="alice", system_prompt=SCRIPT["system_prompt"])
     print("turn 1:", session.ask(t1["user"]))
     reply = session.ask(t2["user"])
     print("turn 2:", reply)
@@ -62,7 +62,7 @@ def test_live_multi_turn_recalls_fictional_fact(chat_settings):
 
 def test_live_new_session_does_not_know_fact(chat_settings):
     session = ChatSession("live-iso", get_openai_client(settings=chat_settings),
-                          chat_settings.chat_model, system_prompt=SCRIPT["system_prompt"])
+                          chat_settings.chat_model, owner_id="alice", system_prompt=SCRIPT["system_prompt"])
     reply = session.ask(SCRIPT["isolation"]["session_b_user"])
     print("fresh session:", reply)
     assert FACT.lower() not in reply.lower()
