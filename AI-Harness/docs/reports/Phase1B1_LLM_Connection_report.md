@@ -373,9 +373,3 @@ python -m ai_service.llm.client
 - **M1-P1B-01 / 02** establish the offline test doubles that every later phase imports
 - **M1-P1B-03** turns `AISettings` into real clients, with an `override` hook that lets a test inject a fake
 - **M1-P1B-04** adds the one function that talks to the provider, `chat_completion()`, with retry, fail-fast and 403 classification, plus health checks and a manual smoke test
-
-**Architecture achieves:**
-- One place for provider access (`client.py`) and one place for test doubles (`fakes.py`)
-- Business rules (retry, backoff, error classification) tested offline in milliseconds, with the real gateway reserved for a manual check and the opt-in live tests in P1B-08
-- A stable contract of function signatures that P3-P6 can import without touching the provider
-- 30 offline tests passing, and a live gateway check passing with exit code 0
