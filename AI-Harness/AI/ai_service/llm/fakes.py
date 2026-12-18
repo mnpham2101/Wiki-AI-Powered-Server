@@ -131,3 +131,19 @@ def _echo(prompt) -> AIMessage:
 def make_echo_chat_model() -> RunnableLambda:
     """Replies with every message it received, so a test can see which context reached the model (P6 v1 vs v2)."""
     return RunnableLambda(_echo)
+
+
+class FakeBackendHttp:
+    """Stands in for `requests` when the AI service asks the backend whether a user exists."""
+
+    def __init__(self, known_users=(), error: Exception | None = None):
+        self.known_users = set(known_users)
+        self.error = error
+        self.calls: list[dict] = []
+
+    def request(self, method, url, **kwargs):
+        self.calls.append({"method": method, "url": url, **kwargs})
+        if self.error is not None:
+            raise self.error
+        user_id = url.rstrip("/").rsplit("/", 1)[1]
+        return SimpleNamespace(status_code=200 if user_id in self.known_users else 404)
