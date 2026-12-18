@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 1B.1: how tests, the factory and the business code connect</title>
+  <desc>A test builds a FakeOpenAIClient from fakes.py, scripted with errors and replies, and passes it as the client argument to production code in llm/client.py: either chat_completion directly or check_connection, which calls the get_openai_client factory. The factory returns the override unchanged when one is given, so no key or settings are read. Without an override it builds the real OpenAI client that talks to the gateway. chat_completion contains the business logic: retry on rate limit with 1 s and 2 s backoff, fail fast on authentication errors, and mark a chat model verified after the first success. Its only line that reaches the provider is client.chat.completions.create, the seam, which hits the fake in tests and the real provider in production. error_code classifies exceptions, turning a 403 into budget_exhausted after a verified success and forbidden before it. The test asserts on the result, on injected sleep delays, on fake.calls and on log lines. Faked: the client object, provider errors and replies, the sleep function. Tested: retry count, backoff, fail-fast rules, 403 classification, empty content handling. Not tested offline: gateway reachability, key validity, real vectors.</desc>
+  <defs>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7c3aed"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ea580c"/></marker>
+  </defs>
+  <rect width="1200" height="790" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 1B.1 — tests, factory and business code</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">The test injects a fake as the client argument. The business logic in client.py runs unchanged; only the object behind client.chat.completions.create differs.</text>
+
+  <!-- TEST column -->
+  <rect x="24" y="90" width="300" height="430" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="38" y="114" font-size="14" font-weight="700" fill="#4c1d95">Test code</text>
+  <text x="38" y="130" font-size="10" fill="#475569">tests/test-scripts/test_llm_errors.py</text>
+
+  <rect x="38" y="146" width="272" height="72" rx="6" fill="#fff" stroke="#c4b5fd"/>
+  <text x="48" y="164" font-size="11" font-weight="600" fill="#0f172a">1  Arrange</text>
+  <text x="48" y="182" font-size="10" fill="#0f172a">fake = FakeOpenAIClient(</text>
+  <text x="48" y="196" font-size="10" fill="#0f172a">    errors=[429, 429], replies=["ok"])</text>
+  <text x="48" y="210" font-size="10" fill="#475569">fixture: reset_verified() before/after</text>
+
+  <rect x="38" y="240" width="272" height="86" rx="6" fill="#fff" stroke="#c4b5fd"/>
+  <text x="48" y="258" font-size="11" font-weight="600" fill="#0f172a">2  Act</text>
+  <text x="48" y="276" font-size="10" fill="#0f172a">chat_completion(fake, model, MSGS,</text>
+  <text x="48" y="290" font-size="10" fill="#0f172a">    sleep=sleeps.append)</text>
+  <text x="48" y="306" font-size="10" fill="#0f172a">check_connection(fake, S)</text>
+  <text x="48" y="320" font-size="9" fill="#475569">sleep injected: no real waiting</text>
+
+  <rect x="38" y="348" width="272" height="156" rx="6" fill="#fff" stroke="#c4b5fd"/>
+  <text x="48" y="366" font-size="11" font-weight="600" fill="#0f172a">3  Assert (what the test can see)</text>
+  <text x="48" y="386" font-size="10" fill="#0f172a">result == "ok"</text>
+  <text x="48" y="402" font-size="10" fill="#0f172a">sleeps == [1.0, 2.0]</text>
+  <text x="48" y="418" font-size="10" fill="#0f172a">len(fake.calls) == 3, fake.calls[i]["messages"]</text>
+  <text x="48" y="434" font-size="10" fill="#0f172a">caplog: event=llm.retry … delay=1.0</text>
+  <text x="48" y="450" font-size="10" fill="#0f172a">pytest.raises(openai.RateLimitError)</text>
+  <text x="48" y="466" font-size="10" fill="#0f172a">check_connection(...) == {ok, model, error}</text>
+  <text x="48" y="490" font-size="9" fill="#475569">asserts on YOUR logic, never on the LLM answer</text>
+
+  <line x1="174" y1="218" x2="174" y2="238" stroke="#7c3aed" stroke-width="1.3" marker-end="url(#p)"/>
+  <line x1="174" y1="326" x2="174" y2="346" stroke="#7c3aed" stroke-width="1.3" marker-end="url(#p)"/>
+
+  <!-- BUSINESS column -->
+  <rect x="380" y="90" width="440" height="430" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="394" y="114" font-size="14" font-weight="700" fill="#7c2d12">Business code (production)</text>
+  <text x="394" y="130" font-size="10" fill="#475569">ai_service/llm/client.py — identical code path in tests and in production</text>
+
+  <rect x="394" y="142" width="412" height="48" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="404" y="160" font-size="11" font-weight="600" fill="#0f172a">check_connection(client=None, settings=None)</text>
+  <text x="404" y="178" font-size="10" fill="#475569">entry point; returns {ok, model, error}, converts provider errors to a code</text>
+
+  <rect x="394" y="204" width="412" height="64" rx="6" fill="#ffedd5" stroke="#fb923c"/>
+  <text x="404" y="222" font-size="11" font-weight="600" fill="#7c2d12">FACTORY  get_openai_client(override=None, settings=None)</text>
+  <text x="404" y="240" font-size="10" fill="#475569">override given  →  returned unchanged, no settings, no key read</text>
+  <text x="404" y="256" font-size="10" fill="#475569">override None   →  _require(LLM_API_KEY) → OpenAI(base_url, max_retries=0, 30 s)</text>
+
+  <rect x="394" y="282" width="412" height="108" rx="6" fill="#fff" stroke="#ea580c" stroke-width="1.5"/>
+  <text x="404" y="300" font-size="11" font-weight="600" fill="#7c2d12">chat_completion(client, model, messages, sleep=None)</text>
+  <text x="404" y="320" font-size="10" fill="#0f172a">RateLimitError  →  sleep 1 s, 2 s, retry · last attempt → raise</text>
+  <text x="404" y="336" font-size="10" fill="#0f172a">AuthenticationError  →  log llm.auth_failed, raise (no retry)</text>
+  <text x="404" y="352" font-size="10" fill="#0f172a">403 / connection / other  →  propagate at once (no retry)</text>
+  <text x="404" y="368" font-size="10" fill="#0f172a">success  →  _verified.add(("chat", model)); content or ""</text>
+  <text x="404" y="383" font-size="9" fill="#475569">this is the logic the unit tests protect</text>
+
+  <rect x="394" y="404" width="412" height="48" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="404" y="422" font-size="11" font-weight="600" fill="#78350f">SEAM  client.chat.completions.create(model, messages)</text>
+  <text x="404" y="440" font-size="10" fill="#475569">the only line that reaches a provider: fake in tests, real in production</text>
+
+  <rect x="394" y="466" width="412" height="40" rx="6" fill="#fff" stroke="#fdba74"/>
+  <text x="404" y="483" font-size="11" font-weight="600" fill="#0f172a">error_code(exc, purpose, model)</text>
+  <text x="404" y="498" font-size="10" fill="#475569">403 → budget_exhausted if is_verified(...) else forbidden</text>
+
+  <line x1="600" y1="190" x2="600" y2="202" stroke="#ea580c" stroke-width="1.3" marker-end="url(#o)"/>
+  <line x1="600" y1="268" x2="600" y2="280" stroke="#ea580c" stroke-width="1.3" marker-end="url(#o)"/>
+  <line x1="600" y1="390" x2="600" y2="402" stroke="#ea580c" stroke-width="1.3" marker-end="url(#o)"/>
+  <line x1="600" y1="452" x2="600" y2="464" stroke="#ea580c" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#o)"/>
+  <text x="608" y="460" font-size="9" fill="#7c2d12">on exception</text>
+
+  <!-- test -> business arrows -->
+  <path d="M310 276 H350 V166 H392" fill="none" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#p)"/>
+  <path d="M310 296 H366 V336 H392" fill="none" stroke="#7c3aed" stroke-width="1.5" marker-end="url(#p)"/>
+  <text x="332" y="150" font-size="9" fill="#4c1d95" text-anchor="middle">client=fake</text>
+
+  <!-- RIGHT: fake + real -->
+  <rect x="880" y="90" width="296" height="200" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="894" y="114" font-size="14" font-weight="700" fill="#4c1d95">Test double</text>
+  <text x="894" y="130" font-size="10" fill="#475569">ai_service/llm/fakes.py (never in production)</text>
+  <text x="894" y="152" font-size="11" font-weight="600" fill="#0f172a">FakeOpenAIClient(errors, replies)</text>
+  <text x="894" y="172" font-size="10" fill="#0f172a">• pops errors first, then replies, then default</text>
+  <text x="894" y="188" font-size="10" fill="#0f172a">• records .calls (deep copy of messages)</text>
+  <text x="894" y="204" font-size="10" fill="#0f172a">• same shape as openai.OpenAI:</text>
+  <text x="894" y="218" font-size="10" fill="#0f172a">    chat.completions.create · embeddings.create</text>
+  <text x="894" y="236" font-size="10" fill="#0f172a">• make_rate_limit_error() → real</text>
+  <text x="894" y="250" font-size="10" fill="#0f172a">    openai.RateLimitError (status 429)</text>
+  <text x="894" y="272" font-size="10" fill="#4c1d95">no network · no key · no cost · deterministic</text>
+
+  <rect x="880" y="330" width="296" height="190" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="5 4"/>
+  <text x="894" y="354" font-size="14" font-weight="700" fill="#0f172a">Real provider</text>
+  <text x="894" y="370" font-size="10" fill="#475569">production and live checks only</text>
+  <text x="894" y="394" font-size="10" fill="#0f172a">OpenAI(api_key, base_url,</text>
+  <text x="894" y="408" font-size="10" fill="#0f172a">       max_retries=0, timeout=30)</text>
+  <text x="894" y="432" font-size="10" fill="#0f172a">→ course LiteLLM gateway</text>
+  <text x="894" y="454" font-size="10" fill="#475569">manual: python -m ai_service.llm.client</text>
+  <text x="894" y="470" font-size="10" fill="#475569">live tests (P1B-08): pytest -m live</text>
+  <text x="894" y="496" font-size="9" fill="#475569">costs budget ($5 per model-scoped key)</text>
+
+  <!-- factory -> fake / real -->
+  <line x1="806" y1="226" x2="878" y2="226" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#p)"/>
+  <text x="810" y="219" font-size="9" fill="#4c1d95">override=fake</text>
+  <path d="M806 252 H846 V420 H878" fill="none" stroke="#ea580c" stroke-width="1.5" marker-end="url(#o)"/>
+  <text x="850" y="338" font-size="9" fill="#7c2d12" transform="rotate(-90 850 338)">no override → real</text>
+  <!-- seam -> right (both) -->
+  <line x1="806" y1="428" x2="878" y2="428" stroke="#d97706" stroke-width="1.2" marker-end="url(#g)"/>
+
+  <!-- bottom panel -->
+  <rect x="24" y="544" width="1152" height="226" rx="10" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="40" y="568" font-size="13" font-weight="700" fill="#0f172a">What is faked, what is tested, what stays for live tests</text>
+
+  <rect x="40" y="582" width="360" height="172" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="54" y="604" font-size="12" font-weight="700" fill="#4c1d95">Faked (replaced in tests)</text>
+  <text x="54" y="626" font-size="10" fill="#0f172a">• the client object (FakeOpenAIClient)</text>
+  <text x="54" y="644" font-size="10" fill="#0f172a">• provider replies and embedding vectors</text>
+  <text x="54" y="662" font-size="10" fill="#0f172a">• 429 / 401 / 403 / connection errors on demand</text>
+  <text x="54" y="680" font-size="10" fill="#0f172a">• time.sleep, via the sleep= parameter</text>
+  <text x="54" y="698" font-size="10" fill="#0f172a">• settings, via dataclasses.replace(get_settings(), …)</text>
+  <text x="54" y="722" font-size="9" fill="#475569">the provider's job, not ours, so it is safe to replace</text>
+
+  <rect x="420" y="582" width="360" height="172" rx="8" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="434" y="604" font-size="12" font-weight="700" fill="#7c2d12">Tested (our business logic)</text>
+  <text x="434" y="626" font-size="10" fill="#0f172a">• retry count and 1 s, 2 s backoff; give up at 3</text>
+  <text x="434" y="644" font-size="10" fill="#0f172a">• auth and connection errors fail fast, no retry</text>
+  <text x="434" y="662" font-size="10" fill="#0f172a">• 403: forbidden before success, budget_exhausted after</text>
+  <text x="434" y="680" font-size="10" fill="#0f172a">• None content becomes ""; missing key → not_configured</text>
+  <text x="434" y="698" font-size="10" fill="#0f172a">• override bypasses keys; keys never appear in logs</text>
+  <text x="434" y="722" font-size="9" fill="#475569">30 offline tests across P1B-01 … P1B-04</text>
+
+  <rect x="800" y="582" width="360" height="172" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="5 4"/>
+  <text x="814" y="604" font-size="12" font-weight="700" fill="#0f172a">Not tested offline</text>
+  <text x="814" y="626" font-size="10" fill="#0f172a">• gateway reachability and key validity</text>
+  <text x="814" y="644" font-size="10" fill="#0f172a">• real 1536-dim vectors, real answers</text>
+  <text x="814" y="662" font-size="10" fill="#0f172a">• real 429 / 403 behaviour of the gateway</text>
+  <text x="814" y="690" font-size="10" fill="#475569">covered by:</text>
+  <text x="814" y="706" font-size="10" fill="#475569">python -m ai_service.llm.client  (this phase, manual)</text>
+  <text x="814" y="722" font-size="10" fill="#475569">pytest -m live  (P1B-08, opt-in)</text>
+</svg>
