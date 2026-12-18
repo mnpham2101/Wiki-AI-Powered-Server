@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 2440" width="1520" height="2440" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>POST /ai/chat call flow: how SessionStore is created and a ChatSession is created or retrieved</title>
+  <desc>Sequence diagram. The backend sends POST /ai/chat with session_id (optional), message and X-User-Id to the AI service route. FastAPI first resolves verified_user, which asks the backend GET /api/users/{id}; 200 means verified, unknown user gives 401, backend down gives 503. Next FastAPI resolves get_session_store, which creates the SessionStore singleton on the first request only and reuses it afterwards. The route calls SessionStore.get_or_create(session_id, owner_id): a missing session_id creates a new ChatSession with a 12 character hex id; a known id owned by the caller returns the existing ChatSession; an unknown id or another user's id raises SessionNotFoundError and the route answers 404. The route then calls ChatSession.ask(message), which sends the whole message list through chat_completion to the LLM gateway, appends the reply, and the route returns session_id, reply and turns.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker>
+    <style>
+      .l1{font-size:24px;font-weight:600;fill:#0f172a;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:7px}
+      .l2{font-size:20px;fill:#475569;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:7px}
+      .la{text-anchor:start}
+      .life{stroke:#cbd5e1;stroke-width:2;stroke-dasharray:8 8}
+      .ar{stroke:#334155;stroke-width:2.5;fill:none;marker-end:url(#a)}
+      .rt{stroke:#334155;stroke-width:2.2;fill:none;stroke-dasharray:10 7;marker-end:url(#a)}
+      .pn{font-size:26px;font-weight:700;text-anchor:middle}
+      .ps{font-size:20px;fill:#475569;text-anchor:middle}
+      .c{font-size:22px;fill:#0f172a;paint-order:stroke;stroke:#fff;stroke-width:7px}
+      .g{font-size:20px;fill:#475569;paint-order:stroke;stroke:#fff;stroke-width:7px}
+    </style>
+  </defs>
+  <rect width="1520" height="2440" fill="#ffffff"/>
+  <text x="24" y="52" font-size="40" font-weight="700" fill="#0f172a">POST /ai/chat — call flow</text>
+  <text x="24" y="90" font-size="24" fill="#64748b">Verify the user, get the SessionStore, get or create the ChatSession, ask the LLM, reply.</text>
+
+  <!-- lifelines -->
+  <line class="life" x1="135" y1="212" x2="135" y2="2350"/>
+  <line class="life" x1="385" y1="212" x2="385" y2="2350"/>
+  <line class="life" x1="635" y1="212" x2="635" y2="2350"/>
+  <line class="life" x1="885" y1="212" x2="885" y2="2350"/>
+  <line class="life" x1="1135" y1="212" x2="1135" y2="2350"/>
+  <line class="life" x1="1385" y1="212" x2="1385" y2="2350"/>
+
+  <!-- participants -->
+  <rect x="20" y="116" width="230" height="96" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.5" stroke-dasharray="10 7"/>
+  <text class="pn" x="135" y="156" fill="#4c1d95">Backend</text>
+  <text class="ps" x="135" y="190">planned · P1B-09/10</text>
+
+  <rect x="270" y="116" width="230" height="96" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+  <text class="pn" x="385" y="156" fill="#7c2d12">FastAPI route</text>
+  <text class="ps" x="385" y="190">routes_chat.chat()</text>
+
+  <rect x="520" y="116" width="230" height="96" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2.5"/>
+  <text class="pn" x="635" y="156" fill="#78350f">verified_user</text>
+  <text class="ps" x="635" y="190">api/auth.py</text>
+
+  <rect x="770" y="116" width="230" height="96" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2.5"/>
+  <text class="pn" x="885" y="156" fill="#064e3b">SessionStore</text>
+  <text class="ps" x="885" y="190">llm/sessions.py</text>
+
+  <rect x="1020" y="116" width="230" height="96" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2.5"/>
+  <text class="pn" x="1135" y="156" fill="#1e3a8a">ChatSession</text>
+  <text class="ps" x="1135" y="190">llm/chat.py</text>
+
+  <rect x="1270" y="116" width="230" height="96" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="2.5"/>
+  <text class="pn" x="1385" y="156" fill="#0f172a">LLM gateway</text>
+  <text class="ps" x="1385" y="190">course gateway</text>
+
+  <!-- 1 -->
+  <line class="ar" x1="137" y1="330" x2="383" y2="330"/>
+  <text class="l1" x="260" y="264">1  POST /ai/chat</text>
+  <text class="l2" x="260" y="290">{session_id?, message}</text>
+  <text class="l2" x="260" y="316">X-User-Id header</text>
+
+  <!-- 2 -->
+  <line class="ar" x1="387" y1="460" x2="633" y2="460"/>
+  <text class="l1" x="510" y="420">2  Depends(verified_user)</text>
+  <text class="l2" x="510" y="446">resolved first</text>
+
+  <!-- 3 -->
+  <line class="ar" x1="633" y1="580" x2="137" y2="580"/>
+  <text class="l1" x="385" y="540">3  GET /api/users/{id}</text>
+  <text class="l2" x="385" y="566">header X-User-Id</text>
+
+  <!-- 4 -->
+  <line class="rt" x1="137" y1="700" x2="633" y2="700"/>
+  <text class="l1" x="385" y="660">4  200 OK: verified</text>
+  <text class="l2" x="385" y="686">unknown 401 · down 503</text>
+
+  <!-- 5 -->
+  <line class="ar" x1="387" y1="830" x2="883" y2="830"/>
+  <text class="l1" x="635" y="790">5  Depends(get_session_store)</text>
+  <text class="l2" x="635" y="816">returns the module _store</text>
+  <rect x="410" y="848" width="460" height="150" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="424" y="880" font-size="20" font-weight="700" fill="#064e3b">First request only (_store is None):</text>
+  <text x="424" y="910" class="g" style="stroke:none;fill:#0f172a">→ client = get_openai_client()</text>
+  <text x="424" y="940" class="g" style="stroke:none;fill:#0f172a">→ _store = SessionStore(client, model)</text>
+  <text x="424" y="975" class="g" style="stroke:none">Later requests reuse the same object</text>
+
+  <!-- 6 -->
+  <line class="ar" x1="387" y1="1130" x2="883" y2="1130"/>
+  <text class="l1" x="635" y="1090">6  get_or_create(session_id, owner_id)</text>
+  <text class="l2" x="635" y="1116">owner_id = verified user</text>
+
+  <!-- alt frame -->
+  <rect x="860" y="1190" width="640" height="366" fill="none" stroke="#64748b" stroke-width="2"/>
+  <path d="M860 1190h74v30l-14 14h-60z" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+  <text x="872" y="1218" font-size="22" font-weight="700" fill="#0f172a">alt</text>
+  <text x="950" y="1220" class="c">[session_id is None]</text>
+  <line class="ar" x1="887" y1="1326" x2="1133" y2="1326"/>
+  <text class="l1 la" x="880" y="1272">new ChatSession(uuid4().hex[:12])</text>
+  <text class="l2 la" x="880" y="1298">stored in _sessions[session_id]</text>
+  <line x1="860" y1="1356" x2="1500" y2="1356" stroke="#64748b" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="876" y="1394" class="c">[id found and owner_id == caller]</text>
+  <text x="876" y="1428" class="g">return the existing ChatSession</text>
+  <line x1="860" y1="1458" x2="1500" y2="1458" stroke="#64748b" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="876" y="1496" class="c">[unknown id, or not your session]</text>
+  <text x="876" y="1530" class="g" style="fill:#b91c1c">raise SessionNotFoundError → 404</text>
+
+  <!-- 7 -->
+  <line class="rt" x1="883" y1="1680" x2="387" y2="1680"/>
+  <text class="l1" x="635" y="1640">7  return ChatSession</text>
+  <text class="l2" x="635" y="1666">or 404 if not found</text>
+
+  <!-- 8 -->
+  <line class="ar" x1="387" y1="1810" x2="1133" y2="1810"/>
+  <text class="l1" x="760" y="1770">8  session.ask(message)</text>
+  <text class="l2" x="760" y="1796">append · trim · send all · append</text>
+
+  <!-- 9 -->
+  <line class="ar" x1="1137" y1="1940" x2="1383" y2="1940"/>
+  <text class="l1" x="1260" y="1900">9  chat_completion(messages)</text>
+  <text class="l2" x="1260" y="1926">full list, retry on 429</text>
+
+  <!-- 10 -->
+  <line class="rt" x1="1383" y1="2060" x2="1137" y2="2060"/>
+  <text class="l1" x="1260" y="2020">10  reply text</text>
+
+  <!-- 11 -->
+  <line class="rt" x1="1133" y1="2180" x2="387" y2="2180"/>
+  <text class="l1" x="760" y="2140">11  reply</text>
+  <text class="l2" x="760" y="2166">assistant appended, turns += 1</text>
+
+  <!-- 12 -->
+  <line class="rt" x1="383" y1="2300" x2="137" y2="2300"/>
+  <text class="l1" x="260" y="2260">12  200 {session_id, reply, turns}</text>
+
+  <!-- legend -->
+  <line class="ar" x1="24" y1="2404" x2="104" y2="2404"/>
+  <text x="116" y="2411" font-size="20" fill="#475569">call</text>
+  <line class="rt" x1="210" y1="2404" x2="290" y2="2404"/>
+  <text x="302" y="2411" font-size="20" fill="#475569">return</text>
+  <rect x="420" y="2388" width="50" height="32" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="482" y="2411" font-size="20" fill="#475569">not implemented yet (Phase 1B.3)</text>
+</svg>

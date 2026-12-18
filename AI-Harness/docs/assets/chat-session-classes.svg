@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1790 1170" width="1790" height="1170" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Class diagram: SessionStore, ChatSession and their collaborators</title>
+  <desc>routes_chat holds one SessionStore in the module variable _store and calls get_session_store and get_or_create on it; it also depends on verified_user. SessionStore owns zero or more ChatSession objects in a dict keyed by session_id (composition), raises SessionNotFoundError, and hands its OpenAI client to every ChatSession it creates. ChatSession keeps session_id, owner_id, the messages list and the turn count; its ask method uses the token helpers and calls chat_completion from client.py, and the OpenAI client is the external object that chat_completion calls.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker>
+    <style>
+      .h{font-size:28px;font-weight:700;text-anchor:middle}
+      .s{font-size:20px;fill:#475569;text-anchor:middle}
+      .m{font-family:Consolas,'Courier New',monospace;font-size:22px;fill:#0f172a}
+      .g{font-size:20px;fill:#64748b}
+      .ar{stroke:#334155;stroke-width:2.5;fill:none;marker-end:url(#a)}
+      .us{stroke:#334155;stroke-width:2.2;fill:none;stroke-dasharray:9 6;marker-end:url(#a)}
+      .lb{font-size:20px;fill:#0f172a;paint-order:stroke;stroke:#fff;stroke-width:6px}
+    </style>
+  </defs>
+  <rect width="1790" height="1170" fill="#ffffff"/>
+  <text x="40" y="52" font-size="36" font-weight="700" fill="#0f172a">Class diagram — SessionStore and ChatSession</text>
+  <text x="40" y="90" font-size="22" fill="#64748b">Only the important members. SessionStore owns many ChatSessions; each ChatSession owns its own messages list.</text>
+
+  <!-- routes_chat -->
+  <rect x="40" y="130" width="400" height="226" rx="8" fill="#fff" stroke="#ea580c" stroke-width="2.5"/>
+  <rect x="40" y="130" width="400" height="84" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="2.5"/>
+  <text class="h" x="240" y="168" fill="#7c2d12">routes_chat</text>
+  <text class="s" x="240" y="198">api/routes_chat.py</text>
+  <text class="m" x="56" y="248">_store: SessionStore</text>
+  <line x1="40" y1="266" x2="440" y2="266" stroke="#ea580c" stroke-width="2"/>
+  <text class="m" x="56" y="300">get_session_store()</text>
+  <text class="m" x="56" y="336">chat(body, user_id, store)</text>
+
+  <!-- verified_user -->
+  <rect x="40" y="520" width="400" height="148" rx="8" fill="#fff" stroke="#d97706" stroke-width="2.5"/>
+  <rect x="40" y="520" width="400" height="84" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
+  <text class="h" x="240" y="558" fill="#78350f">verified_user</text>
+  <text class="s" x="240" y="588">api/auth.py</text>
+  <text class="m" x="56" y="638">verified_user(x_user_id)</text>
+
+  <!-- SessionStore -->
+  <rect x="640" y="130" width="560" height="300" rx="8" fill="#fff" stroke="#059669" stroke-width="2.5"/>
+  <rect x="640" y="130" width="560" height="84" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="2.5"/>
+  <text class="h" x="920" y="168" fill="#064e3b">SessionStore</text>
+  <text class="s" x="920" y="198">llm/sessions.py</text>
+  <text class="m" x="658" y="248">client: OpenAI</text>
+  <text class="m" x="658" y="284">model: str</text>
+  <text class="m" x="658" y="320">_sessions: dict[str, ChatSession]</text>
+  <line x1="640" y1="338" x2="1200" y2="338" stroke="#059669" stroke-width="2"/>
+  <text class="m" x="658" y="372">get_or_create(session_id, owner_id)</text>
+  <text class="m" x="658" y="408">    → ChatSession</text>
+
+  <!-- ChatSession -->
+  <rect x="640" y="640" width="560" height="336" rx="8" fill="#fff" stroke="#2563eb" stroke-width="2.5"/>
+  <rect x="640" y="640" width="560" height="84" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+  <text class="h" x="920" y="678" fill="#1e3a8a">ChatSession</text>
+  <text class="s" x="920" y="708">llm/chat.py</text>
+  <text class="m" x="658" y="758">session_id: str</text>
+  <text class="m" x="658" y="794">owner_id: str</text>
+  <text class="m" x="658" y="830">client: OpenAI</text>
+  <text class="m" x="658" y="866" font-weight="700">messages: list[dict]</text><text class="g" x="960" y="866">← the memory</text>
+  <text class="m" x="658" y="902">turns: int</text>
+  <line x1="640" y1="920" x2="1200" y2="920" stroke="#2563eb" stroke-width="2"/>
+  <text class="m" x="658" y="954">ask(question) → str</text>
+
+  <!-- SessionNotFoundError -->
+  <rect x="1350" y="130" width="400" height="148" rx="8" fill="#fff" stroke="#b91c1c" stroke-width="2.5"/>
+  <rect x="1350" y="130" width="400" height="84" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="2.5"/>
+  <text class="h" x="1550" y="168" fill="#7f1d1d">SessionNotFoundError</text>
+  <text class="s" x="1550" y="198">«exception»</text>
+  <text class="g" x="1366" y="248">extends KeyError</text>
+
+  <!-- token helpers -->
+  <rect x="1350" y="340" width="400" height="184" rx="8" fill="#fff" stroke="#7c3aed" stroke-width="2.5"/>
+  <rect x="1350" y="340" width="400" height="84" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.5"/>
+  <text class="h" x="1550" y="378" fill="#4c1d95">token helpers</text>
+  <text class="s" x="1550" y="408">llm/chat.py</text>
+  <text class="m" x="1366" y="458">count_tokens()</text>
+  <text class="m" x="1366" y="494">trim_history()</text>
+
+  <!-- client.py -->
+  <rect x="1350" y="640" width="400" height="148" rx="8" fill="#fff" stroke="#ea580c" stroke-width="2.5"/>
+  <rect x="1350" y="640" width="400" height="84" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="2.5"/>
+  <text class="h" x="1550" y="678" fill="#7c2d12">client.py</text>
+  <text class="s" x="1550" y="708">llm/client.py</text>
+  <text class="m" x="1366" y="758">chat_completion()</text>
+
+  <!-- OpenAI -->
+  <rect x="1350" y="900" width="400" height="148" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <rect x="1350" y="900" width="400" height="84" rx="8" fill="#e2e8f0" stroke="#475569" stroke-width="2.5" stroke-dasharray="9 6"/>
+  <text class="h" x="1550" y="938" fill="#0f172a">openai.OpenAI</text>
+  <text class="s" x="1550" y="968">«external»</text>
+  <text class="m" x="1366" y="1018">chat.completions.create()</text>
+
+  <!-- relations -->
+  <line class="ar" x1="442" y1="190" x2="638" y2="190"/>
+  <text class="lb" x="540" y="178" text-anchor="middle">holds 1</text>
+  <line class="ar" x1="442" y1="290" x2="638" y2="290"/>
+  <text class="lb" x="540" y="278" text-anchor="middle">get_or_create()</text>
+
+  <line class="us" x1="240" y1="358" x2="240" y2="518"/>
+  <text class="lb" x="256" y="446">Depends</text>
+
+  <polygon points="920,430 934,452 920,474 906,452" fill="#334155" stroke="#334155" stroke-width="1.5" stroke-linejoin="round"/>
+  <line x1="920" y1="474" x2="920" y2="638" stroke="#334155" stroke-width="2.5"/>
+  <text class="lb" x="940" y="538">_sessions[session_id]</text>
+  <text class="lb" x="940" y="570">1 owns 0..*</text>
+
+  <line class="us" x1="1202" y1="190" x2="1348" y2="190"/>
+  <text class="lb" x="1275" y="178" text-anchor="middle">raises</text>
+
+  <path class="us" d="M1202 700 H1275 V440 H1348"/>
+  <text class="lb" x="1290" y="580">uses</text>
+
+  <line class="us" x1="1202" y1="750" x2="1348" y2="750"/>
+  <text class="lb" x="1275" y="738" text-anchor="middle">calls</text>
+
+  <line class="us" x1="1550" y1="790" x2="1550" y2="898"/>
+  <text class="lb" x="1566" y="852">calls</text>
+
+  <line class="ar" x1="1202" y1="960" x2="1348" y2="960"/>
+  <text class="lb" x="1275" y="948" text-anchor="middle">client</text>
+
+  <!-- legend -->
+  <polygon points="40,1124 54,1112 68,1124 54,1136" fill="#334155"/>
+  <line x1="68" y1="1124" x2="130" y2="1124" stroke="#334155" stroke-width="2.5"/>
+  <text class="g" x="146" y="1132">owns (composition)</text>
+  <line class="ar" x1="470" y1="1124" x2="540" y2="1124"/>
+  <text class="g" x="556" y="1132">holds a reference</text>
+  <line class="us" x1="880" y1="1124" x2="950" y2="1124"/>
+  <text class="g" x="966" y="1132">calls / uses</text>
+</svg>

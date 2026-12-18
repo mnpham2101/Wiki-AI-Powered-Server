@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>SessionStore hierarchy: store, sessions dict, ChatSession, messages</title>
+  <desc>The FastAPI AI service process holds one SessionStore in the module variable routes_chat._store. The store holds a dict _sessions keyed by session_id. The key 3f9a1c2b7d0e maps to Alice's ChatSession with five messages (system, user, assistant, user, assistant). The key a7f2e9c1b3d6 maps to Bob's ChatSession with three messages. Each ChatSession owns its own messages list, so sessions never share history. Alice asking for Bob's session id gets SessionNotFoundError and HTTP 404. Everything lives in memory and is lost when the service restarts.</desc>
+  <style>
+    .mono{font-family:Consolas,'Courier New',monospace;font-size:11px;fill:#0f172a}
+    .g{font-size:10px;fill:#475569}
+    .pill{font-size:10px;font-weight:700;fill:#fff;text-anchor:middle}
+  </style>
+  <rect width="1200" height="800" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">SessionStore — the full hierarchy</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">One store per process, many sessions in a dict, one private messages list per session.</text>
+
+  <!-- App runtime -->
+  <rect x="24" y="76" width="1152" height="672" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="40" y="100" font-size="14" font-weight="700" fill="#0f172a">App runtime — FastAPI (AI service process)</text>
+  <text class="mono" x="40" y="120">routes_chat._store   (module global, created on the first request, then reused)</text>
+
+  <!-- SessionStore -->
+  <rect x="44" y="132" width="1112" height="598" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+  <text x="60" y="156" font-size="15" font-weight="700" fill="#064e3b">SessionStore</text>
+  <text class="g" x="156" y="156">singleton in practice · llm/sessions.py</text>
+  <text class="mono" x="60" y="178">client: OpenAI (shared by all sessions)   model: "gpt-4o-mini"   system_prompt   max_history_tokens: 3000   _lock</text>
+
+  <!-- _sessions dict -->
+  <rect x="64" y="194" width="1072" height="522" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text class="mono" x="80" y="216" style="font-weight:700">_sessions: dict[str, ChatSession]</text>
+  <text class="g" x="372" y="216">key = session_id (12-char hex), value = the ChatSession object</text>
+
+  <!-- ===== Alice ===== -->
+  <rect x="84" y="232" width="160" height="26" rx="13" fill="#059669"/>
+  <text class="mono" x="164" y="249" text-anchor="middle" style="fill:#fff;font-weight:700">"3f9a1c2b7d0e"</text>
+  <line x1="164" y1="258" x2="164" y2="272" stroke="#059669" stroke-width="1.5"/>
+  <rect x="84" y="272" width="520" height="430" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="100" y="296" font-size="14" font-weight="700" fill="#1e3a8a">ChatSession</text>
+  <text class="mono" x="100" y="318">session_id = "3f9a1c2b7d0e"</text>
+  <text class="mono" x="100" y="336">owner_id   = "alice"</text>
+  <text class="mono" x="100" y="354">turns      = 2</text>
+  <text class="mono" x="100" y="380" style="font-weight:700">messages = [</text>
+
+  <rect x="116" y="390" width="468" height="40" rx="5" fill="#ede9fe" stroke="#7c3aed"/>
+  <rect x="124" y="401" width="72" height="18" rx="9" fill="#7c3aed"/><text class="pill" x="160" y="414">system</text>
+  <text class="mono" x="208" y="415">"You are helpful."</text>
+  <rect x="116" y="440" width="468" height="40" rx="5" fill="#dbeafe" stroke="#2563eb"/>
+  <rect x="124" y="451" width="72" height="18" rx="9" fill="#2563eb"/><text class="pill" x="160" y="464">user</text>
+  <text class="mono" x="208" y="465">"What is Python?"</text>
+  <rect x="116" y="490" width="468" height="40" rx="5" fill="#d1fae5" stroke="#059669"/>
+  <rect x="124" y="501" width="72" height="18" rx="9" fill="#059669"/><text class="pill" x="160" y="514">assistant</text>
+  <text class="mono" x="208" y="515">"Python is a programming language."</text>
+  <rect x="116" y="540" width="468" height="40" rx="5" fill="#dbeafe" stroke="#2563eb"/>
+  <rect x="124" y="551" width="72" height="18" rx="9" fill="#2563eb"/><text class="pill" x="160" y="564">user</text>
+  <text class="mono" x="208" y="565">"Is it easy?"</text>
+  <rect x="116" y="590" width="468" height="40" rx="5" fill="#d1fae5" stroke="#059669"/>
+  <rect x="124" y="601" width="72" height="18" rx="9" fill="#059669"/><text class="pill" x="160" y="614">assistant</text>
+  <text class="mono" x="208" y="615">"Yes, very beginner-friendly."</text>
+  <text class="mono" x="100" y="652" style="font-weight:700">]</text>
+  <text class="g" x="100" y="680">5 messages · only Alice (owner_id) can continue this session</text>
+
+  <!-- ===== Bob ===== -->
+  <rect x="624" y="232" width="160" height="26" rx="13" fill="#059669"/>
+  <text class="mono" x="704" y="249" text-anchor="middle" style="fill:#fff;font-weight:700">"a7f2e9c1b3d6"</text>
+  <line x1="704" y1="258" x2="704" y2="272" stroke="#059669" stroke-width="1.5"/>
+  <rect x="624" y="272" width="492" height="430" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="640" y="296" font-size="14" font-weight="700" fill="#1e3a8a">ChatSession</text>
+  <text class="mono" x="640" y="318">session_id = "a7f2e9c1b3d6"</text>
+  <text class="mono" x="640" y="336">owner_id   = "bob"</text>
+  <text class="mono" x="640" y="354">turns      = 1</text>
+  <text class="mono" x="640" y="380" style="font-weight:700">messages = [</text>
+
+  <rect x="656" y="390" width="440" height="40" rx="5" fill="#ede9fe" stroke="#7c3aed"/>
+  <rect x="664" y="401" width="72" height="18" rx="9" fill="#7c3aed"/><text class="pill" x="700" y="414">system</text>
+  <text class="mono" x="748" y="415">"You are helpful."</text>
+  <rect x="656" y="440" width="440" height="40" rx="5" fill="#dbeafe" stroke="#2563eb"/>
+  <rect x="664" y="451" width="72" height="18" rx="9" fill="#2563eb"/><text class="pill" x="700" y="464">user</text>
+  <text class="mono" x="748" y="465">"Who are you?"</text>
+  <rect x="656" y="490" width="440" height="40" rx="5" fill="#d1fae5" stroke="#059669"/>
+  <rect x="664" y="501" width="72" height="18" rx="9" fill="#059669"/><text class="pill" x="700" y="514">assistant</text>
+  <text class="mono" x="748" y="515">"I'm an AI"</text>
+  <text class="mono" x="640" y="552" style="font-weight:700">]</text>
+  <text class="g" x="640" y="580">3 messages · a separate list: Bob's turns never appear in Alice's</text>
+
+  <rect x="640" y="604" width="460" height="82" rx="6" fill="#fef2f2" stroke="#b91c1c"/>
+  <text x="652" y="624" font-size="11" font-weight="700" fill="#7f1d1d">Isolation check in get_or_create()</text>
+  <text class="mono" x="652" y="644" style="font-size:10px">get_or_create("a7f2e9c1b3d6", owner_id="alice")</text>
+  <text class="g" x="652" y="660">key exists but owner_id "bob" ≠ "alice"</text>
+  <text class="g" x="652" y="676" style="fill:#b91c1c">→ SessionNotFoundError → HTTP 404 (same as an unknown id)</text>
+
+  <text class="g" x="44" y="772">All of this is in process memory: it is lost on restart and nothing evicts old sessions (accepted limit for Milestone 1).</text>
+</svg>

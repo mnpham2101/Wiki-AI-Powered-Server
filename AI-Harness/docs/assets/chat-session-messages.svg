@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 800" width="1300" height="800" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>ChatSession.messages: the list, one message, and how every request resends the list</title>
+  <desc>The messages list of a ChatSession after two turns holds five dicts: index 0 the system message created in __init__, index 1 the user question of turn 1, index 2 the assistant reply of turn 1, index 3 the user question of turn 2, index 4 the assistant reply of turn 2. Each message is a dict with a role key (system, user or assistant) and a content key holding text. The LLM keeps nothing between calls, so request 1 sends indexes 0 and 1 and gets reply 2, and request 2 sends indexes 0 to 3 and gets reply 4. When the history passes the token budget the oldest user and assistant pair is dropped and the system message stays.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker>
+    <style>
+      .mono{font-family:Consolas,'Courier New',monospace;font-size:12px;fill:#0f172a}
+      .g{font-size:10px;fill:#475569}
+      .b{font-size:11px;font-weight:700}
+    </style>
+  </defs>
+  <rect width="1300" height="800" fill="#ffffff"/>
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">ChatSession.messages — the list, the message, the resend</text>
+  <text x="24" y="56" font-size="12" fill="#64748b">The list is the whole memory of a conversation. The LLM is stateless, so the full list is sent on every call.</text>
+
+  <!-- list container -->
+  <text x="30" y="96" font-size="14" font-weight="700" fill="#0f172a">self.messages: list[dict]  (after 2 turns)</text>
+  <rect x="30" y="108" width="520" height="440" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- cards -->
+  <text class="mono" x="40" y="168">[0]</text>
+  <rect x="80" y="130" width="460" height="64" rx="6" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
+  <rect x="90" y="140" width="76" height="20" rx="10" fill="#7c3aed"/><text x="128" y="154" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">system</text>
+  <text class="mono" x="94" y="182">"You are helpful."</text>
+
+  <text class="mono" x="40" y="246">[1]</text>
+  <rect x="80" y="208" width="460" height="64" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <rect x="90" y="218" width="76" height="20" rx="10" fill="#2563eb"/><text x="128" y="232" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">user</text>
+  <text class="mono" x="94" y="260">"What is Python?"</text>
+
+  <text class="mono" x="40" y="324">[2]</text>
+  <rect x="80" y="286" width="460" height="64" rx="6" fill="#d1fae5" stroke="#059669" stroke-width="1.5"/>
+  <rect x="90" y="296" width="76" height="20" rx="10" fill="#059669"/><text x="128" y="310" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">assistant</text>
+  <text class="mono" x="94" y="338">"Python is a programming language."</text>
+
+  <text class="mono" x="40" y="402">[3]</text>
+  <rect x="80" y="364" width="460" height="64" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <rect x="90" y="374" width="76" height="20" rx="10" fill="#2563eb"/><text x="128" y="388" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">user</text>
+  <text class="mono" x="94" y="416">"Is it easy?"</text>
+
+  <text class="mono" x="40" y="480">[4]</text>
+  <rect x="80" y="442" width="460" height="64" rx="6" fill="#d1fae5" stroke="#059669" stroke-width="1.5"/>
+  <rect x="90" y="452" width="76" height="20" rx="10" fill="#059669"/><text x="128" y="466" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">assistant</text>
+  <text class="mono" x="94" y="494">"Yes, very beginner-friendly."</text>
+
+  <text class="g" x="40" y="532">order = time order; messages are only ever appended (or trimmed from the front)</text>
+
+  <!-- annotations: who appended -->
+  <text x="575" y="166" class="g">created in __init__</text>
+  <text x="575" y="180" class="g">from system_prompt</text>
+  <text x="575" y="244" class="g">ask() turn 1, step 1</text>
+  <text x="575" y="258" class="g">append user question</text>
+  <text x="575" y="322" class="g">ask() turn 1, step 4</text>
+  <text x="575" y="336" class="g">append assistant reply</text>
+  <text x="575" y="400" class="g">ask() turn 2, step 1</text>
+  <text x="575" y="414" class="g">append user question</text>
+  <text x="575" y="478" class="g">ask() turn 2, step 4</text>
+  <text x="575" y="492" class="g">append assistant reply</text>
+
+  <!-- turn braces -->
+  <path d="M742 212 q10 0 10 10 v60 q0 10 10 10 q-10 0 -10 10 v60 q0 10 -10 10" fill="none" stroke="#64748b" stroke-width="1.3" transform="translate(0,-4)"/>
+  <text x="772" y="288" font-size="11" font-weight="700" fill="#0f172a">turn 1</text>
+  <text x="772" y="302" class="g">turns = 1</text>
+  <path d="M742 368 q10 0 10 10 v60 q0 10 10 10 q-10 0 -10 10 v60 q0 10 -10 10" fill="none" stroke="#64748b" stroke-width="1.3" transform="translate(0,-4)"/>
+  <text x="772" y="444" font-size="11" font-weight="700" fill="#0f172a">turn 2</text>
+  <text x="772" y="458" class="g">turns = 2</text>
+
+  <!-- zoom: one message -->
+  <text x="870" y="96" font-size="14" font-weight="700" fill="#0f172a">One message = one dict, e.g. messages[1]</text>
+  <rect x="870" y="108" width="400" height="104" rx="8" fill="#0f172a"/>
+  <text x="888" y="134" font-family="Consolas,'Courier New',monospace" font-size="13" fill="#e2e8f0">{</text>
+  <text x="906" y="154" font-family="Consolas,'Courier New',monospace" font-size="13" fill="#93c5fd">"role"<tspan fill="#e2e8f0">: </tspan><tspan fill="#86efac">"user"</tspan><tspan fill="#e2e8f0">,</tspan></text>
+  <text x="906" y="174" font-family="Consolas,'Courier New',monospace" font-size="13" fill="#93c5fd">"content"<tspan fill="#e2e8f0">: </tspan><tspan fill="#86efac">"What is Python?"</tspan></text>
+  <text x="888" y="196" font-family="Consolas,'Courier New',monospace" font-size="13" fill="#e2e8f0">}</text>
+
+  <text class="b" x="870" y="238" fill="#93c5fd" style="fill:#2563eb">role</text>
+  <text class="g" x="920" y="238">who is speaking: "system", "user" or "assistant"</text>
+  <text class="b" x="870" y="258" style="fill:#2563eb">content</text>
+  <text class="g" x="930" y="258">the text, a plain str, sent to the model as is</text>
+
+  <!-- roles table -->
+  <rect x="870" y="282" width="400" height="66" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+  <rect x="880" y="292" width="76" height="20" rx="10" fill="#7c3aed"/><text x="918" y="306" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">system</text>
+  <text class="g" x="966" y="305">sets the behaviour. Created once, always index [0],</text>
+  <text class="g" x="966" y="320">never trimmed away.</text>
+  <rect x="870" y="358" width="400" height="66" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+  <rect x="880" y="368" width="76" height="20" rx="10" fill="#2563eb"/><text x="918" y="382" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">user</text>
+  <text class="g" x="966" y="381">the question of this turn. Appended first in ask();</text>
+  <text class="g" x="966" y="396">popped again if the LLM call fails.</text>
+  <rect x="870" y="434" width="400" height="66" rx="6" fill="#d1fae5" stroke="#059669"/>
+  <rect x="880" y="444" width="76" height="20" rx="10" fill="#059669"/><text x="918" y="458" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">assistant</text>
+  <text class="g" x="966" y="457">the model's reply. Stored after a successful call so</text>
+  <text class="g" x="966" y="472">the next turn can see it.</text>
+
+  <!-- stateless section -->
+  <line x1="30" y1="572" x2="1270" y2="572" stroke="#cbd5e1"/>
+  <text x="30" y="598" font-size="14" font-weight="700" fill="#0f172a">Stateless: the LLM keeps nothing, so every request carries the whole list</text>
+
+  <text class="g" x="30" y="650">Request 1 sends</text>
+  <rect x="150" y="632" width="110" height="28" rx="6" fill="#ede9fe" stroke="#7c3aed"/><text class="g" x="205" y="650" text-anchor="middle" style="fill:#0f172a">[0] system</text>
+  <rect x="270" y="632" width="110" height="28" rx="6" fill="#dbeafe" stroke="#2563eb"/><text class="g" x="325" y="650" text-anchor="middle" style="fill:#0f172a">[1] user</text>
+  <line x1="390" y1="646" x2="480" y2="646" stroke="#334155" stroke-width="1.5" marker-end="url(#a)"/>
+  <text class="g" x="400" y="638">LLM</text>
+  <rect x="490" y="632" width="130" height="28" rx="6" fill="#d1fae5" stroke="#059669" stroke-width="1.5" stroke-dasharray="5 3"/><text class="g" x="555" y="650" text-anchor="middle" style="fill:#0f172a">reply → [2]</text>
+
+  <text class="g" x="30" y="710">Request 2 sends</text>
+  <rect x="150" y="692" width="110" height="28" rx="6" fill="#ede9fe" stroke="#7c3aed"/><text class="g" x="205" y="710" text-anchor="middle" style="fill:#0f172a">[0] system</text>
+  <rect x="270" y="692" width="110" height="28" rx="6" fill="#dbeafe" stroke="#2563eb"/><text class="g" x="325" y="710" text-anchor="middle" style="fill:#0f172a">[1] user</text>
+  <rect x="390" y="692" width="110" height="28" rx="6" fill="#d1fae5" stroke="#059669"/><text class="g" x="445" y="710" text-anchor="middle" style="fill:#0f172a">[2] assistant</text>
+  <rect x="510" y="692" width="110" height="28" rx="6" fill="#dbeafe" stroke="#2563eb"/><text class="g" x="565" y="710" text-anchor="middle" style="fill:#0f172a">[3] user</text>
+  <line x1="630" y1="706" x2="720" y2="706" stroke="#334155" stroke-width="1.5" marker-end="url(#a)"/>
+  <text class="g" x="640" y="698">LLM</text>
+  <rect x="730" y="692" width="130" height="28" rx="6" fill="#d1fae5" stroke="#059669" stroke-width="1.5" stroke-dasharray="5 3"/><text class="g" x="795" y="710" text-anchor="middle" style="fill:#0f172a">reply → [4]</text>
+
+  <text class="g" x="150" y="750">The model sees the earlier turns only because we resend them. The new reply is appended after the call.</text>
+
+  <!-- trimming box -->
+  <rect x="930" y="618" width="340" height="124" rx="8" fill="#fff7ed" stroke="#ea580c"/>
+  <text class="b" x="944" y="640" style="fill:#7c2d12">Trimming (history &gt; 3000 tokens)</text>
+  <text class="mono" x="944" y="662" style="font-size:11px">before [sys, u1, a1, u2, a2, u3]</text>
+  <text class="mono" x="944" y="680" style="font-size:11px">after  [sys,         u2, a2, u3]</text>
+  <text class="g" x="944" y="702">drops the oldest user+assistant pair,</text>
+  <text class="g" x="944" y="716">keeps the system message and the newest</text>
+  <text class="g" x="944" y="730">question; token count by tiktoken</text>
+</svg>
