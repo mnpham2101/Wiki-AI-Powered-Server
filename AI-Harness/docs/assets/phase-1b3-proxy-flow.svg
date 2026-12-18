@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 830" width="1400" height="830" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Phase 1B.3: backend proxy from the frontend to POST /ai/chat, and how AI errors are mapped</title>
+  <desc>The frontend sends POST /api/chat with X-User-Id to the backend route in ai_proxy/routes_chat.py. The route authenticates with current_user (401 for a missing or unknown user, and the AI service is never called). It calls AIClient.chat in app/ai_client.py, which uses requests with a 60 second timeout to send POST /ai/chat with the X-User-Id header to the AI service. The AI service verifies the user, finds or creates the ChatSession and returns session_id, reply and turns. The route returns only session_id and reply. Errors: a connection error becomes 503 AI service unreachable; statuses 401, 404, 422, 502 and 503 from the AI service pass through with the same detail; any other AI status such as 500 becomes 502. The backend imports no AI package.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker>
+    <style>
+      .t{font-size:36px;font-weight:700;fill:#0f172a}
+      .st{font-size:22px;fill:#64748b}
+      .n{font-size:26px;font-weight:700;text-anchor:middle}
+      .s{font-size:20px;fill:#475569;text-anchor:middle}
+      .x{font-size:20px;fill:#0f172a;text-anchor:middle}
+      .ar{stroke:#334155;stroke-width:2.5;fill:none;marker-end:url(#a)}
+      .rt{stroke:#334155;stroke-width:2.2;fill:none;stroke-dasharray:9 6;marker-end:url(#a)}
+      .th{font-size:22px;font-weight:700;fill:#0f172a}
+      .td{font-size:22px;fill:#0f172a}
+    </style>
+  </defs>
+  <rect width="1400" height="830" fill="#ffffff"/>
+  <text class="t" x="30" y="52">Phase 1B.3 — backend proxy to the AI service</text>
+  <text class="st" x="30" y="88">The frontend only talks to /api. The backend authenticates, forwards to /ai/chat, and maps the answer.</text>
+
+  <!-- Frontend -->
+  <rect x="30" y="120" width="290" height="190" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="2.5"/>
+  <text class="n" x="175" y="160" fill="#1e3a8a">Frontend</text>
+  <text class="s" x="175" y="190">chat panel</text>
+  <text class="x" x="175" y="236">POST /api/chat</text>
+  <text class="x" x="175" y="266">X-User-Id header</text>
+  <text class="x" x="175" y="296">{session_id?, message}</text>
+
+  <!-- Backend route -->
+  <rect x="380" y="120" width="290" height="190" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.5"/>
+  <text class="n" x="525" y="160" fill="#4c1d95">Backend route</text>
+  <text class="s" x="525" y="190">ai_proxy/routes_chat.py</text>
+  <text class="x" x="525" y="236">current_user</text>
+  <text class="x" x="525" y="266">401 if unknown:</text>
+  <text class="x" x="525" y="296">AI never called</text>
+
+  <!-- AIClient -->
+  <rect x="730" y="120" width="290" height="190" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.5"/>
+  <text class="n" x="875" y="160" fill="#4c1d95">AIClient.chat()</text>
+  <text class="s" x="875" y="190">app/ai_client.py</text>
+  <text class="x" x="875" y="236">requests, 60 s timeout</text>
+  <text class="x" x="875" y="266">POST /ai/chat</text>
+  <text class="x" x="875" y="296">X-User-Id: user_id</text>
+
+  <!-- AI service -->
+  <rect x="1080" y="120" width="290" height="190" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2.5"/>
+  <text class="n" x="1225" y="160" fill="#064e3b">AI service</text>
+  <text class="s" x="1225" y="190">POST /ai/chat</text>
+  <text class="x" x="1225" y="236">verified_user</text>
+  <text class="x" x="1225" y="266">SessionStore</text>
+  <text class="x" x="1225" y="296">ChatSession → LLM</text>
+
+  <!-- arrows forward -->
+  <line class="ar" x1="322" y1="200" x2="378" y2="200"/>
+  <line class="ar" x1="672" y1="200" x2="728" y2="200"/>
+  <line class="ar" x1="1022" y1="200" x2="1078" y2="200"/>
+  <!-- arrows return -->
+  <line class="rt" x1="378" y1="270" x2="322" y2="270"/>
+  <line class="rt" x1="728" y1="270" x2="672" y2="270"/>
+  <line class="rt" x1="1078" y1="270" x2="1022" y2="270"/>
+
+  <text x="30" y="354" font-size="20" fill="#475569">solid arrow = request · dashed arrow = reply or error.  The backend imports no AI package (test_isolation.py enforces it).</text>
+
+  <!-- error mapping table -->
+  <text class="th" x="30" y="408">How the answer is mapped</text>
+  <rect x="30" y="424" width="1340" height="64" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+  <text class="th" x="48" y="464">AI service answers</text>
+  <text class="th" x="728" y="464">Backend answers the frontend</text>
+
+  <rect x="30" y="488" width="1340" height="64" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text class="td" x="48" y="528">200 {session_id, reply, turns}</text>
+  <text class="td" x="728" y="528">200 {session_id, reply}   (turns is dropped)</text>
+
+  <rect x="30" y="552" width="1340" height="64" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text class="td" x="48" y="592">401, 404, 422, 502, 503 with a detail</text>
+  <text class="td" x="728" y="592">same status, same detail</text>
+
+  <rect x="30" y="616" width="1340" height="64" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text class="td" x="48" y="656">any other status (for example 500)</text>
+  <text class="td" x="728" y="656">502</text>
+
+  <rect x="30" y="680" width="1340" height="64" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text class="td" x="48" y="720">no answer (connection error)</text>
+  <text class="td" x="728" y="720">503 "AI service unreachable"</text>
+
+  <line x1="708" y1="424" x2="708" y2="744" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="30" y="788" font-size="20" fill="#475569">Unknown or missing X-User-Id never reaches the AI service: the backend route answers 401 first.</text>
+</svg>

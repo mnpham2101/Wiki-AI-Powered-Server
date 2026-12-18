@@ -23,7 +23,7 @@ This report explains how multi-turn chat works in the AI service: how a request 
 
 ![POST /ai/chat call flow](../assets/chat-session-callflow.svg)
 
-> **Scope note.** The backend proxy (`POST /api/chat`, tasks P1B-09 and P1B-10) is not built yet, so the first lifeline is drawn dashed. Today the AI service is called directly with the same request shape.
+> **Scope note.** The backend proxy (`POST /api/chat`, tasks P1B-09 and P1B-10) had not been built when this diagram was drawn, so the first lifeline is dashed. It has since been implemented in Phase 1B.3: see [Phase1B3_Backend_Proxy_report.md](Phase1B3_Backend_Proxy_report.md). The AI service receives the same request shape either way. For the whole phase see [Phase1B_Overall_report.md](Phase1B_Overall_report.md).
 
 **Ordering matters.** `user_id` is declared before `store` in the route signature, so an unverified caller gets 401 before the store, and therefore the LLM key, is touched.
 
