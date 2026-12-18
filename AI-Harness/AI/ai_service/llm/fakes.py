@@ -7,6 +7,11 @@ from types import SimpleNamespace
 
 import httpx
 import openai
+from chromadb import Documents, EmbeddingFunction
+from langchain_core.embeddings import Embeddings
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
+from langchain_core.messages import AIMessage
+from langchain_core.runnables import RunnableLambda
 
 FAKE_DIM = 64
 _FAKE_URL = "https://fake-llm.test/v1/chat/completions"
@@ -84,3 +89,45 @@ def make_permission_error() -> openai.PermissionDeniedError:
 
 def make_connection_error() -> openai.APIConnectionError:
     return openai.APIConnectionError(request=httpx.Request("POST", _FAKE_URL))
+
+
+class FakeEmbeddings(Embeddings):
+    """Stand-in for langchain_openai.OpenAIEmbeddings."""
+
+    def __init__(self, dim: int = FAKE_DIM):
+        self.dim = dim
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [fake_embed(t, self.dim) for t in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        return fake_embed(text, self.dim)
+
+
+class FakeEmbeddingFunction(EmbeddingFunction[Documents]):
+    """Stand-in for chromadb OpenAIEmbeddingFunction; same vectors as FakeEmbeddings."""
+
+    def __init__(self, dim: int = FAKE_DIM):
+        self.dim = dim
+
+    def __call__(self, input: Documents):
+        return [fake_embed(t, self.dim) for t in input]
+
+
+class FakeChatModel(FakeListChatModel):
+    """Scripted chat model: FakeChatModel(responses=["a", "b"]) replies a, b, a, …"""
+
+
+def _echo(prompt) -> AIMessage:
+    if isinstance(prompt, str):
+        text = prompt
+    elif hasattr(prompt, "to_messages"):
+        text = "\n".join(m.content for m in prompt.to_messages())
+    else:
+        text = "\n".join(getattr(m, "content", str(m)) for m in prompt)
+    return AIMessage(content="ECHO:\n" + text)
+
+
+def make_echo_chat_model() -> RunnableLambda:
+    """Replies with every message it received, so a test can see which context reached the model (P6 v1 vs v2)."""
+    return RunnableLambda(_echo)
