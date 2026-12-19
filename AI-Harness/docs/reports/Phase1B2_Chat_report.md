@@ -85,32 +85,85 @@ The list is only ever appended to, or trimmed from the front, so list order is t
 
 #### How the list is built up: `ask()`
 
+A conversation spans several HTTP requests. Steps 0a to 0c happen **before** `ask()` runs and decide which `ChatSession` (and so which `messages` list) the question goes to. Steps 1 to 5 run **inside** `ask()`.
+
+##### Before `ask()`: where the session comes from (steps 0a-0c)
+
+The server never guesses whether a request is the first one. The **client** says so by leaving `session_id` out (or `null`). The very first message of a conversation has no id because no session exists yet; the id is created by the server and handed back in the reply.
+
+```jsonc
+// step 0a: turn 1. The client has no session_id yet, so it sends none
+POST /ai/chat
+{ "message": "What is Python?" }                 // no session_id
+
+// SessionStore.get_or_create(None, owner_id):
+//   session_id is None -> new conversation
+//   -> ChatSession(uuid4().hex[:12], ...) is created, __init__ sets messages = [system]
+//   -> it is stored in SessionStore._sessions under its new id
+
+// step 0b: the reply carries the new id; the client must keep it for the next request
+{ "session_id": "3f9a1c2b7d0e", "reply": "Python is a programming language.", "turns": 1 }
+
+// step 0c: turn 2. The client sends the id back
+POST /ai/chat
+{ "session_id": "3f9a1c2b7d0e", "message": "Is it easy?" }
+
+// SessionStore.get_or_create("3f9a1c2b7d0e", owner_id):
+//   id found and owner matches -> returns the SAME ChatSession object
+//   __init__ does not run again, so messages still holds turn 1
+```
+
+| Step | Request | What happens | `messages` |
+|---|---|---|---|
+| 0a | Turn 1, **no** `session_id` | `get_or_create(None, owner)` creates a new `ChatSession`; `__init__` runs once | `[system]` |
+| 0b | Reply to turn 1 | The reply returns the new `session_id`; the client must store it | |
+| 0c | Turn 2, **with** `session_id` | `get_or_create(id, owner)` returns the existing object; `__init__` is skipped | `[system, u1, a1]` (kept from turn 1) |
+
+If the client forgets step 0b and omits `session_id` again, step 0a repeats: every request starts a new session with an empty history, which behaves like single-turn chat.
+
+##### Inside `ask()` (steps 1-5)
+
+Messages are added with `list.append`, which puts one dict at the **end** of the list. A user message goes in at step 1, the assistant message at step 4, so each turn adds a user/assistant pair after the earlier ones. Only the trim in step 2 changes the front of the list.
+
 ```python
 def ask(self, question: str) -> str:
+    # Steps 0a-0c happen before ask() runs, across HTTP requests:
+    # step 0a: the first request has no session_id, so SessionStore creates this ChatSession
+    # step 0b: the client sends the returned session_id back with its next message
+    # step 0c: SessionStore returns this same object, so self.messages still holds every earlier turn
     with self._lock:
-        self.messages.append({"role": "user", "content": question})        # 1
+        # step 1: append the new question at the end, after all earlier turns
+        self.messages.append({"role": "user", "content": question})
         if self.max_history_tokens:
-            self.messages = trim_history(self.messages, self.max_history_tokens, self.model)   # 2
+            # step 2: over the token budget: drop the oldest user+assistant pair (system message stays)
+            self.messages = trim_history(self.messages, self.max_history_tokens, self.model)
         try:
-            reply = chat_completion(self.client, self.model, self.messages)                    # 3
+            # step 3: send the WHOLE list: the LLM is stateless and only knows earlier turns because we resend them
+            reply = chat_completion(self.client, self.model, self.messages)
         except Exception:
-            self.messages.pop()          # undo step 1
+            self.messages.pop()   # step 3 failed: undo step 1, do not keep an unanswered user message
             raise
-        self.messages.append({"role": "assistant", "content": reply})      # 4
-        self.turns += 1                                                    # 5
+        # step 4: append the reply at the end, so the next turn's request includes it
+        self.messages.append({"role": "assistant", "content": reply})
+        # step 5: count the turn, then log and return the reply
+        self.turns += 1
         return reply
 ```
 
-| Step | Action | List after turn 1 | List after turn 2 |
-|---|---|---|---|
-| start | `__init__` | `[system]` | |
-| 1 | append user | `[system, u1]` | `[system, u1, a1, u2]` |
-| 2 | trim if over budget | unchanged (small) | unchanged (small) |
-| 3 | send the whole list | request carries 2 messages | request carries 4 messages |
-| 4 | append assistant | `[system, u1, a1]` | `[system, u1, a1, u2, a2]` |
-| 5 | `turns += 1` | `turns = 1` | `turns = 2` |
+How `messages` changes at each step (`u1`/`a1` are the question and reply of turn 1, `u2`/`a2` of turn 2):
 
-The request of turn 2 carries `[0]` to `[3]`; the new reply becomes `[4]` only after the call returns.
+| Step | Action | `messages` in turn 1 | `messages` in turn 2 |
+|---|---|---|---|
+| 0a / 0c | create the session (turn 1) or look it up (turn 2) | `[system]` (new) | `[system, u1, a1]` (existing) |
+| 1 | `append` the user message at the end | `[system, u1]` | `[system, u1, a1, u2]` |
+| 2 | trim the front if over budget | unchanged (small) | unchanged (small) |
+| 3 | send the whole list to the LLM | sends 2 messages: `[system, u1]` | sends 4 messages: `[system, u1, a1, u2]` |
+| 4 | `append` the assistant reply at the end | `[system, u1, a1]` | `[system, u1, a1, u2, a2]` |
+| 5 | `turns += 1`, log, return the reply | `turns = 1` | `turns = 2` |
+
+After turn 2 the list is `[0] system, [1] u1, [2] a1, [3] u2, [4] a2`, the five messages in the figure above. The request of turn 2 carries `[0]` to `[3]`; the new reply becomes `[4]` only after the call returns.
+
+If step 3 raises (rate limit, provider error), the `except` branch pops the question that step 1 added, so `messages` is exactly as it was before the call and `turns` is unchanged. The caller can retry the same question.
 
 #### Trimming
 

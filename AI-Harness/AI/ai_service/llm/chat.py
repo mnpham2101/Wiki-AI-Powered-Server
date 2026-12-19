@@ -58,20 +58,29 @@ class ChatSession:
         self._lock = threading.Lock()
 
     def ask(self, question: str) -> str:
+        # Steps 0a-0c happen before ask() runs, across HTTP requests:
+        # step 0a: the first request has no session_id, so SessionStore creates this ChatSession
+        # step 0b: the client sends the returned session_id back with its next message
+        # step 0c: SessionStore returns this same object, so self.messages still holds every earlier turn
         with self._lock:
+            # step 1: append the new question at the end, after all earlier turns
             self.messages.append({"role": "user", "content": question})
             if self.max_history_tokens:
                 before = len(self.messages)
+                # step 2: over the token budget: drop the oldest user+assistant pair (system message stays)
                 self.messages = trim_history(self.messages, self.max_history_tokens, self.model)
                 if len(self.messages) < before:
                     log.info("event=chat.trimmed session=%s dropped=%d tokens=%d", self.session_id,
                              before - len(self.messages), count_tokens(self.messages, self.model))
             try:
+                # step 3: send the WHOLE list: the LLM is stateless and only knows earlier turns because we resend them
                 reply = chat_completion(self.client, self.model, self.messages)
             except Exception:
-                self.messages.pop()   # do not keep an unanswered user message
+                self.messages.pop()   # step 3 failed: undo step 1, do not keep an unanswered user message
                 raise
+            # step 4: append the reply at the end, so the next turn's request includes it
             self.messages.append({"role": "assistant", "content": reply})
+            # step 5: count the turn, then log and return the reply
             self.turns += 1
             log.info("event=chat.turn session=%s turn=%d messages=%d",
                      self.session_id, self.turns, len(self.messages))
