@@ -124,7 +124,7 @@ The Vite dev server does not log proxied requests. When a prompt "does nothing",
 
 | Login id | Name | Role | Replaces mock account |
 |---|---|---|---|
-| `admin` (the value of `SEED_ADMIN_ID`) | Admin | system_admin | `admin@wiki.local` |
+| `admin` (the value of `SEED_ADMIN_ID`) | Seed Admin (created by `init_db()` before the seed step) | system_admin | `admin@wiki.local` |
 | `curator` | Curator | knowledge_curator | *(none existed)* |
 | `editor` | Editor | editor | `editor@wiki.local` |
 | `viewer` | Viewer | viewer | `viewer@wiki.local` |
@@ -494,7 +494,7 @@ Open **http://localhost:5174**. If an old login is shown, log out.
 2. Open the **Admin** tab. The list shows `admin`, `curator`, `editor`, `viewer` with their roles.
 3. In the prompt box send: `Remember this fictional fact: the codename of the Zephyr-9 harbour drone project is VELVET-ANCHOR-417. Reply only with 'Noted.'`
 
-**Browser:** after step 1 you land on the Welcome page as **Admin**. After step 3 the view switches to Chat, your prompt appears, loading dots show for 1–3 s, then an assistant bubble shows `Noted.` (or very close).
+**Browser:** after step 1 you land on the Welcome page; the avatar shows `SA` (Seed Admin). After step 3 the view switches to Chat, your prompt appears, loading dots show for 1–3 s, then an assistant bubble shows `Noted.` (or very close).
 
 **Terminal 3 (frontend):**
 ```
