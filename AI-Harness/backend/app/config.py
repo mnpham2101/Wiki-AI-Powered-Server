@@ -25,7 +25,7 @@ def get_settings() -> BackendSettings:
     return BackendSettings(
         knowledge_root=_path("KNOWLEDGE_ROOT", "../Knowledge"),
         sqlite_path=_path("SQLITE_PATH", "backend/data/harness.db"),
-        ai_service_url=os.getenv("AI_SERVICE_URL", "http://localhost:8002"),
+        ai_service_url=os.getenv("AI_SERVICE_URL", "http://127.0.0.1:8002"),
         port=int(os.getenv("BACKEND_PORT", "8001")),
         seed_admin_id=os.getenv("SEED_ADMIN_ID", "admin"),
         max_upload_mb=int(os.getenv("MAX_UPLOAD_SIZE_MB", "20")),

@@ -21,3 +21,8 @@ def test_tiktoken_cache_dir_is_absolute_and_independent_of_cwd(tmp_path):
         [sys.executable, "-c", "import os, ai_service.config; print(os.environ['TIKTOKEN_CACHE_DIR'])"],
         cwd=tmp_path, env=env, capture_output=True, text=True, check=True).stdout.strip()
     assert Path(out) == ai_dir.parent / "AI" / "data" / "tiktoken"
+
+
+def test_backend_url_default_is_ipv4_loopback(monkeypatch):
+    monkeypatch.delenv("BACKEND_URL", raising=False)
+    assert get_settings().backend_url == "http://127.0.0.1:8001"

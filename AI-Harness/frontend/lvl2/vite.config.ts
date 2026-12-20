@@ -7,7 +7,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, path.resolve(__dirname, '../..'), '')
 
   const port = parseInt(env.VITE_DEV_PORT ?? '5174', 10)
-  const apiBase = env.VITE_API_BASE_URL ?? 'http://localhost:8001'
+  const apiBase = env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8001'
 
   return {
     plugins: [react()],

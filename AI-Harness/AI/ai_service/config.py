@@ -33,7 +33,7 @@ def get_settings() -> AISettings:
         chat_model=os.getenv("CHAT_MODEL", "gpt-4o-mini"),
         embedding_model=os.getenv("EMBEDDING_MODEL", "text-embedding-3-small"),
         chroma_path=_path("CHROMA_PATH", "AI/data/chroma"),
-        backend_url=os.getenv("BACKEND_URL", "http://localhost:8001"),
+        backend_url=os.getenv("BACKEND_URL", "http://127.0.0.1:8001"),
         port=int(os.getenv("AI_SERVICE_PORT", "8002")),
         log_level=os.getenv("LOG_LEVEL", "INFO"),
     )
