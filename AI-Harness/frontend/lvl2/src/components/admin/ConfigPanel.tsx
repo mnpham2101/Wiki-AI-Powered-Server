@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { mockUsers } from '@/mocks/users';
+import { useEffect, useState } from 'react';
+import { listUsers, type UserOut } from '@/api/users';
 import styles from './ConfigPanel.module.css';
 
 interface ToggleProps {
@@ -31,13 +31,12 @@ export default function ConfigPanel() {
     outputValidation: false,
   });
 
-  const [budgets, setBudgets] = useState<Record<string, number>>(() => {
-    const init: Record<string, number> = {};
-    mockUsers.forEach((u) => {
-      init[u.id] = 50000;
-    });
-    return init;
-  });
+  const [users, setUsers] = useState<UserOut[]>([]);
+  const [budgets, setBudgets] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    listUsers().then(setUsers).catch(() => setUsers([]));
+  }, []);
 
   const [features, setFeatures] = useState({
     streamingResponses: true,
@@ -70,15 +69,15 @@ export default function ConfigPanel() {
 
       <div className={styles.subsection}>
         <h3 className={styles.subsectionTitle}>Per-User Token Budget</h3>
-        {mockUsers.map((u) => (
-          <div key={u.id} className={styles.budgetRow}>
-            <span className={styles.budgetLabel}>{u.displayName}</span>
+        {users.map((u) => (
+          <div key={u.user_id} className={styles.budgetRow}>
+            <span className={styles.budgetLabel}>{u.display_name}</span>
             <input
               type="number"
               className={styles.budgetInput}
-              value={budgets[u.id] ?? 50000}
+              value={budgets[u.user_id] ?? 50000}
               onChange={(e) =>
-                setBudgets((s) => ({ ...s, [u.id]: Number(e.target.value) }))
+                setBudgets((s) => ({ ...s, [u.user_id]: Number(e.target.value) }))
               }
             />
           </div>

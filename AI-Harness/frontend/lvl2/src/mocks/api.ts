@@ -1,9 +1,8 @@
-import { ChatMessage, ChatSession, KnowledgeDocument, Notification, TipOfTheDay, User, UserRole } from '../types';
+import { ChatMessage, ChatSession, KnowledgeDocument, Notification, TipOfTheDay, UserRole } from '../types';
 import { mockDocuments } from './knowledge/documents';
 import { mockNotifications } from './notifications';
 import { mockSessions } from './sessions';
 import { getTipOfTheDay } from './tips';
-import { mockUsers } from './users';
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -67,12 +66,6 @@ export interface PaginatedResult<T> {
 }
 
 export class MockApiService {
-  private currentUser: User = mockUsers[0];
-
-  setCurrentUser(user: User): void {
-    this.currentUser = user;
-  }
-
   async getDocuments(filters?: DocumentFilters): Promise<PaginatedResult<KnowledgeDocument>> {
     await randomDelay();
     let docs = [...mockDocuments];
@@ -182,15 +175,9 @@ export class MockApiService {
     return getTipOfTheDay();
   }
 
-  async getUser(): Promise<User> {
+  async getNotifications(role: UserRole): Promise<Notification[]> {
     await randomDelay();
-    return this.currentUser;
-  }
-
-  async getNotifications(role?: UserRole): Promise<Notification[]> {
-    await randomDelay();
-    const filterRole = role ?? this.currentUser.role;
-    return mockNotifications.filter((n) => n.roles.includes(filterRole));
+    return mockNotifications.filter((n) => n.roles.includes(role));
   }
 }
 
