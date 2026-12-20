@@ -2,13 +2,13 @@ export type UserRole = 'system_admin' | 'workspace_admin' | 'knowledge_curator' 
 
 export interface User {
   id: string;
-  email: string;
   displayName: string;
   role: UserRole;
+  email?: string;
   avatarUrl?: string;
-  createdAt: string;
-  lastLogin: string;
-  status: 'active' | 'deactivated';
+  createdAt?: string;
+  lastLogin?: string;
+  status?: 'active' | 'deactivated';
 }
 
 export interface DocumentVersion {

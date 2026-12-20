@@ -52,7 +52,7 @@ export function HeaderPanel() {
             <div className={styles.dropdown}>
               <div className={styles.dropdownInfo}>
                 <div className={styles.dropdownName}>{currentUser.displayName}</div>
-                <div className={styles.dropdownEmail}>{currentUser.email}</div>
+                <div className={styles.dropdownEmail}>{currentUser.id}</div>
               </div>
               <button
                 className={styles.dropdownItem}

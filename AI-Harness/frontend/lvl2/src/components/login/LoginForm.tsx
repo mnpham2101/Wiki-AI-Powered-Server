@@ -28,20 +28,20 @@ export function LoginForm({
   onPasswordChange,
 }: LoginFormProps) {
   const { login } = useAuth();
-  const [email, setEmail] = useState('');
+  const [userId, setUserId] = useState('');
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  const emailFieldRef = useRef<HTMLDivElement>(null);
+  const userIdFieldRef = useRef<HTMLDivElement>(null);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     setStatus('');
-    const user = login(email, password);
-    if (user) {
-      onLoginSuccess();
+    const failure = await login(userId);
+    if (failure) {
+      setError(failure);
     } else {
-      setError('Invalid email or password.');
+      onLoginSuccess();
     }
   };
 
@@ -50,20 +50,20 @@ export function LoginForm({
       <form className={styles.loginForm} onSubmit={handleSubmit}>
         <h1 className={styles.title}>Sign in</h1>
 
-        <div className={styles.field} ref={emailFieldRef}>
-          <label className={styles.srOnly} htmlFor="email">Email</label>
+        <div className={styles.field} ref={userIdFieldRef}>
+          <label className={styles.srOnly} htmlFor="userId">User ID</label>
           <input
-            id="email"
-            name="email"
-            type="email"
-            placeholder="Email"
+            id="userId"
+            name="userId"
+            type="text"
+            placeholder="User ID"
             autoComplete="username"
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={userId}
+            onChange={(e) => setUserId(e.target.value)}
             className={styles.fieldInput}
           />
-          <OwlMascot active={nightMode} beamStateRef={beamStateRef} emailFieldRef={emailFieldRef} />
+          <OwlMascot active={nightMode} beamStateRef={beamStateRef} emailFieldRef={userIdFieldRef} />
         </div>
 
         <div className={`${styles.field} ${styles.passwordField}`}>
@@ -75,7 +75,6 @@ export function LoginForm({
             type="password"
             placeholder="Password"
             autoComplete="current-password"
-            required
             value={password}
             onChange={(e) => onPasswordChange(e.target.value)}
             className={styles.fieldInput}
@@ -93,6 +92,8 @@ export function LoginForm({
             <img src={iconEye} alt="" width={18} height={18} style={{ opacity: nightMode ? 0 : 1, transition: 'opacity 700ms ease' }} />
           </button>
         </div>
+
+        <p className={styles.status}>Not checked yet: sign-in uses the user id only.</p>
 
         <button
           className={styles.textAction}

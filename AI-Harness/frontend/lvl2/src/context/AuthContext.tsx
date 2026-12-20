@@ -1,18 +1,18 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
-import { User, UserRole } from '@/types';
-import { authenticateUser } from '@/mocks/users';
+import { User } from '@/types';
+import { ApiError } from '@/api/http';
+import { getUser } from '@/api/users';
 
 interface AuthContextValue {
   currentUser: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => User | null;
+  login: (userId: string) => Promise<string | null>;
   logout: () => void;
-  switchRole: (role: UserRole) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const STORAGE_KEY = 'wiki-ai-auth-user';
+const STORAGE_KEY = 'wiki-ai-session-user';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
@@ -27,27 +27,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isAuthenticated = currentUser !== null;
 
-  const login = useCallback((email: string, password: string): User | null => {
-    const user = authenticateUser(email, password);
-    if (user) {
+  // Returns null on success, or the text to show the user.
+  const login = useCallback(async (userId: string): Promise<string | null> => {
+    const id = userId.trim();
+    try {
+      const found = await getUser(id);
+      const user: User = { id: found.user_id, displayName: found.display_name, role: found.role };
       setCurrentUser(user);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+      return null;
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        return `User "${id}" is not in the backend database. Use admin, curator, editor or viewer, or ask an admin to add it.`;
+      }
+      if (err instanceof ApiError) return `Sign-in failed: ${err.message}`;
+      return 'Cannot reach the backend. Is the backend terminal running?';
     }
-    return user;
   }, []);
 
   const logout = useCallback(() => {
     setCurrentUser(null);
     localStorage.removeItem(STORAGE_KEY);
-  }, []);
-
-  const switchRole = useCallback((role: UserRole) => {
-    setCurrentUser((prev) => {
-      if (!prev) return null;
-      const updated = { ...prev, role };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      return updated;
-    });
   }, []);
 
   useEffect(() => {
@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ currentUser, isAuthenticated, login, logout, switchRole }}>
+    <AuthContext.Provider value={{ currentUser, isAuthenticated, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

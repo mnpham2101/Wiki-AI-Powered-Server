@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
-import { UserRole } from '@/types';
 import styles from './SettingsTab.module.css';
 
-const ALL_ROLES: UserRole[] = ['system_admin', 'workspace_admin', 'knowledge_curator', 'editor', 'viewer'];
-
 export function SettingsTab() {
-  const { currentUser, switchRole } = useAuth();
+  const { currentUser } = useAuth();
   const { mode, setMode } = useTheme();
 
   const [displayName, setDisplayName] = useState(currentUser?.displayName ?? '');
@@ -51,6 +48,10 @@ export function SettingsTab() {
             <input className={styles.input} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
             <button className={styles.btnSave} onClick={handleSaveName}>Save</button>
           </div>
+        </div>
+        <div className={styles.field}>
+          <label className={styles.label}>Role</label>
+          <span>{currentUser?.role}</span>
         </div>
         <div className={styles.field}>
           <label className={styles.label}>Avatar</label>
@@ -128,23 +129,6 @@ export function SettingsTab() {
           <label className={styles.label}>Language</label>
           <select className={styles.select} disabled>
             <option>English (Coming soon)</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Developer Tools */}
-      <div className={`${styles.section} ${styles.devSection}`}>
-        <h3 className={styles.sectionTitle}>Developer Tools — Role Switcher</h3>
-        <p className={styles.devNote}>This section is for testing role-based visibility only</p>
-        <div className={styles.field}>
-          <select
-            className={styles.select}
-            value={currentUser?.role ?? 'viewer'}
-            onChange={(e) => switchRole(e.target.value as UserRole)}
-          >
-            {ALL_ROLES.map((r) => (
-              <option key={r} value={r}>{r}</option>
-            ))}
           </select>
         </div>
       </div>

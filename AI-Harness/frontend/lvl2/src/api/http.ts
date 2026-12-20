@@ -1,5 +1,5 @@
 const API_BASE = '/api';
-const AUTH_STORAGE_KEY = 'wiki-ai-auth-user'; // same key as context/AuthContext.tsx
+const AUTH_STORAGE_KEY = 'wiki-ai-session-user'; // same key as context/AuthContext.tsx
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -27,7 +27,7 @@ async function errorDetail(res: Response): Promise<string> {
 
 export async function requestRaw(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
-  headers.set('X-User-Id', currentUserId());
+  if (!headers.has('X-User-Id')) headers.set('X-User-Id', currentUserId());
   if (typeof init.body === 'string') headers.set('Content-Type', 'application/json');
   const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
   if (!res.ok) throw new ApiError(res.status, `${res.status}: ${await errorDetail(res)}`);
