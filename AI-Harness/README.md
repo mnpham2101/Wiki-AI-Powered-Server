@@ -14,7 +14,7 @@ The AI Harness runs as three separate services, each started in its own terminal
 | **AI service** | Python 3.12 + FastAPI + Uvicorn | `http://127.0.0.1:8002` | `AI_SERVICE_PORT` (`.env`, default `8002`) |
 | **Frontend server** | React + Vite (dev) | `http://localhost:5174` | `VITE_DEV_PORT` (`.env`, default `5174`) |
 
-All ports are configured in `AI-Harness/.env` — change them there if the defaults conflict with other services on your machine. The frontend proxies `/api/*` requests to the backend; the backend proxies `/ai/*` requests to the AI service.
+All ports are configured in `AI-Harness/.env` — change them there if the defaults conflict with other services on your machine. The frontend proxies `/api/*` requests to the backend; the backend calls the AI service (`/ai/*`) for chat. See [How the Services Connect](#how-the-services-connect).
 
 ---
 
@@ -30,27 +30,32 @@ cp .env.example .env
 Then edit `AI-Harness/.env`:
 
 ```env
-# --- Server Ports ---
-BACKEND_PORT=8001                      # backend listen port
-AI_SERVICE_PORT=8002                   # AI service listen port
-VITE_DEV_PORT=5174                     # frontend dev server port
-VITE_API_BASE_URL=http://localhost:8001  # must match BACKEND_PORT
+# --- Ports and service URLs ---
+BACKEND_PORT=8001                          # backend listen port
+AI_SERVICE_PORT=8002                       # AI service listen port
+BACKEND_URL=http://127.0.0.1:8001          # how the AI service reaches the backend
+AI_SERVICE_URL=http://127.0.0.1:8002       # how the backend reaches the AI service
+VITE_DEV_PORT=5174                         # frontend dev server port
+VITE_API_BASE_URL=http://127.0.0.1:8001    # where the Vite proxy sends /api; must match BACKEND_PORT
 
-# --- Knowledge Base (Phase 1A: SQLite + local folders) ---
-KNOWLEDGE_ROOT=Knowledge               # root folder for workspace and Core-KB
-SQLITE_PATH=harness.db                 # SQLite database path
-SEED_ADMIN_ID=user_001                 # initial admin user ID (for seeding)
+# --- Data (relative paths resolve against AI-Harness/) ---
+KNOWLEDGE_ROOT=../Knowledge                # workspaces and Core-KB
+SQLITE_PATH=backend/data/harness.db        # the user and document database
+SEED_ADMIN_ID=admin                        # id of the admin account created at first start
 
-# --- LLM Provider (Phase 1B+: OpenAI-compatible gateway) ---
-LLM_API_KEY=sk-...                     # or use LiteLLM course gateway
-EMBEDDING_API_KEY=sk-...               # separate key for embeddings (gateway model-scoped)
-LLM_BASE_URL=                          # optional: for OpenAI-compatible endpoints
+# --- LLM gateway (OpenAI-compatible) ---
+LLM_BASE_URL=https://your-gateway
+LLM_API_KEY=sk-...                         # chat key
+EMBEDDING_API_KEY=sk-...                   # separate, model-scoped key for embeddings
+CHAT_MODEL=gpt-4o-mini
+EMBEDDING_MODEL=text-embedding-3-small
 ```
 
-Change port numbers only if they conflict with other services. The frontend's `VITE_API_BASE_URL` must match `BACKEND_PORT`.
+`.env.example` has the full list, including `CORS_ORIGINS` and `LOG_LEVEL`. Use `127.0.0.1`, not `localhost`, in the three URLs: on Windows `localhost` tries IPv6 first and every call between services then waits about 2 s.
 
-**Backend and AI service** read `.env` automatically on startup via `python-dotenv` — no need to `source` it.
-**Frontend** reads it via `vite.config.ts` using `loadEnv()` — no need to export it.
+Change port numbers only if they conflict with other services. `VITE_API_BASE_URL` must match `BACKEND_PORT`.
+
+**Backend and AI service** read `.env` on startup via `python-dotenv`. **Frontend** reads it in `vite.config.ts` via `loadEnv()`. Restart a service after you change its settings.
 
 ---
 
@@ -142,6 +147,92 @@ If a port is already in use, change it in `AI-Harness\.env` (see Environment Set
 
 ---
 
+## How the Services Connect
+
+![Chat data flow](docs/assets/phase-1b-flow.svg)
+
+| Hop | What happens | Setting |
+|---|---|---|
+| Browser → Vite | The page calls `/api/...` and adds the header `X-User-Id: <signed-in user>` | `VITE_DEV_PORT` |
+| Vite → Backend | The dev server forwards every `/api/*` call | `VITE_API_BASE_URL` |
+| Backend → AI service | `POST /api/chat` checks the user, then calls `POST /ai/chat` with the same header | `AI_SERVICE_URL` |
+| AI service → Backend | The AI service checks the user again with `GET /api/users/{id}` | `BACKEND_URL` |
+| AI service → LLM | The session's full message list goes to the gateway | `LLM_BASE_URL`, `LLM_API_KEY`, `CHAT_MODEL` |
+
+The Vite terminal prints one line per call, for example `[api] <- POST /api/chat 200 1386ms`. That is the quickest way to see whether a prompt left the browser.
+
+---
+
+## Accounts and Sign-in
+
+All accounts live in the **backend database** (the `users` table). The frontend keeps no accounts of its own.
+
+The backend creates these accounts the first time it starts, and adds any that are missing on later starts. It never changes an existing account.
+
+| User ID | Role | Typical use |
+|---|---|---|
+| `admin` (from `SEED_ADMIN_ID`) | System Admin | manage users, all features |
+| `curator` | Knowledge Curator | review documents for the Core-KB |
+| `editor` | Editor | upload documents, request Core-KB review, chat |
+| `viewer` | Viewer | chat and read |
+
+- **No password for now.** The default accounts need no password. Sign in with the user ID only. The password box on the login page is not checked yet; passwords are planned for a later phase.
+- **How sign-in works.** The login page asks the backend (`GET /api/users/{id}`). An ID that is not in the database is refused with a message. The name and role shown in the app come from the database, and the ID is sent as `X-User-Id` on every request.
+- **More users.** Sign in as `admin`, open **Admin → Users** and add a user (the tab calls `POST /api/users`).
+
+---
+
+## Which Database Is Used
+
+The backend opens the file in `SQLITE_PATH` (default `backend/data/harness.db`). Its first log line shows which file it opened:
+
+```
+event=db.initialized path=...\AI-Harness\backend\data\harness.db seed_admin=admin
+event=user.seeded user=curator role=knowledge_curator workspace=...
+```
+
+The `user.seeded` lines appear only when an account is created.
+
+- A variable set in the shell (`$env:SQLITE_PATH = "..."`) overrides `.env` for that terminal only. If sign-in says a default user does not exist, check the `path=` above and clear it with `Remove-Item Env:SQLITE_PATH, Env:SEED_ADMIN_ID, Env:KNOWLEDGE_ROOT`.
+- To start with a clean database, stop the backend and delete the file. The next start recreates the default accounts.
+- Uploaded files are stored under `Knowledge/User-Workspace/<user id>/`. The database and these folders are git-ignored.
+
+---
+
+## Check That Chat Works
+
+With all three services running, open **http://localhost:5174**, sign in as `admin`, and send a prompt. To test without the browser:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8001/api/chat `
+  -Headers @{ "X-User-Id" = "admin" } -ContentType "application/json" `
+  -Body '{"message":"In one sentence, what does a wiki do?"}'
+```
+
+The answer has a `session_id` and a `reply`. Send the `session_id` back to continue the same conversation. The three terminals show:
+
+| Terminal | Expected line |
+|---|---|
+| Frontend | `[api] <- POST /api/chat 200 ...ms` |
+| Backend | `event=ai.chat.proxied user=admin session=<id> turns=1` |
+| AI service | `event=chat.turn session=<id> turn=1 messages=3` |
+
+The full step-by-step check, with the expected log of every terminal, is in [phase-1b-fix-frontend-chat.md](docs/planning/AI_lvl2/milestone_1/phase-1b-fix-frontend-chat.md#6-manual-verification-three-terminals-and-the-browser).
+
+### Troubleshooting
+
+| What you see | Check |
+|---|---|
+| Frontend terminal prints nothing after Send | Hard refresh (Ctrl+F5) and make sure you are signed in |
+| Frontend terminal: `[api] !! ... ECONNREFUSED` | Backend not running, or `VITE_API_BASE_URL` is not the backend port. Restart `npm run dev` after editing `.env` |
+| Sign-in or chat says the user does not exist | The backend opened a different database. Compare the `path=` in its first log line with `SQLITE_PATH` (see above) |
+| Chat says `503: AI service unreachable` | AI service not running, or `AI_SERVICE_URL` is wrong |
+| Chat says `503: cannot verify user: backend unreachable` | `BACKEND_URL` in `.env` is not the backend port |
+| AI service log shows `chat.failed ... status=502` or `503` | LLM gateway: check `LLM_API_KEY` and `LLM_BASE_URL` |
+| Each chat takes 4 s or more before the model answers | The three URLs in `.env` use `localhost`; change them to `127.0.0.1` and restart |
+
+---
+
 ## API Overview
 
 **Phase 1A** (currently deployed) provides core document and user management:
@@ -150,6 +241,7 @@ If a port is already in use, change it in `AI-Harness\.env` (see Environment Set
 |---|---|---|
 | GET | `/api/health` | Backend health and service status |
 | GET | `/api/users` | List all users (admin only) |
+| GET | `/api/users/{user_id}` | Get one user; users can read themselves (used by sign-in) |
 | POST | `/api/users` | Add a new user (admin only) |
 | DELETE | `/api/users/{user_id}` | Remove a user (admin only) |
 | GET | `/api/files` | List files in the user's workspace |
@@ -219,7 +311,7 @@ AI-Harness/
 │       │   ├── api/      # HTTP client (files, users, curation, chat)
 │       │   ├── components/
 │       │   ├── context/  # Auth context, app state
-│       │   ├── mocks/    # Mock data for local testing
+│       │   ├── mocks/    # Mock documents, sessions, tips (not yet served by the API)
 │       │   ├── pages/
 │       │   ├── views/
 │       │   └── App.tsx
