@@ -7,7 +7,7 @@ export class ApiError extends Error {
   }
 }
 
-function currentUserId(): string {
+export function currentUserId(): string {
   try {
     const raw = localStorage.getItem(AUTH_STORAGE_KEY);
     return raw ? String(JSON.parse(raw).id ?? '') : '';

@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useCallback, type ReactNode } from
 import { ChatMessage } from '@/types';
 import { mockApi } from '@/mocks/api';
 import { postChat } from '@/api/chat';
-import { ApiError } from '@/api/http';
+import { ApiError, currentUserId } from '@/api/http';
 
 interface ChatContextValue {
   messages: ChatMessage[];
@@ -13,6 +13,15 @@ interface ChatContextValue {
   isStreaming: boolean;
   streamingContent: string;
   cancelStream: () => void;
+}
+
+function chatErrorText(err: unknown): string {
+  if (!(err instanceof ApiError)) return 'Error: cannot reach the backend. Is the backend terminal running?';
+  if (err.status === 401) {
+    return `Error: the backend does not know user "${currentUserId()}". ` +
+      'Log out and log in again. If it keeps happening, the backend may be using a different database (check SQLITE_PATH).';
+  }
+  return `Error: ${err.message}`;
 }
 
 const ChatContext = createContext<ChatContextValue | undefined>(undefined);
@@ -58,13 +67,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         },
       ]);
     } catch (err) {
-      const text = err instanceof ApiError ? err.message : 'Request failed';
       setMessages((prev) => [
         ...prev,
         {
           id: `msg_${Date.now()}`,
           role: 'assistant',
-          content: `Error: ${text}`,
+          content: chatErrorText(err),
           timestamp: new Date().toISOString(),
         },
       ]);
