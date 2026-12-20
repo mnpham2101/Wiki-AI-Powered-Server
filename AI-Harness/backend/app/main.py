@@ -8,6 +8,7 @@ from app.files.routes import router as files_router
 from app.curation.routes import router as curation_router
 from app.users.routes import router as users_router
 from app.ai_proxy.routes_chat import router as chat_proxy_router
+from app.users.seed import seed_default_users
 
 def create_app() -> FastAPI:
     environmentSettings = get_settings()
@@ -23,6 +24,7 @@ def create_app() -> FastAPI:
         app.state.db, 
         environmentSettings.seed_admin_id,          # admin account for sqlite db
         environmentSettings.knowledge_root)
+    seed_default_users(app.state.db, environmentSettings.knowledge_root, environmentSettings.seed_admin_id)
     app.state.settings = environmentSettings
     register_error_handlers(app)
     app.include_router(users_router)
