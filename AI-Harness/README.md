@@ -58,19 +58,19 @@ Change port numbers only if they conflict with other services. The frontend's `V
 
 ### Prerequisites
 
-- **Python 3.12** (backend and AI service)
+- **Python 3.12** (backend and AI service), available as `python` on your PATH
 - **Node.js 18+** (frontend)
-- A shared Python virtual environment at `AI-Harness/.venv` (created once, reused by all services)
+- The `AI-Harness/.env` file from [Environment Setup](#environment-setup) above
 
-### Setup — One-time
+### Setup — One-time per machine
+
+The Python packages for all services live in one virtual environment, `AI-Harness/.venv`. It is git-ignored, so a fresh clone does not contain it: create it on each machine.
 
 **Windows (PowerShell):**
 ```powershell
 cd AI-Harness
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r backend/requirements.txt
-pip install -r AI/requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt -r AI\requirements.txt
 npm install --prefix frontend\lvl2
 ```
 
@@ -78,21 +78,23 @@ npm install --prefix frontend\lvl2
 ```bash
 cd AI-Harness
 python3 -m venv .venv
-source .venv/bin/activate
-pip install -r backend/requirements.txt
-pip install -r AI/requirements.txt
+.venv/bin/python -m pip install -r backend/requirements.txt -r AI/requirements.txt
 npm install --prefix frontend/lvl2
 ```
 
-The `.venv` directory is git-ignored. On subsequent work sessions, just activate it again without reinstalling.
+Activating the venv is optional. The run commands below call `.venv\Scripts\python.exe` (or `.venv/bin/python`) directly, so they work in any terminal. If you do want the shell to use it, run `.\.venv\Scripts\Activate.ps1` (Windows) or `source .venv/bin/activate` (macOS / Linux) first. Editors such as VS Code can also activate it for you, which is why `(.venv)` may already show in your prompt.
 
-### Run — Start all three services in separate terminals
+You only repeat the `pip install` step when `requirements.txt` changes. The `npm install` step only when `frontend/lvl2/package.json` changes.
 
-**Terminal 1: Backend**
+### Start the services — three terminals
+
+Open three terminals. Each one starts from the `AI-Harness` folder. Start the backend and the AI service first, then the frontend. Stop any service with `Ctrl+C` in its terminal.
+
+**Terminal 1: Backend (port 8001)**
 ```powershell
 # Windows PowerShell
 cd AI-Harness\backend
-..\.venv\Scripts\python run_backend.py
+..\.venv\Scripts\python.exe run_backend.py
 ```
 ```bash
 # macOS / Linux
@@ -100,18 +102,13 @@ cd AI-Harness/backend
 ../.venv/bin/python run_backend.py
 ```
 
-Backend is ready when you see:
-```
-INFO     uvicorn.server    | Started server process
-INFO     uvicorn.server    | Application startup complete
-Uvicorn running on http://127.0.0.1:8001
-```
+Ready when you see `Application startup complete` and `Uvicorn running on http://127.0.0.1:8001`.
 
-**Terminal 2: AI Service**
+**Terminal 2: AI service (port 8002)**
 ```powershell
 # Windows PowerShell
 cd AI-Harness\AI
-..\.venv\Scripts\python run_ai.py
+..\.venv\Scripts\python.exe run_ai.py
 ```
 ```bash
 # macOS / Linux
@@ -119,14 +116,9 @@ cd AI-Harness/AI
 ../.venv/bin/python run_ai.py
 ```
 
-AI service is ready when you see:
-```
-INFO     uvicorn.server    | Started server process
-INFO     uvicorn.server    | Application startup complete
-Uvicorn running on http://127.0.0.1:8002
-```
+Ready when you see `Application startup complete` and `Uvicorn running on http://127.0.0.1:8002`.
 
-**Terminal 3: Frontend**
+**Terminal 3: Frontend (port 5174)**
 ```powershell
 # Windows PowerShell
 cd AI-Harness\frontend\lvl2
@@ -138,12 +130,15 @@ cd AI-Harness/frontend/lvl2
 npm run dev
 ```
 
-Frontend is ready when you see:
-```
-VITE ready in ... ms  ➜  Local: http://localhost:5174/
+Ready when you see `VITE ready in ... ms` and `Local: http://localhost:5174/`. Then open **http://localhost:5174** in your browser.
+
+**Check that the services answer** (optional, from any terminal):
+```powershell
+Invoke-RestMethod http://127.0.0.1:8001/api/health   # backend: {"status":"ok","service":"backend"}
+Invoke-RestMethod http://127.0.0.1:8002/ai/health    # AI service: {"status":"ok","service":"ai",...}
 ```
 
-Then open **http://localhost:5174** in your browser.
+If a port is already in use, change it in `AI-Harness\.env` (see Environment Setup). Keep `VITE_API_BASE_URL` equal to the backend port.
 
 ---
 

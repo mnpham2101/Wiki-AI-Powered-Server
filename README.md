@@ -35,22 +35,25 @@ For internal implementation details of the AI harness, see [AI-Harness/README.md
 
 For full setup instructions, environment file format, and API reference, see [AI-Harness/README.md](AI-Harness/README.md).
 
-**Start the backend:**
+The first run on a machine needs one-time setup (virtual environment, packages, `npm install`), described in [AI-Harness/README.md](AI-Harness/README.md#setup--one-time-per-machine).
+
+**Start the three services**, each in its own terminal from the `AI-Harness` folder:
 
 ```powershell
+# Terminal 1: backend (port 8001)
 cd AI-Harness\backend
-.\venv\Scripts\Activate.ps1   # Windows — use: source venv/bin/activate on Mac/Linux
-python run.py
-```
+..\.venv\Scripts\python.exe run_backend.py
 
-**Start the frontend:**
+# Terminal 2: AI service (port 8002)
+cd AI-Harness\AI
+..\.venv\Scripts\python.exe run_ai.py
 
-```powershell
+# Terminal 3: frontend (port 5174)
 cd AI-Harness\frontend\lvl2
-npx vite
+npm run dev
 ```
 
-Then open **http://localhost:`<VITE_DEV_PORT>`/** in your browser — the port is set by `VITE_DEV_PORT` in `AI-Harness/.env` (default `5174`).
+Then open **http://localhost:`<VITE_DEV_PORT>`/** in your browser. The port is set by `VITE_DEV_PORT` in `AI-Harness/.env` (default `5174`). On Mac/Linux, replace `..\.venv\Scripts\python.exe` with `../.venv/bin/python`.
 
 ## User Roles & Privileges
 
