@@ -23,12 +23,15 @@ def get_app_settings(request: Request) -> BackendSettings:
 def current_user(
     x_user_id: str | None = Header(default=None),
     db: sqlite3.Connection = Depends(get_db),
+    settings: BackendSettings = Depends(get_app_settings),
 ) -> dict:
     if not x_user_id:
         raise Unauthorized("missing X-User-Id header")
     row = db.execute("SELECT * FROM users WHERE user_id = ?", (x_user_id,)).fetchone()
     if row is None:
-        log.warning("event=auth.unknown_user user=%s", x_user_id)
+        log.warning("event=auth.unknown_user user=%s db=%s hint=%s", x_user_id, settings.sqlite_path,
+                    "user is not in this database; add it in the Admin tab, or check SQLITE_PATH "
+                    "in .env and the shell environment")
         raise Unauthorized("unknown user")
     return dict(row)
 

@@ -36,6 +36,13 @@ def test_unknown_user_is_401_and_logged(probe, caplog):
     assert "event=auth.unknown_user user=ghost" in caplog.text
 
 
+def test_unknown_user_log_names_database_and_hint(probe, env, caplog):
+    caplog.set_level("INFO")
+    probe.get("/api/_probe/me", headers=hdr("ghost"))
+    assert f"db={env.db_path}" in caplog.text
+    assert "hint=" in caplog.text
+
+
 def test_seed_admin_resolves(probe):
     assert probe.get("/api/_probe/me", headers=hdr("admin")).json() == {"user_id": "admin", "role": "system_admin"}
 
