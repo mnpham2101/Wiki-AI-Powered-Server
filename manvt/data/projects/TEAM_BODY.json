@@ -1,0 +1,40 @@
+{
+  "team_id": "TEAM_BODY",
+  "ecu": "BCM (Body Control Module) - mock",
+  "autosar_release": "R23-11",
+  "can": {
+    "controllers": 2,
+    "baudrate_kbps": [
+      500,
+      125
+    ],
+    "canif_tx_pdus": 18,
+    "canif_rx_pdus": 27
+  },
+  "com": {
+    "ipdus_tx": 14,
+    "ipdus_rx": 22,
+    "signals": 186
+  },
+  "dem": {
+    "events": 42,
+    "dtcs": 35,
+    "debounce": "counter-based (mặc định)"
+  },
+  "nvm": {
+    "blocks": 24,
+    "redundant_blocks": 3
+  },
+  "os": {
+    "scalability_class": "SC1",
+    "tasks": 9
+  },
+  "dcm": {
+    "sessions": [
+      "default",
+      "extended",
+      "programming"
+    ],
+    "security_levels": 2
+  }
+}

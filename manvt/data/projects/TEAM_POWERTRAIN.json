@@ -1,0 +1,42 @@
+{
+  "team_id": "TEAM_POWERTRAIN",
+  "ecu": "ECM (Engine Control Module) - mock",
+  "autosar_release": "R22-11",
+  "can": {
+    "controllers": 3,
+    "baudrate_kbps": [
+      500,
+      500,
+      250
+    ],
+    "canif_tx_pdus": 31,
+    "canif_rx_pdus": 44
+  },
+  "com": {
+    "ipdus_tx": 29,
+    "ipdus_rx": 40,
+    "signals": 412
+  },
+  "dem": {
+    "events": 128,
+    "dtcs": 110,
+    "debounce": "time-based cho cảm biến, counter-based cho phần còn lại"
+  },
+  "nvm": {
+    "blocks": 61,
+    "redundant_blocks": 12
+  },
+  "os": {
+    "scalability_class": "SC4",
+    "tasks": 17
+  },
+  "dcm": {
+    "sessions": [
+      "default",
+      "extended",
+      "programming",
+      "safety"
+    ],
+    "security_levels": 3
+  }
+}

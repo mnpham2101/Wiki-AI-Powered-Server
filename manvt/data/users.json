@@ -1,0 +1,17 @@
+{
+  "_note": "Mô phỏng SSO: user_id -> team. Model không bao giờ thấy file này.",
+  "users": {
+    "U01": {
+      "name": "Nguyen Van A",
+      "team_id": "TEAM_BODY"
+    },
+    "U02": {
+      "name": "Tran Thi B",
+      "team_id": "TEAM_POWERTRAIN"
+    },
+    "U03": {
+      "name": "Le Van C",
+      "team_id": "TEAM_BODY"
+    }
+  }
+}

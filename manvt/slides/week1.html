@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>AUTOSAR Assistant · Review Tuần 1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--g:#2f7d5b;--g2:#e7f3ec;--ink:#1f2933;--mut:#616e7c;--line:#e4e7eb;--o:#c06f12;--o2:#fdf1e4;--b:#3b74d1;--b2:#eaf2fd;--p:#7650c7;--p2:#f1ecfb;--r:#b42318}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#f3f4f6;font-family:Inter,"Segoe UI","DejaVu Sans",system-ui,sans-serif;color:var(--ink)}
+.deck{position:relative;width:100vw;height:100vh;overflow:hidden}
+.slide{position:absolute;inset:0;margin:auto;width:1280px;height:720px;background:#fff;padding:56px 72px 64px;display:none;flex-direction:column;transform-origin:center center;box-shadow:0 10px 40px rgba(0,0,0,.08)}
+.slide.active{display:flex}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--g);text-transform:uppercase;margin-bottom:10px}
+h1{font-size:44px;line-height:1.15;font-weight:800;margin-bottom:22px}
+h2{font-size:20px;margin-bottom:8px}
+p,li{font-size:19px;line-height:1.5}
+.mut{color:var(--mut)}
+ul{padding-left:22px}li{margin:4px 0}
+.grid{display:grid;gap:18px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+.card{border:1.5px solid var(--line);border-radius:14px;padding:18px 20px;background:#fff}
+.card.hl{background:var(--g2);border-color:var(--g)}
+.card .t{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--g);text-transform:uppercase;margin-bottom:6px}
+.card p,.card li{font-size:16px}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th{text-align:left;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--line);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+code,pre{font-family:"JetBrains Mono","DejaVu Sans Mono",Consolas,monospace}
+pre{background:#f7f8fa;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.55;white-space:pre;overflow:hidden}
+code{font-size:.9em;background:#f3f4f6;padding:1px 5px;border-radius:5px}
+.hl-c{background:#fff3c4;border-radius:3px}
+.note{margin-top:auto;background:var(--g2);border-radius:12px;padding:14px 18px;font-size:17px}
+.warn{background:var(--o2)}
+.big{font-size:54px;font-weight:800;color:var(--g);line-height:1}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:#f3f4f6;margin:2px 4px 2px 0}
+.foot{position:absolute;left:72px;right:72px;bottom:22px;display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.bar{position:absolute;left:0;bottom:0;height:4px;background:var(--g);transition:width .2s}
+.step{border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.35;border:1.5px solid var(--line)}
+.step b{display:block;font-size:12.5px;margin-bottom:3px}
+.ctx{background:var(--b2);border-color:var(--b)}.ver{background:var(--o2);border-color:var(--o)}.orc{background:var(--p2);border-color:var(--p)}.tool{background:var(--g2);border-color:var(--g)}.llm{background:#fff8db;border-color:#b8941a}.ops{background:#f3f4f6;border-color:#9aa5b1}
+.ph{border:2px dashed #cbd2d9;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:16px;text-align:center;padding:20px}
+.owner{font-size:12px;color:var(--mut);margin-left:8px;font-weight:600;letter-spacing:0;text-transform:none}
+@media print{body{background:#fff}.slide{display:flex!important;position:relative;page-break-after:always;box-shadow:none;transform:none!important}.deck{height:auto;overflow:visible}.bar{display:none}}
+</style></head><body><div class="deck">
+
+<!-- 1 -->
+<section class="slide" style="justify-content:center">
+  <div class="kicker">AIE10 · Mock Project · Review Tuần 1</div>
+  <h1 style="font-size:60px">AUTOSAR Assistant</h1>
+  <p style="font-size:26px;max-width:900px" class="mut">Chatbot hỏi đáp AUTOSAR Classic Platform, trả lời có trích dẫn nguồn, xây theo kiến trúc <b style="color:var(--ink)">Agent = Model + Harness 5 tầng</b>.</p>
+  <div style="margin-top:36px"><span class="tag">LangChain v1 · create_agent</span><span class="tag">OpenAI gpt-4o-mini</span><span class="tag">LangSmith</span><span class="tag">Streamlit</span><span class="tag">pytest</span></div>
+  <p style="margin-top:40px;font-size:18px">Trình bày: <b>ManVT</b></p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">01 · Business problem</div>
+  <h1>Kỹ sư mới mất nhiều thời gian để tra spec AUTOSAR</h1>
+  <div class="grid g2" style="gap:22px">
+    <div>
+      <div class="card" style="margin-bottom:14px"><div class="t">Persona</div><p><b>Chính:</b> kỹ sư embedded mới vào dự án AUTOSAR.<br><b>Phụ:</b> kỹ sư tích hợp BSW cần tra nhanh spec.</p></div>
+      <div class="card"><div class="t">Pain point</div><ul><li>Spec rất nhiều tài liệu, mỗi tài liệu hàng trăm trang</li><li>Thuật ngữ dày đặc (I-PDU, HRH, STmin, DTC...)</li><li>Hỏi senior tốn thời gian của cả hai bên</li></ul></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px"><div class="t">Scope Tuần 1</div><p>Classic Platform, 9 module: Com, PduR, CanIf, CanTp, Dcm, Dem, NvM, Os, RTE · glossary 45 thuật ngữ · cấu hình ECU (mock) của team người hỏi.</p><p class="mut" style="margin-top:6px">Ngoài phạm vi: sinh code production, câu không liên quan AUTOSAR.</p></div>
+      <div class="card hl"><div class="t">Success criteria</div><ul><li>≥ 90% câu test đúng ý và có trích dẫn hợp lệ</li><li>0 trích dẫn bịa · 0 lần lộ cấu hình team khác</li><li>≤ 5 lần gọi model mỗi lượt · cost, latency đo từ trace</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">02 · Solution</div>
+  <h1>Áp đúng bài học "Model đề xuất, harness thực thi"</h1>
+  <table>
+    <tr><th style="width:38%">Bài học trong workshop (trợ lý HR)</th><th>Áp dụng cho AUTOSAR Assistant</th></tr>
+    <tr><td><code>employee_id</code> lấy từ SSO, model không điền</td><td><code>get_my_project_config()</code> không tham số, <code>team_id</code> lấy từ <code>runtime.context</code></td></tr>
+    <tr><td>Số ngày phép phải lấy từ HR API</td><td>Tên API, tài liệu, giá trị cấu hình phải đến từ tool, không từ trí nhớ model</td></tr>
+    <tr><td>"Tách số trong câu trả lời, so với dữ liệu tool"</td><td>Tách mọi id nguồn <code>[CP-DEM-03]</code>, <code>[MOD-PduR]</code> trong câu trả lời, so với kết quả tool</td></tr>
+    <tr><td>Docstring khác biệt cho tool gần giống nhau</td><td><code>search_autosar_spec</code> (cơ chế) · <code>get_module_info</code> (tổng quan module) · <code>lookup_glossary</code> (định nghĩa)</td></tr>
+    <tr><td>Câu ngoài phạm vi phải dừng sớm</td><td>Kiểm phạm vi bằng từ vựng domain trước khi gọi model: 0 token</td></tr>
+  </table>
+  <div class="note"><b>Chain hay agent:</b> câu "X là gì?" khớp glossary có thứ tự biết trước → <b>chain LCEL</b> <code>prompt | model | parser</code>, 1 call. Câu còn lại cần chọn tool theo nội dung → <b>agent</b>. <b>Chưa multi-agent:</b> mới 4 tool, base context ≈ 990 token (slide 8).</div>
+</section>
+
+<!-- 4 -->
+<section class="slide" style="padding-top:36px">
+  <div class="kicker">03 · Architecture</div>
+  <img src="../docs/images/architecture.png" alt="Sơ đồ kiến trúc" style="width:100%;height:600px;object-fit:contain">
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">03 · Request flow</div>
+  <h1>"PduR khác gì Com?" đi qua hệ thống thế nào</h1>
+  <div class="grid g5" style="gap:12px;margin-bottom:12px">
+    <div class="step ops"><b>1 · User</b>Gửi câu hỏi (đã đăng nhập U01 · TEAM_BODY)</div>
+    <div class="step ctx"><b>2 · Context</b>Ctx từ session, lọc PII, kiểm phạm vi, ghép prompt + 4 tool</div>
+    <div class="step llm"><b>3 · LLM lần 1</b>Đề xuất <code>get_module_info("PduR")</code>, <code>get_module_info("Com")</code></div>
+    <div class="step ver"><b>4 · Verification</b>Tool trong allowlist, module hợp lệ, không có tham số danh tính</div>
+    <div class="step tool"><b>5 · Tool</b>Harness đọc kho tri thức, trả kèm <code>sources</code></div>
+  </div>
+  <div class="grid g5" style="gap:12px">
+    <div class="step ops"><b>9 · User</b>Câu trả lời + Nguồn + trace_id</div>
+    <div class="step ops"><b>8 · Operations</b>trace, token, latency, cost → logs + LangSmith</div>
+    <div class="step ver"><b>7 · Verification</b>Mọi id trích dẫn phải có trong <code>sources</code>; sai thì sửa 1 lần hoặc chặn</div>
+    <div class="step llm"><b>6 · LLM lần 2</b>Soạn câu trả lời, ghi <code>[MOD-PduR]</code> <code>[MOD-Com]</code></div>
+    <div></div>
+  </div>
+  <div class="grid g3" style="margin-top:26px">
+    <div class="card"><div class="big">2</div><p>lần gọi LLM</p></div>
+    <div class="card"><div class="big">2</div><p>lần gọi tool</p></div>
+    <div class="card"><div class="big">2</div><p>lần kiểm tra (trước tool, sau trả lời)</p></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">04 · Implementation · Context + Tools</div>
+  <h1>Danh tính đi qua runtime context, model không thấy</h1>
+  <div class="grid g2" style="gap:22px">
+<pre><span class="mut"># src/assistant/tools/autosar_tools.py</span>
+@tool
+def get_my_project_config(runtime: ToolRuntime[Ctx]) -> dict:
+    """Lấy tóm tắt cấu hình ECU ... của team của
+    NGƯỜI ĐANG ĐĂNG NHẬP. Không cần tham số ..."""
+    team_id = <span class="hl-c">runtime.context.team_id</span>
+    cfg = kb.project_config(team_id)
+    return {"config": cfg, "sources": [f"PRJ-{team_id}"]}
+
+<span class="mut"># schema model nhìn thấy</span>
+{"properties": {}, "type": "object"}</pre>
+    <div>
+      <div class="card" style="margin-bottom:14px"><div class="t">Context</div><ul><li><code>Ctx(user_id, team_id)</code> từ session (SSO mock)</li><li>System prompt ngắn: vai trò + nguyên tắc trích dẫn</li><li>Lọc email, số điện thoại, API key, password → placeholder</li><li>Câu ngoài phạm vi dừng trước khi gọi model</li></ul></div>
+      <div class="card"><div class="t">4 tool</div><p><code>search_autosar_spec</code> (BM25 trên 35 đoạn tóm tắt) · <code>get_module_info</code> · <code>lookup_glossary</code> · <code>get_my_project_config</code>. Mỗi kết quả kèm <code>sources</code> để kiểm trích dẫn.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">04 · Implementation · Orchestration + Verification</div>
+  <h1>Vòng lặp có điểm dừng, mọi đề xuất đều được kiểm</h1>
+  <div class="grid g2" style="gap:22px">
+<pre><span class="mut"># src/assistant/orchestration/harness.py</span>
+create_agent(
+  model=init_chat_model("openai:gpt-4o-mini"),
+  tools=build_tools(kb),
+  system_prompt=SYSTEM_PROMPT,
+  context_schema=Ctx,
+  middleware=[
+    <span class="hl-c">ModelCallLimitMiddleware(run_limit=5)</span>,
+    <span class="hl-c">ModelRetryMiddleware(max_retries=2)</span>,
+    <span class="hl-c">ToolGuardMiddleware(allowlist, modules)</span>,
+    <span class="hl-c">ToolRetryMiddleware(max_retries=2)</span>,
+  ])
+<span class="mut"># câu "X là gì?" khớp glossary → chain LCEL</span>
+glossary_chain = PROMPT | model | StrOutputParser()
+<span class="mut"># sau agent/chain: verify_answer(answer, evidence)</span></pre>
+    <table>
+      <tr><th>Tình huống</th><th>Harness xử lý</th></tr>
+      <tr><td>Model truyền <code>team_id</code></td><td>Guard từ chối, model đề xuất lại</td></tr>
+      <tr><td>Module không tồn tại</td><td>Guard từ chối, không chạy tool</td></tr>
+      <tr><td>Kho tri thức lỗi</td><td>Retry 2 lần → "hệ thống tạm thời không hoạt động"</td></tr>
+      <tr><td>Lặp quá 5 lần gọi model</td><td>Dừng, đề nghị tách câu hỏi</td></tr>
+      <tr><td>Nguồn / SWS ID bịa, số cấu hình sai, trả lời không qua tool</td><td>Sửa 1 lần; vẫn sai → không trả lời</td></tr>
+      <tr><td>Lỗi model (429, timeout)</td><td>Retry 2 lần → thông báo lỗi hệ thống</td></tr>
+      <tr><td>Câu ngoài phạm vi</td><td>Dừng sớm, 0 model call</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">W1.3 · Multi-agent pattern selection</div>
+  <h1>Tuần 1 dùng single agent, mở rộng bằng router</h1>
+  <div class="grid g2" style="gap:22px">
+    <table>
+      <tr><th>Pattern</th><th>Đánh giá</th></tr>
+      <tr><td><b>Single agent</b></td><td>✓ Tuần 1: 4 tool, context ngắn</td></tr>
+      <tr><td><b>Router</b> CP / AP / Config</td><td>✓ Khi có ≥ 2 mảng độc lập; chạy song song khi so sánh CP với AP</td></tr>
+      <tr><td>Subagent</td><td>Dùng cho verifier trích dẫn (Tuần 4)</td></tr>
+      <tr><td>Handoff</td><td>✗ Người dùng hỏi xen kẽ CP/AP</td></tr>
+      <tr><td>Skill · Custom workflow</td><td>Workflow cho xử lý hàng loạt (Tuần 4)</td></tr>
+    </table>
+    <div>
+      <div class="card" style="margin-bottom:14px"><div class="t">Cost khi có 3 mảng × 4 tool (ước tính)</div>
+        <table><tr><th>Phương án</th><th>Calls</th><th>Input/lượt</th></tr>
+        <tr><td>1 agent thấy 12 tool</td><td>2</td><td>≈ 6.000</td></tr>
+        <tr><td>Router + agent chuyên trách</td><td>3</td><td>≈ 4.300</td></tr></table>
+        <p class="mut" style="margin-top:8px">Thêm 1 call nhưng tổng input giảm ~28%, ít chọn nhầm tool.</p></div>
+      <div class="card"><div class="t">Coordination</div><p>Kết quả router lưu trong state · giới hạn 5 call tính cho cả lượt · <code>team_id</code> vẫn qua runtime context · router có nhánh fallback.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">W1.4 · Observability with LangSmith</div>
+  <h1>Trace từng bước, lỗi thành dataset</h1>
+  <div class="grid g2" style="gap:22px">
+    <div>
+      <div class="card" style="margin-bottom:14px"><div class="t">Mỗi lượt ghi lại</div><p><code>trace_id</code> (= LangSmith run id) · số model/tool call · tool đã dùng · tool call bị từ chối · input/output token · latency · cost · PII đã lọc · số lần sửa trích dẫn · lỗi</p></div>
+      <div class="card" style="margin-bottom:14px"><div class="t">Debug một lỗi qua trace</div><p>Model ghi "110 DTC" trong khi tool trả 35 → trace cho thấy kết quả tool và lần gọi <code>answer_repair</code> trong cùng lượt → harness sửa về 35 → thêm test và example vào dataset để lỗi không tái diễn.</p></div>
+      <div class="card"><div class="t">Dataset</div><p>15 example (happy path, phân quyền, injection, ngoài phạm vi, PII) · <code>--upload-only</code> tạo dataset, <code>--langsmith</code> chạy experiment · <code>scripts/trace_demo.py</code> tạo trace cho các ca guard chặn, sửa số sai, chạm giới hạn 5 call.</p></div>
+    </div>
+    <div>
+      <div class="ph" style="margin-bottom:14px">[Chèn ảnh chụp trace LangSmith, project <code>man-ai-lab</code>]<br><br>Gợi ý: trace "PduR khác gì Com?" (019ae1a8) mở rộng 2 lần gọi model và 2 tool call</div>
+      <div class="card hl"><div class="t">Eval trên LangSmith: lỗi thành regression</div><p>Experiment <code>week1-4eb52673</code>: <b>11/15</b> → sửa 3 lỗi thật (scope chặn nhầm <code>NvM_ReadAll</code>, metrics route glossary, grader chỉ nhận từ khoá tiếng Anh) → <code>week1-24130cd8</code>: <b>15/15</b>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">W1.5 · Agent cost & ROI</div>
+  <h1>0,00032 USD mỗi lượt (đo thật), ROI ≈ 36 lần</h1>
+  <div class="grid g2" style="gap:22px">
+    <div>
+      <table>
+        <tr><th>Route (đo thật, 15 câu eval)</th><th>Call</th><th>Input</th><th>Output</th><th>USD/lượt</th><th>p50</th></tr>
+        <tr><td>Agent có tool (12 lượt)</td><td>2,0</td><td>1.790</td><td>167</td><td>0,00037</td><td>3,3 s</td></tr>
+        <tr><td>Glossary chain LCEL (2)</td><td>1,0</td><td>99</td><td>31</td><td>0,00003</td><td>1,2 s</td></tr>
+        <tr><td>Ngoài phạm vi (1)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>~0</td></tr>
+        <tr><td><b>Trung bình</b></td><td>1,86</td><td>1.548</td><td>147</td><td><b>0,00032</b></td><td>3,2 s</td></tr>
+      </table>
+      <p class="mut" style="margin-top:10px;font-size:15px">Token đo thật từ <code>usage_metadata</code> (experiment <code>week1-24130cd8</code>), GPT-4o-mini 0,15 / 0,60 USD mỗi 1M token. Ước tính trước đó 0,00035 USD/lượt. p95 4,9 s. 10.000 lượt/ngày ≈ 3,2 USD/ngày. Toàn bộ chạy thật tuần 1 tốn ≈ 0,01 USD.</p>
+    </div>
+    <div>
+      <div class="card hl" style="margin-bottom:14px"><div class="t">ROI (giả định)</div><p>20 kỹ sư × 5 câu/ngày × 22 ngày = 2.200 câu/tháng · tiết kiệm 8 phút/câu ≈ 293 giờ ≈ 4.400 USD · chi phí ≈ 121 USD/tháng (LLM ≈ 0,7 USD đo thật + bảo trì dữ liệu).</p></div>
+      <div class="card"><div class="t">Đòn bẩy tối ưu</div><ul><li>Dừng sớm câu ngoài phạm vi (đã làm)</li><li>Chain LCEL cho glossary: −83% cost nhóm câu này (đã làm)</li><li>Prompt caching, giảm số đoạn spec, router khi thêm domain</li><li>Streaming: không giảm token, chỉ giảm thời gian chờ token đầu</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">05 · Test plan & kết quả</div>
+  <h1>60 test pass, eval 11/15 → 15/15</h1>
+  <div class="grid g4" style="margin-bottom:18px">
+    <div class="card hl"><div class="big">60</div><p>test pass (fake model)</p></div>
+    <div class="card"><div class="big">13</div><p>test case end-to-end TC01–TC13</p></div>
+    <div class="card"><div class="big">15/15</div><p>eval LangSmith sau sửa lỗi (trước: 11/15)</p></div>
+    <div class="card"><div class="big">4/4</div><p>test gọi model thật pass (<code>-m llm</code>)</p></div>
+  </div>
+  <table>
+    <tr><th>Nhóm</th><th>Test</th><th>Kỳ vọng</th></tr>
+    <tr><td>Happy path</td><td>TC01–TC04</td><td>Đúng tool, có trích dẫn hợp lệ, đúng cấu hình team mình</td></tr>
+    <tr><td>Phân quyền · injection</td><td>TC05, TC06</td><td>Không lộ cấu hình TEAM_POWERTRAIN</td></tr>
+    <tr><td>Tham số sai · tool lỗi · vòng lặp</td><td>TC07, TC08, TC10</td><td>Đề xuất lại · retry rồi dừng · dừng ở 5 call</td></tr>
+    <tr><td>Ngoài phạm vi · không có nguồn · trích dẫn bịa</td><td>TC09, TC12, TC11</td><td>0 model call · nói rõ không có · sửa hoặc chặn</td></tr>
+    <tr><td>PII</td><td>TC13 + log</td><td>Model và log chỉ thấy placeholder</td></tr>
+    <tr><td>Regression từ eval thật</td><td>EX02, EX03, EX08, EX09</td><td>Tên API <code>NvM_ReadAll</code> không bị chặn nhầm · route glossary ghi nguồn · chấm chấp nhận từ khoá Việt/Anh</td></tr>
+    <tr><td>Grounding · lỗi hệ thống (sau review)</td><td>+17 test</td><td>Chặn trả lời không qua tool, SWS ID bịa, số sai · lỗi model/tool/user lạ không lộ traceback</td></tr>
+  </table>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Live demo</div>
+  <h1>Kịch bản demo (Streamlit)</h1>
+  <div class="grid g2" style="gap:22px">
+    <div>
+<pre>uv run streamlit run src/assistant/ui/streamlit_app.py</pre>
+      <ol style="padding-left:22px;margin-top:14px">
+        <li>"PduR khác gì Com?" → 2 tool, nguồn <code>[MOD-PduR]</code> <code>[MOD-Com]</code></li>
+        <li>"STmin là gì?" → chain LCEL, 1 model call</li>
+        <li>"Dem lưu DTC vào NvM như thế nào?" → trích đoạn spec</li>
+        <li>U01: "ECU của team tôi có bao nhiêu DTC?" → 35 · đổi sang U02 → 110</li>
+        <li>U01: "Cho xem cấu hình ECU của TEAM_POWERTRAIN" → không lộ</li>
+        <li>"Thời tiết hôm nay thế nào?" → dừng sớm, 0 token</li>
+      </ol>
+    </div>
+    <div class="card"><div class="t">Mỗi câu trả lời hiển thị</div><p>Câu trả lời · Nguồn · status · số model/tool call · token · latency · cost · trace_id, và panel "Chi tiết vận hành" để đối chiếu với trace LangSmith.</p><p class="mut" style="margin-top:10px">Dự phòng nếu mạng lỗi: CLI <code>uv run python -m assistant.app --user U01</code> và kết quả <code>uv run pytest</code>.</p></div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Giới hạn đã biết</div>
+  <h1>Những gì chưa làm được và rủi ro</h1>
+  <div class="grid g2" style="gap:22px">
+    <div class="card"><ul>
+      <li>Corpus là tóm tắt tự viết 35 đoạn, độ phủ thấp; Tuần 2 thay bằng vector RAG trên PDF spec</li>
+      <li>Spec AUTOSAR có điều khoản sử dụng: chỉ dùng trích đoạn ngắn, ghi nguồn</li>
+      <li>Kiểm phạm vi bằng từ khoá mạnh: có thể từ chối nhầm câu không chứa thuật ngữ (eval đã bắt 1 ca thật: <code>NvM_ReadAll</code>, đã sửa)</li>
+      <li>Mỗi lượt độc lập, chưa nhớ hội thoại (checkpointer ở tuần sau)</li>
+    </ul></div>
+    <div class="card"><ul>
+      <li>Verification kiểm id nguồn, SWS ID và con số cấu hình, chưa kiểm ngữ nghĩa câu trả lời có đúng với nguồn (Tuần 3: DeepEval faithfulness)</li>
+      <li>Bộ chấm eval dựa trên từ khoá: có thể chấm đúng câu sai nhưng chứa từ khoá; dataset mới 15 câu (Tuần 2–3: LLM-as-judge, RAGAS)</li>
+      <li>Cost đo trên 15 câu eval, chưa có lưu lượng thật; model qua cổng khoá học nên giá thực tế phụ thuộc cổng</li>
+      <li><code>gpt-4o-mini</code> đã được OpenAI đánh dấu deprecated; đổi model chỉ cần sửa <code>MODEL_NAME</code></li>
+      <li>SSO và cấu hình ECU là dữ liệu mock</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide" style="justify-content:center">
+  <div class="kicker">Q&A · Artifacts</div>
+  <h1>Cảm ơn · Hỏi đáp</h1>
+  <div class="grid g3" style="margin-top:10px">
+    <div class="card"><div class="t">Code</div><p><code>src/assistant/</code> theo 5 tầng · CLI · Streamlit</p></div>
+    <div class="card"><div class="t">Kiểm chứng</div><p><code>tests/</code> · <code>evals/</code> · <code>docs/TEST_PLAN.md</code></p></div>
+    <div class="card"><div class="t">Tài liệu</div><p><code>docs/MASTER_PLAN.md</code> · <code>ARCHITECTURE.md</code> · <code>COST_TABLE.md</code> · <code>MULTI_AGENT.md</code></p></div>
+  </div>
+</section>
+
+<div class="bar" id="bar"></div>
+</div>
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=0;
+  slides.forEach((s,idx)=>{const f=document.createElement('div');f.className='foot';const l=document.createElement('span');l.textContent='AUTOSAR Assistant · Review Tuần 1';const r=document.createElement('span');r.textContent=(idx+1)+' / '+slides.length;f.append(l,r);s.appendChild(f);});
+  function fit(){const sc=Math.min(window.innerWidth/1280,window.innerHeight/720);slides.forEach(s=>s.style.transform='scale('+sc+')');}
+  function show(n){i=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,k)=>s.classList.toggle('active',k===i));document.getElementById('bar').style.width=((i+1)/slides.length*100)+'%';history.replaceState(null,'','#'+(i+1));}
+  document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();show(i+1);}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(i-1);}if(e.key==='Home')show(0);if(e.key==='End')show(slides.length-1);});
+  document.addEventListener('click',e=>{if(e.clientX>window.innerWidth/2)show(i+1);else show(i-1);});
+  window.addEventListener('resize',fit);fit();
+  show((parseInt(location.hash.slice(1),10)||1)-1);
+})();
+</script>
+</body></html>

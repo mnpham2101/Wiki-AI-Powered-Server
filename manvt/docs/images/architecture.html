@@ -1,0 +1,89 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1600px;height:940px;background:#fff;font-family:Inter,"DejaVu Sans",sans-serif;color:#1f2933;position:relative;overflow:hidden}
+.b{position:absolute;border-radius:14px;padding:14px 16px;border:2px solid}
+.t{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.h{font-size:19px;font-weight:700;margin-bottom:6px}
+.d{font-size:14px;line-height:1.45;color:#3e4c59}
+.m{font-family:"DejaVu Sans Mono",monospace;font-size:13px;line-height:1.6}
+.ctx{background:#eaf2fd;border-color:#3b74d1}.ctx .t{color:#3b74d1}
+.tool{background:#e8f6ee;border-color:#2f9461}.tool .t{color:#2f9461}
+.orc{background:#f1ecfb;border-color:#7650c7}.orc .t{color:#7650c7}
+.ver{background:#fdf1e4;border-color:#d4801f}.ver .t{color:#c06f12}
+.ops{background:#f3f4f6;border-color:#6b7280;border-style:dashed}.ops .t{color:#4b5563}
+.ext{background:#fff;border-color:#9aa5b1}.ext .t{color:#616e7c}
+.llm{background:#fff8db;border-color:#b8941a}.llm .t{color:#8f720f}
+.db{background:#fff;border-color:#9aa5b1;border-radius:14px 14px 30px 30px}
+.harness{position:absolute;left:340px;top:112px;width:930px;height:650px;border:2.5px solid #1f2933;border-radius:20px;background:#fcfcfd}
+.hl{position:absolute;left:362px;top:124px;font-size:13px;font-weight:700;letter-spacing:.1em;color:#1f2933}
+.flow{position:absolute;left:60px;top:800px;width:1480px;display:flex;gap:8px;align-items:stretch}
+.s{flex:1;border-radius:10px;padding:10px 10px;font-size:13px;line-height:1.35;border:1.5px solid}
+.s b{display:block;font-size:12px;margin-bottom:3px}
+.arrow-l{font-size:12px;fill:#52606d;font-family:Inter,"DejaVu Sans",sans-serif}
+</style></head><body>
+<div style="position:absolute;left:60px;top:30px">
+ <div style="font-size:30px;font-weight:800">AUTOSAR Assistant — Kiến trúc Harness 5 tầng</div>
+ <div style="font-size:16px;color:#616e7c;margin-top:6px">Agent = Model + Harness · Model chỉ suy luận và đề xuất, harness quyết định thấy gì, làm gì, kiểm tra gì, ghi lại gì</div>
+</div>
+
+<div class="b ext" style="left:60px;top:140px;width:230px;height:120px"><div class="t">Người dùng</div><div class="h">Kỹ sư AUTOSAR</div><div class="d">Đã đăng nhập<br>session: user_id, team_id</div></div>
+<div class="b ext" style="left:60px;top:325px;width:230px;height:120px"><div class="t">Giao diện</div><div class="h">CLI / Web chat</div><div class="d">Câu trả lời + Nguồn<br>+ trace_id</div></div>
+
+<div class="harness"></div><div class="hl">HARNESS · CODE BAO QUANH MODEL</div>
+
+<div class="b ctx" style="left:375px;top:160px;width:270px;height:200px"><div class="t">1 · Context</div><div class="h">Model thấy gì?</div><div class="d">• Ctx(user_id, team_id) từ session<br>• System prompt ngắn: vai trò + nguyên tắc<br>• Lọc PII / API key / tên OEM<br>• T2: chunk RAG</div></div>
+
+<div class="b orc" style="left:700px;top:160px;width:310px;height:200px"><div class="t">3 · Orchestration</div><div class="h">Thứ tự nào, khi nào dừng?</div><div class="d">• create_agent: model → tool → model<br>• Tối đa 5 lần gọi model<br>• Retry tool có giới hạn<br>• Fallback ngoài phạm vi / lỗi hệ thống</div></div>
+
+<div class="b ver" style="left:700px;top:430px;width:310px;height:170px"><div class="t">4a · Verification trước tool</div><div class="h">Đề xuất có hợp lệ?</div><div class="d">• Tool có trong allowlist<br>• Đúng kiểu tham số<br>• Module thuộc allowlist<br>• Không hợp lệ → model đề xuất lại</div></div>
+
+<div class="b tool" style="left:1040px;top:430px;width:210px;height:170px"><div class="t">2 · Tools</div><div class="m">search_autosar_spec<br>get_module_info<br>lookup_glossary<br>get_my_project_config</div><div class="d" style="font-size:12px;margin-top:4px">team_id lấy từ runtime.context</div></div>
+
+<div class="b ver" style="left:375px;top:430px;width:270px;height:170px"><div class="t">4b · Verification sau trả lời</div><div class="h">Kết quả có đúng?</div><div class="d">• Mọi requirement ID / spec được trích dẫn phải có trong kết quả tool<br>• Không có nguồn → nói rõ</div></div>
+
+<div class="b ops" style="left:375px;top:640px;width:875px;height:95px"><div class="t">5 · Operations · ghi xuyên suốt mọi bước</div><div class="d" style="font-size:15px">LangSmith trace · số lần gọi model/tool · input/output token · latency · cost mỗi lượt · lỗi &nbsp;→&nbsp; dataset, regression test, bảng cost</div></div>
+
+<div class="b llm" style="left:1330px;top:170px;width:210px;height:180px"><div class="t">LLM</div><div class="h">OpenAI gpt-4o-mini</div><div class="d">Chỉ suy luận, trả lời chữ hoặc đề xuất tool_calls (JSON). Không tự gọi API.</div></div>
+
+<div class="b db" style="left:1330px;top:420px;width:210px;height:120px"><div class="t" style="color:#616e7c">Kho tri thức</div><div class="d">corpus spec (trích đoạn)<br>modules.json<br>glossary.json</div></div>
+<div class="b db" style="left:1330px;top:570px;width:210px;height:100px"><div class="t" style="color:#616e7c">Cấu hình ECU</div><div class="d">mock ARXML<br>theo từng team</div></div>
+
+<svg width="1600" height="980" style="position:absolute;left:0;top:0;pointer-events:none">
+<defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606d"/></marker></defs>
+<g stroke="#52606d" stroke-width="2.2" fill="none" marker-end="url(#a)">
+<path d="M175,260 L175,321"/>
+<path d="M290,360 L371,300"/>
+<path d="M645,260 L696,260"/>
+<path d="M1010,230 L1326,230"/>
+<path d="M1330,290 L1014,290"/>
+<path d="M855,360 L855,426"/>
+<path d="M1010,515 L1036,515"/>
+<path d="M1145,430 L1145,330 L1014,330"/>
+<path d="M1250,480 L1326,480"/>
+<path d="M1250,560 L1326,610"/>
+<path d="M700,345 L600,425"/>
+<path d="M375,515 L230,515 L230,449"/>
+</g>
+<g class="arrow-l">
+<text x="1080" y="222">messages + schema tool</text>
+<text x="1090" y="308">tool_calls / câu trả lời</text>
+<text x="1052" y="348">ToolMessage</text>
+<text x="862" y="400">tool_calls</text>
+<text x="242" y="540">trả lời + nguồn</text>
+<text x="650" y="402">bản nháp</text>
+</g>
+</svg>
+
+<div style="position:absolute;left:60px;top:775px;font-size:13px;font-weight:700;letter-spacing:.08em;color:#616e7c">REQUEST FLOW · "PduR khác gì Com?"</div>
+<div class="flow">
+<div class="s ext"><b>1 · User</b>Gửi câu hỏi</div>
+<div class="s ctx"><b>2 · Context</b>Gắn team_id, lọc PII, ghép prompt + tool</div>
+<div class="s llm"><b>3 · LLM lần 1</b>Đề xuất get_module_info ×2, search_autosar_spec</div>
+<div class="s ver"><b>4 · Verification</b>Kiểm tool, tham số, module</div>
+<div class="s tool"><b>5 · Tool</b>Harness đọc kho tri thức</div>
+<div class="s llm"><b>6 · LLM lần 2</b>Soạn câu trả lời kèm nguồn</div>
+<div class="s ver"><b>7 · Verification</b>ID trích dẫn có trong nguồn?</div>
+<div class="s ops"><b>8 · Operations</b>Trace, token, latency, cost</div>
+<div class="s ext"><b>9 · User</b>Câu trả lời + nguồn</div>
+</div>
+</body></html>
