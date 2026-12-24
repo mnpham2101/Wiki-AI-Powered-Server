@@ -32,3 +32,4 @@ def test_pdf_generator_builds_three_pages():
     assert pdf.startswith(b"%PDF-1.4")
     assert pdf.rstrip().endswith(b"%%EOF")
     assert len(PdfReader(BytesIO(pdf), strict=True).pages) == 3
+    assert len(PdfReader(ASSETS / "quarterly-safety-report.pdf", strict=True).pages) == 3
