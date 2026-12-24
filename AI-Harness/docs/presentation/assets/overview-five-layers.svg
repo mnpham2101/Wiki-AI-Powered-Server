@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="500" fill="#ffffff"/>
+  <g fill="#eef1f8">
+    <rect x="20" y="10" width="1160" height="86" rx="12"/><rect x="20" y="108" width="1160" height="86" rx="12"/>
+    <rect x="20" y="206" width="1160" height="86" rx="12"/><rect x="20" y="304" width="1160" height="86" rx="12"/>
+    <rect x="20" y="402" width="1160" height="86" rx="12"/>
+  </g>
+  <g fill="#1f2a5a">
+    <rect x="20" y="10" width="300" height="86" rx="12"/><rect x="20" y="108" width="300" height="86" rx="12"/>
+    <rect x="20" y="206" width="300" height="86" rx="12"/><rect x="20" y="304" width="300" height="86" rx="12"/>
+    <rect x="20" y="402" width="300" height="86" rx="12"/>
+  </g>
+  <g fill="#ffffff" font-size="28" font-weight="700">
+    <text x="48" y="63">1. Context</text><text x="48" y="161">2. Tools</text><text x="48" y="259">3. Orchestration</text>
+    <text x="48" y="357">4. Verification</text><text x="48" y="455">5. Operations</text>
+  </g>
+  <g fill="#1f2a5a" font-size="25" font-weight="700">
+    <text x="350" y="48">What does the model see, and who is asking?</text>
+    <text x="350" y="146">What may the model do?</text>
+    <text x="350" y="244">In what order, and when does it stop?</text>
+    <text x="350" y="342">Is the request allowed, and is the result right?</text>
+    <text x="350" y="440">What happened, and what did it cost?</text>
+  </g>
+  <g fill="#44506b" font-size="21">
+    <text x="350" y="79">User identity and role, session history, system prompt, retrieval scope</text>
+    <text x="350" y="177">Tool registry by role, local tools, MCP server and client</text>
+    <text x="350" y="275">Chat pipeline, assistant agent loop, model and tool call budgets</text>
+    <text x="350" y="373">Input guardrails, tool-call checks, output checks, rate limits and quotas</text>
+    <text x="350" y="471">Request id, run events, usage and audit records, LangSmith tracing</text>
+  </g>
+</svg>
