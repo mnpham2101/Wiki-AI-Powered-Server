@@ -7,9 +7,13 @@ Planning style: the [Milestone 1](../milestone_1/README.md) plans (introduction,
 
 Summary page (artifact): [`M2 harness improvement plan.html`](M2%20harness%20improvement%20plan.html)
 
+## Why this milestone
+
+The project aims to be one controlled, curated knowledge platform with an AI harness that can be shipped on its own. [Project Goals and Comparison](../../../requirements/0.%20project_goals_and_comparison.md) sets out those goals and how they differ from existing products; the [project README](../../../../../README.md#objective) summarises them. Milestone 2 moves the harness toward them: a separable five-layer AI service, private workspaces, admin-controlled topics, limits and accountability, and role-aware tools.
+
 ## The plan in one paragraph
 
-Milestone 2 makes six small improvements, in this order: (1) reorganise the AI service into the course's **5 harness layers** with no behaviour change; (2) a guardrail so **no user can query another user's workspace**; (3) a guardrail so the server **answers only the topics an admin switches on** (for example embedded engineering or AUTOSAR); (4) **per-user limits** with a usage ledger and tracing; (5) a **FastMCP server** on the backend with the **LangChain MCP adapter** in the AI service; (6) a **role-aware tool-calling assistant** with domain tools. Each goal needs no new infrastructure (SQLite, three processes and `X-User-Id` stay), each one plugs into a layer created in Goal 1, and each one is demoable on its own. 48 tasks in total.
+Milestone 2 makes six small improvements, in this order: (1) reorganise the AI service into the course's **5 harness layers** with no behaviour change; (2) a guardrail so **no user can query another user's workspace**; (3) a guardrail so the server **answers only the topics an admin switches on** (for example embedded engineering or AUTOSAR); (4) **per-user limits** with a usage ledger and tracing; (5) a **FastMCP server** on the backend with the **LangChain MCP adapter** in the AI service; (6) a **role-aware tool-calling assistant** with domain tools. Each goal needs no new infrastructure (SQLite, three processes and `X-User-Id` stay), each one plugs into a layer created in Goal 1, and each one is demoable on its own. 49 tasks in total.
 
 ## The six goals
 
@@ -17,7 +21,7 @@ Milestone 2 makes six small improvements, in this order: (1) reorganise the AI s
 |---|---|---|---|---|---|---|---|
 | 1 | 5-layer refactor | [phase-1-five-layer-refactor.md](phase-1-five-layer-refactor.md) | all | W1 Harness Architecture | 8 | S | Moves existing code into packages; tests already cover the behaviour |
 | 2 | Workspace isolation guardrail | [phase-2-workspace-isolation-guardrail.md](phase-2-workspace-isolation-guardrail.md) | Verification, Context | W1 Harness (case B), W3 Governance | 8 | S | Regex guard + one header + one table; the backend already knows every user |
-| 3 | Topic guardrail, admin-switchable | [phase-3-topic-guardrail.md](phase-3-topic-guardrail.md) | Verification, Context | W3 Guardrails, W1 structured output | 8 | M | Keyword stage needs no model; the admin switch is one SQLite table and one cached GET |
+| 3 | Topic guardrail, admin-switchable | [phase-3-topic-guardrail.md](phase-3-topic-guardrail.md) | Verification, Context | W3 Guardrails, W1 structured output | 9 | M | Keyword stage needs no model; the admin switch is one SQLite table and one cached GET |
 | 4 | User limits, usage and tracing | [phase-4-user-limits-and-usage.md](phase-4-user-limits-and-usage.md) | Operations, Verification | W1 Cost & ROI, W1 LangSmith, W3 Cost monitoring | 7 | S | In-memory limiter and SQLite ledger; usage numbers already come back in every OpenAI response |
 | 5 | MCP server + LangChain adapter | [phase-5-mcp-server-and-adapter.md](phase-5-mcp-server-and-adapter.md) | Tools | W2 MCP integration | 8 | M | Tools are thin wrappers over existing backend services; the course lab gives the exact pattern |
 | 6 | Advanced tools agent | [phase-6-advanced-tools-agent.md](phase-6-advanced-tools-agent.md) | Tools, Orchestration, Verification | W1 LangChain agent + middleware, W3 Governance | 9 | M | `create_agent` and its built-in limit middleware are installed (LangChain 1.7); tools reuse Goal 5 |
@@ -50,7 +54,7 @@ P1 ──► P2 ──► P3 ─┐
 - P3 and P4 can run in parallel after P2.
 - P5 needs P4-02 (`admit`) so MCP calls are limited like REST calls.
 - P6 needs P5-06 (MCP tools in the AI service) and P2/P3 guards.
-- Gated tasks (`P2-08`, `P5-05`) wait for M1 P5/P6 and do not block the rest.
+- Gated tasks (`P2-08`, `P3-09`, `P5-05`) wait for M1 P5/P6 and do not block the rest.
 
 ## Shared decisions (apply to every phase)
 
@@ -70,7 +74,7 @@ P1 ──► P2 ──► P3 ─┐
 | # | Contract | Owner → users | Shape |
 |---|---|---|---|
 | C1 | `RequestContext` | P1 → all | `@dataclass(frozen=True) RequestContext(user_id: str, role: str, display_name: str, request_id: str)`. Built only by `context/identity.py::verified_context` from the backend profile. |
-| C2 | `GuardVerdict` | P1 → P2, P3, P6 | `GuardVerdict(guard: str, allowed: bool, reason: str \| None, message: str \| None, rules: tuple[str, ...] = ())`. Reasons: `cross_user`, `off_topic`, `topic_unverified`, `tool_denied`. |
+| C2 | `GuardVerdict` | P1 → P2, P3, P6 | `GuardVerdict(guard: str, allowed: bool, reason: str \| None, message: str \| None, rules: tuple[str, ...] = ())`. Reasons: `cross_user`, `off_topic`, `topic_unverified`, `no_evidence`, `tool_denied`. |
 | C3 | AI reply envelope | P1/P2/P4 → backend, frontend | `{session_id, reply, turns, request_id, guard: {blocked, reason}, usage: {llm_calls, prompt_tokens, completion_tokens, model, tool_calls}}`; assistant adds `tool_trace`, `verification`. The backend adds `quota` before returning to the browser. |
 | C4 | Service token | P2 → P3, P4, P5 | Header `X-Service-Token`. AI service checks it on every `/ai/*` route except `/ai/health`. Backend `/api/internal/*` routes accept only this token. |
 | C5 | Internal backend endpoints | P2, P3 → AI service | `GET /api/internal/directory` → `[{user_id, display_name}]`; `GET /api/internal/topic-policy` → active profile. |
@@ -122,6 +126,7 @@ M2 changes three M1 contracts. When M1 P5/P6 are implemented after M2 P2, they f
 | M2-R3.6 Refusal + topic line in prompt | P3 §2.3 | P3-06 |
 | M2-R3.7 Admin UI selector | P3 §2.4 | P3-07 |
 | M2-R3.8 Topic eval set | P3 §2.5 | P3-08 |
+| M2-R3.9 No-evidence refusal [gated] | P3 §4 | P3-09 |
 | M2-R4.1 Role limits + overrides | P4 §2.1 | P4-01 |
 | M2-R4.2 Rate limiter | P4 §2.2 | P4-02 |
 | M2-R4.3 Daily quotas + message length | P4 §2.2 | P4-03 |

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 540" width="1152" height="540" font-family="Segoe UI, Arial, sans-serif">
+<title>Pain points and similar products</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F37021"/></marker></defs>
+<rect width="1152" height="540" fill="#ffffff"/>
+<text x="8" y="32" font-size="25" fill="#19226D" font-weight="700">Similar products: what they achieve, and the gap</text>
+<text x="652" y="32" font-size="25" fill="#F37021" font-weight="700">What we want in one platform</text>
+<rect x="3" y="50" width="598" height="114" rx="12" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="20" y="84" font-size="26" fill="#19226D" font-weight="700">Jira</text>
+<text x="20" y="118" font-size="21" fill="#3d3d46">Work tracking with AI search, but built around work</text>
+<text x="20" y="147" font-size="21" fill="#3d3d46">items rather than curated knowledge</text>
+<rect x="652" y="50" width="497" height="114" rx="12" fill="#fff4ec" stroke="#F37021" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="670" y="98" font-size="27" fill="#19226D" font-weight="700">Layered knowledge base</text>
+<text x="670" y="136" font-size="20" fill="#3d3d46">Common, core and per-user knowledge</text>
+<rect x="3" y="173" width="598" height="114" rx="12" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="20" y="207" font-size="26" fill="#19226D" font-weight="700">Google NotebookLM</text>
+<text x="20" y="241" font-size="21" fill="#3d3d46">Q&amp;A over shared notebooks, but no approval step to</text>
+<text x="20" y="270" font-size="21" fill="#3d3d46">turn a user's document into trusted core knowledge</text>
+<rect x="652" y="173" width="497" height="114" rx="12" fill="#fff4ec" stroke="#F37021" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="670" y="221" font-size="27" fill="#19226D" font-weight="700">Topic guardrails</text>
+<text x="670" y="259" font-size="20" fill="#3d3d46">The admin decides which subjects the AI answers</text>
+<rect x="3" y="296" width="598" height="114" rx="12" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="20" y="330" font-size="26" fill="#19226D" font-weight="700">Notion</text>
+<text x="20" y="364" font-size="21" fill="#3d3d46">Team wiki with page permissions and AI, but no role-based</text>
+<text x="20" y="393" font-size="21" fill="#3d3d46">AI tools and no approval into trusted core knowledge</text>
+<rect x="652" y="296" width="497" height="114" rx="12" fill="#fff4ec" stroke="#F37021" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="670" y="344" font-size="27" fill="#19226D" font-weight="700">Curation work process</text>
+<text x="670" y="382" font-size="20" fill="#3d3d46">Add knowledge, review it, and improve AI answers</text>
+<rect x="3" y="419" width="598" height="114" rx="12" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="20" y="453" font-size="26" fill="#19226D" font-weight="700">Confluence</text>
+<text x="20" y="487" font-size="21" fill="#3d3d46">Strong shared wiki with AI answers, but AI runs in the</text>
+<text x="20" y="516" font-size="21" fill="#3d3d46">vendor's cloud and admins can't limit its topics</text>
+<rect x="652" y="419" width="497" height="114" rx="12" fill="#fff4ec" stroke="#F37021" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="670" y="467" font-size="27" fill="#19226D" font-weight="700">Separate AI harness</text>
+<text x="670" y="505" font-size="20" fill="#3d3d46">Shipped apart from the frontend and database</text>
+<path d="M608 293 H643" fill="none" stroke="#F37021" stroke-width="6" marker-end="url(#a)"/>
+</svg>

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 540" width="1152" height="540" font-family="Segoe UI, Arial, sans-serif">
+<title>Frontend, backend and AI service</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F37021"/></marker></defs>
+<rect width="1152" height="540" fill="#ffffff"/>
+<rect x="3" y="3" width="310" height="406" rx="12" fill="#f4f4f6" stroke="#034EA2" stroke-width="3"/>
+<text x="19" y="36" font-size="27" fill="#19226D" font-weight="700">Frontend</text>
+<text x="19" y="62" font-size="19" fill="#3d3d46">React + Vite :5174</text>
+<rect x="15" y="78" width="286" height="46" rx="6" fill="#ffffff" stroke="#034EA2" stroke-width="1.5"/>
+<text x="27" y="109" font-size="23" fill="#111827">Upload and approve files</text>
+<rect x="15" y="132" width="286" height="46" rx="6" fill="#ffffff" stroke="#034EA2" stroke-width="1.5"/>
+<text x="27" y="163" font-size="23" fill="#111827">Manage users</text>
+<rect x="15" y="186" width="286" height="46" rx="6" fill="#ffffff" stroke="#034EA2" stroke-width="1.5"/>
+<text x="27" y="217" font-size="23" fill="#111827">Review curation</text>
+<rect x="15" y="240" width="286" height="46" rx="6" fill="#ffffff" stroke="#034EA2" stroke-width="1.5"/>
+<text x="27" y="271" font-size="23" fill="#111827">Chat and ask</text>
+<rect x="420" y="3" width="312" height="406" rx="12" fill="#f4f4f6" stroke="#50B848" stroke-width="3"/>
+<text x="436" y="36" font-size="27" fill="#19226D" font-weight="700">Backend</text>
+<text x="436" y="62" font-size="19" fill="#3d3d46">FastAPI :8001</text>
+<rect x="432" y="78" width="288" height="46" rx="6" fill="#ffffff" stroke="#50B848" stroke-width="1.5"/>
+<text x="444" y="109" font-size="23" fill="#111827">Users and roles</text>
+<rect x="432" y="132" width="288" height="46" rx="6" fill="#ffffff" stroke="#50B848" stroke-width="1.5"/>
+<text x="444" y="163" font-size="23" fill="#111827">Files</text>
+<rect x="432" y="186" width="288" height="46" rx="6" fill="#ffffff" stroke="#50B848" stroke-width="1.5"/>
+<text x="444" y="217" font-size="23" fill="#111827">Curation</text>
+<rect x="432" y="240" width="288" height="46" rx="6" fill="#ffffff" stroke="#50B848" stroke-width="1.5"/>
+<text x="444" y="271" font-size="23" fill="#111827">AI proxy</text>
+<rect x="846" y="3" width="303" height="406" rx="12" fill="#f4f4f6" stroke="#F37021" stroke-width="3"/>
+<text x="862" y="36" font-size="27" fill="#19226D" font-weight="700">AI service</text>
+<text x="862" y="62" font-size="19" fill="#3d3d46">FastAPI :8002</text>
+<rect x="858" y="78" width="279" height="46" rx="6" fill="#ffffff" stroke="#F37021" stroke-width="1.5"/>
+<text x="870" y="109" font-size="23" fill="#111827">Chat</text>
+<rect x="858" y="132" width="279" height="46" rx="6" fill="#ffffff" stroke="#F37021" stroke-width="1.5"/>
+<text x="870" y="163" font-size="23" fill="#111827">Parsing</text>
+<rect x="858" y="186" width="279" height="46" rx="6" fill="#ffffff" stroke="#F37021" stroke-width="1.5"/>
+<text x="870" y="217" font-size="23" fill="#111827">Chunking</text>
+<rect x="858" y="240" width="279" height="46" rx="6" fill="#ffffff" stroke="#F37021" stroke-width="1.5"/>
+<text x="870" y="271" font-size="23" fill="#111827">Vector store</text>
+<rect x="858" y="294" width="279" height="46" rx="6" fill="#ffffff" stroke="#F37021" stroke-width="1.5"/>
+<text x="870" y="325" font-size="23" fill="#111827">Retrieval</text>
+<rect x="858" y="348" width="279" height="46" rx="6" fill="#ffffff" stroke="#F37021" stroke-width="1.5"/>
+<text x="870" y="379" font-size="23" fill="#111827">RAG</text>
+<path d="M316 185H416" fill="none" stroke="#F37021" stroke-width="5" marker-end="url(#a)"/>
+<text x="366" y="170" font-size="22" fill="#3d3d46" font-weight="700" text-anchor="middle">/api</text>
+<path d="M735 150H842" fill="none" stroke="#F37021" stroke-width="5" marker-end="url(#a)"/>
+<text x="789" y="135" font-size="22" fill="#3d3d46" font-weight="700" text-anchor="middle">/ai</text>
+<path d="M843 265H736" fill="none" stroke="#3d3d46" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#a)"/>
+<text x="789" y="295" font-size="18" fill="#3d3d46" text-anchor="middle">reads</text>
+<text x="789" y="319" font-size="18" fill="#3d3d46" text-anchor="middle">files</text>
+<path d="M495 412V444" fill="none" stroke="#3d3d46" stroke-width="3"/>
+<rect x="420" y="446" width="150" height="90" rx="12" fill="#ffffff" stroke="#19226D" stroke-width="2"/>
+<text x="495" y="485" font-size="22" fill="#19226D" font-weight="700" text-anchor="middle">SQLite</text>
+<text x="495" y="515" font-size="19" fill="#3d3d46" text-anchor="middle">app data</text>
+<path d="M657 412V444" fill="none" stroke="#3d3d46" stroke-width="3"/>
+<rect x="582" y="446" width="150" height="90" rx="12" fill="#ffffff" stroke="#19226D" stroke-width="2"/>
+<text x="657" y="485" font-size="22" fill="#19226D" font-weight="700" text-anchor="middle">Knowledge/</text>
+<text x="657" y="515" font-size="19" fill="#3d3d46" text-anchor="middle">documents</text>
+<path d="M913 412V444" fill="none" stroke="#3d3d46" stroke-width="3"/>
+<rect x="846" y="446" width="135" height="90" rx="12" fill="#ffffff" stroke="#19226D" stroke-width="2"/>
+<text x="913" y="485" font-size="22" fill="#19226D" font-weight="700" text-anchor="middle">Chroma</text>
+<text x="913" y="515" font-size="19" fill="#3d3d46" text-anchor="middle">vectors</text>
+<path d="M1071 412V444" fill="none" stroke="#3d3d46" stroke-width="3"/>
+<rect x="993" y="446" width="156" height="90" rx="12" fill="#ffffff" stroke="#19226D" stroke-width="2"/>
+<text x="1071" y="485" font-size="22" fill="#19226D" font-weight="700" text-anchor="middle">LLM provider</text>
+<text x="1071" y="515" font-size="19" fill="#3d3d46" text-anchor="middle">chat, embed</text>
+<text x="3" y="482" font-size="21" fill="#19226D" font-weight="700">Services talk only over HTTP APIs</text>
+<text x="3" y="514" font-size="19" fill="#3d3d46">Storage is plain files on disk</text>
+</svg>

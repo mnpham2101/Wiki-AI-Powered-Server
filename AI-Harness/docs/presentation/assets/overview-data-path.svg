@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 540" width="1152" height="540" font-family="Segoe UI, Arial, sans-serif">
+<title>Milestone 1 AI data path</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F37021"/></marker></defs>
+<rect width="1152" height="540" fill="#ffffff"/>
+<text x="4" y="30" font-size="27" fill="#19226D" font-weight="700">Ingest a document</text>
+<text x="4" y="330" font-size="27" fill="#19226D" font-weight="700">Answer a user query</text>
+<rect x="3" y="48" width="190" height="182" rx="12" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="98" y="148.0" font-size="27" fill="#19226D" font-weight="700" text-anchor="middle">Document</text>
+<rect x="242" y="48" width="190" height="182" rx="12" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="337" y="132.0" font-size="27" fill="#19226D" font-weight="700" text-anchor="middle">Parsing</text>
+<text x="337" y="164.0" font-size="27" fill="#19226D" font-weight="700" text-anchor="middle">tool</text>
+<rect x="481" y="48" width="190" height="182" rx="12" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="576" y="148.0" font-size="27" fill="#19226D" font-weight="700" text-anchor="middle">Chunking</text>
+<rect x="720" y="48" width="190" height="182" rx="12" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="815" y="134.0" font-size="27" fill="#19226D" font-weight="700" text-anchor="middle">Embedding</text>
+<text x="815" y="166.0" font-size="22" fill="#3d3d46" text-anchor="middle">model</text>
+<rect x="959" y="48" width="190" height="182" rx="12" fill="#fff4ec" stroke="#F37021" stroke-width="3"/>
+<text x="1054" y="118.0" font-size="27" fill="#19226D" font-weight="700" text-anchor="middle">Vector</text>
+<text x="1054" y="150.0" font-size="27" fill="#19226D" font-weight="700" text-anchor="middle">store</text>
+<text x="1054" y="182.0" font-size="22" fill="#3d3d46" text-anchor="middle">Chroma</text>
+<rect x="3" y="355" width="190" height="182" rx="12" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="98" y="455.0" font-size="27" fill="#19226D" font-weight="700" text-anchor="middle">User query</text>
+<rect x="481" y="355" width="190" height="182" rx="12" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="576" y="441.0" font-size="27" fill="#19226D" font-weight="700" text-anchor="middle">Embedding</text>
+<text x="576" y="473.0" font-size="22" fill="#3d3d46" text-anchor="middle">same model</text>
+<rect x="720" y="355" width="190" height="182" rx="12" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="815" y="441.0" font-size="27" fill="#19226D" font-weight="700" text-anchor="middle">Similarity</text>
+<text x="815" y="473.0" font-size="22" fill="#3d3d46" text-anchor="middle">search</text>
+<rect x="959" y="355" width="190" height="182" rx="12" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="1054" y="425.0" font-size="27" fill="#19226D" font-weight="700" text-anchor="middle">AI</text>
+<text x="1054" y="457.0" font-size="27" fill="#19226D" font-weight="700" text-anchor="middle">response</text>
+<text x="1054" y="489.0" font-size="22" fill="#3d3d46" text-anchor="middle">chat model</text>
+<path d="M196 139H239" fill="none" stroke="#F37021" stroke-width="5" marker-end="url(#a)"/>
+<path d="M435 139H478" fill="none" stroke="#F37021" stroke-width="5" marker-end="url(#a)"/>
+<path d="M674 139H717" fill="none" stroke="#F37021" stroke-width="5" marker-end="url(#a)"/>
+<path d="M913 139H956" fill="none" stroke="#F37021" stroke-width="5" marker-end="url(#a)"/>
+<path d="M193 446H478" fill="none" stroke="#F37021" stroke-width="5" marker-end="url(#a)"/>
+<path d="M671 446H717" fill="none" stroke="#F37021" stroke-width="5" marker-end="url(#a)"/>
+<path d="M910 446H956" fill="none" stroke="#F37021" stroke-width="5" marker-end="url(#a)"/>
+<path d="M1054 230V285H815V352" fill="none" stroke="#F37021" stroke-width="5" marker-end="url(#a)"/>
+<text x="840" y="275" font-size="22" fill="#3d3d46">matching chunks</text>
+</svg>

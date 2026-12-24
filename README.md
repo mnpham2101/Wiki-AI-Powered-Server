@@ -2,12 +2,14 @@
 
 ## Objective
 
-A local AI harness that answers user questions based on:
+One controlled, curated knowledge platform with an AI harness that can be shipped on its own. It aims to answer user questions based on:
 
-- **Uploaded documents** — processed and indexed by the AI harness at query time.
-- **Pre-trained knowledge base** — a curated set of documents stored in the `Knowledge/` folder, available to all queries by default.
+- **Uploaded documents** — processed and indexed by the AI harness, private to the user who uploaded them.
+- **Curated knowledge base** — reviewed documents stored in the `Knowledge/` folder, available to all users' queries by default.
 
-To prevent hallucination, the AI returns "no information found" when neither the uploaded documents nor the knowledge base contain a relevant answer.
+To prevent hallucination, the AI should return "no information found" when neither the uploaded documents nor the knowledge base contain a relevant answer.
+
+For the detailed goals, their status and a comparison with Jira, Confluence, NotebookLM and Notion, see [Project Goals and Comparison](AI-Harness/docs/requirements/0.%20project_goals_and_comparison.md). The current milestone is described in the [Milestone 2 plan](AI-Harness/docs/planning/AI_lvl2/milestone_2/README.md).
 
 Additional objectives:
 

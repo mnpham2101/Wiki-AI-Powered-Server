@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 541" font-family="Segoe UI, Arial, sans-serif">
+<title>Migration to the five harness layers</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3f3f46"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d9480f"/></marker></defs>
+<rect width="1152" height="541" fill="#fff"/>
+<text x="178" y="21" font-size="20" fill="#19226D" font-weight="700">Milestone 1: today</text>
+<text x="540" y="21" font-size="20" fill="#19226D" font-weight="700">Milestone 2: the goal</text>
+<rect x="2" y="31" width="1148" height="145" rx="8" fill="#f4f4f6" stroke="#f4f4f6"/>
+<rect x="2" y="31" width="170" height="145" rx="8" fill="#034EA2" stroke="#034EA2"/>
+<text x="10" y="110.5" font-size="20" fill="#fff" font-weight="700">1. Context</text>
+<rect x="178" y="35" width="340" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="186" y="57" font-size="19" fill="#111827">Checks who the user is</text>
+<line x1="522" y1="50.5" x2="536" y2="50.5" stroke="#3f3f46" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="540" y="35" width="608" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="548" y="57" font-size="18" fill="#111827">Knows the user and their role</text>
+<rect x="178" y="70" width="340" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="186" y="92" font-size="19" fill="#111827">Keeps the chat history and instructions</text>
+<line x1="522" y1="85.5" x2="536" y2="85.5" stroke="#3f3f46" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="540" y="70" width="608" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="548" y="92" font-size="18" fill="#111827">Builds instructions that fit the user</text>
+<rect x="178" y="105" width="340" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="186" y="127" font-size="19" fill="#111827">Reads, splits and indexes documents</text>
+<line x1="522" y1="120.5" x2="536" y2="120.5" stroke="#3f3f46" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="540" y="105" width="608" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="548" y="127" font-size="18" fill="#111827">Prepares the knowledge the AI can use</text>
+<rect x="178" y="140" width="340" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="186" y="162" font-size="19" fill="#111827">Finds relevant passages for a question</text>
+<line x1="522" y1="155.5" x2="536" y2="155.5" stroke="#3f3f46" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="540" y="140" width="608" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="548" y="162" font-size="18" fill="#111827">Searches only what this user may see</text>
+<rect x="2" y="182" width="1148" height="75" rx="8" fill="#f4f4f6" stroke="#f4f4f6"/>
+<rect x="2" y="182" width="170" height="75" rx="8" fill="#50B848" stroke="#50B848"/>
+<text x="10" y="226.5" font-size="20" fill="#0b3d12" font-weight="700">2. Tools</text>
+<rect x="178" y="186" width="340" height="31" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="186" y="208" font-size="19" fill="#64748b">No actions the AI can choose</text>
+<rect x="540" y="186" width="608" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="548" y="208" font-size="18" fill="#111827">The AI can use advanced tools and look up approved terms per domain</text>
+<rect x="178" y="221" width="340" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="186" y="243" font-size="19" fill="#111827">Document search runs inside the app</text>
+<line x1="522" y1="236.5" x2="536" y2="236.5" stroke="#3f3f46" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="540" y="221" width="608" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="548" y="243" font-size="18" fill="#111827">The AI can search knowledge when it needs to</text>
+<rect x="2" y="263" width="1148" height="110" rx="8" fill="#f4f4f6" stroke="#f4f4f6"/>
+<rect x="2" y="263" width="170" height="110" rx="8" fill="#F37021" stroke="#F37021"/>
+<text x="10" y="325.0" font-size="20" fill="#fff" font-weight="700">3. Orchestration</text>
+<rect x="178" y="267" width="340" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="186" y="289" font-size="19" fill="#111827">Chat asks the model for a reply</text>
+<line x1="522" y1="282.5" x2="536" y2="282.5" stroke="#3f3f46" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="540" y="267" width="608" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="548" y="289" font-size="18" fill="#111827">Every chat follows fixed steps with a limit</text>
+<rect x="178" y="302" width="340" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="186" y="324" font-size="19" fill="#111827">Answers questions from documents</text>
+<line x1="522" y1="317.5" x2="536" y2="317.5" stroke="#3f3f46" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="540" y="302" width="608" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="548" y="324" font-size="18" fill="#111827">Finds evidence first, then answers from it</text>
+<rect x="178" y="337" width="340" height="31" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="186" y="359" font-size="19" fill="#64748b">No multi-step tasks</text>
+<rect x="540" y="337" width="608" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="548" y="359" font-size="18" fill="#111827">An assistant solves tasks in several steps</text>
+<rect x="2" y="379" width="1148" height="75" rx="8" fill="#f4f4f6" stroke="#f4f4f6"/>
+<rect x="2" y="379" width="170" height="75" rx="8" fill="#33B2C1" stroke="#33B2C1"/>
+<text x="10" y="423.5" font-size="20" fill="#fff" font-weight="700">4. Verification</text>
+<rect x="178" y="383" width="340" height="31" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="186" y="405" font-size="19" fill="#64748b">No safety checks on requests</text>
+<rect x="540" y="383" width="608" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="548" y="405" font-size="18" fill="#111827">Blocks off-topic and cross-user requests</text>
+<rect x="178" y="418" width="340" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="186" y="440" font-size="19" fill="#111827">Returns answers with their sources</text>
+<line x1="522" y1="433.5" x2="536" y2="433.5" stroke="#3f3f46" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="540" y="418" width="608" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="548" y="440" font-size="18" fill="#111827">Confirms each source is the user's own or shared</text>
+<rect x="2" y="460" width="1148" height="75" rx="8" fill="#f4f4f6" stroke="#f4f4f6"/>
+<rect x="2" y="460" width="170" height="75" rx="8" fill="#19226D" stroke="#19226D"/>
+<text x="10" y="504.5" font-size="20" fill="#fff" font-weight="700">5. Operations</text>
+<rect x="178" y="464" width="340" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="186" y="486" font-size="19" fill="#111827">Separate logs for each part</text>
+<line x1="522" y1="479.5" x2="536" y2="479.5" stroke="#3f3f46" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="540" y="464" width="608" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="548" y="486" font-size="18" fill="#111827">Traces each request from start to end</text>
+<rect x="178" y="499" width="340" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="186" y="521" font-size="19" fill="#111827">No record of usage</text>
+<line x1="522" y1="514.5" x2="536" y2="514.5" stroke="#3f3f46" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="540" y="499" width="608" height="31" rx="4" fill="#fff" stroke="#3f3f46"/>
+<text x="548" y="521" font-size="18" fill="#111827">Tracks usage and cost for each user</text>
+</svg>
