@@ -110,8 +110,8 @@ footer{font-size:14px}
     <p><b>Status:</b> All six defaults are approved. Tasks on the RAG path are marked gated and wait for Milestone 1 phases 5–6.</p>
     <div class="figs">
       <div><b>6</b><span>goals, one phase each</span></div>
-      <div><b>50</b><span>requirements M2-R1.1 – R6.9</span></div>
-      <div><b>48</b><span>atomic tasks, 2 gated</span></div>
+      <div><b>51</b><span>requirements M2-R1.1 – R6.9</span></div>
+      <div><b>49</b><span>atomic tasks, 3 gated</span></div>
       <div><b>9–18</b><span>developer-days (3 S + 3 M)</span></div>
     </div>
     <p class="small mute">Base: <code>AI-Harness/AI/</code> and <code>backend/</code> as built from the Milestone 1 plans (P0, P1A, P1B done). Sources: Level-2 course notes, the Week 1 workshop, the Level-2 requirements.</p>
@@ -148,7 +148,7 @@ footer{font-size:14px}
   <div class="flow" aria-label="Execution order">
     <div class="step"><b>P1 layers</b><span>8 tasks · S</span></div><span class="arr" aria-hidden="true">→</span>
     <div class="step"><b>P2 isolation</b><span>8 tasks · S</span></div><span class="arr" aria-hidden="true">→</span>
-    <div class="par"><div class="step"><b>P3 topics</b><span>8 tasks · M</span></div><div class="step"><b>P4 limits</b><span>7 tasks · S</span></div></div><span class="arr" aria-hidden="true">→</span>
+    <div class="par"><div class="step"><b>P3 topics</b><span>9 tasks · M</span></div><div class="step"><b>P4 limits</b><span>7 tasks · S</span></div></div><span class="arr" aria-hidden="true">→</span>
     <div class="step"><b>P5 MCP</b><span>8 tasks · M</span></div><span class="arr" aria-hidden="true">→</span>
     <div class="step"><b>P6 assistant</b><span>9 tasks · M</span></div>
   </div>
@@ -183,7 +183,7 @@ footer{font-size:14px}
 
 <section class="band alt" id="tasks">
 <div class="wrap">
-  <h2>48 tasks, one commit each</h2>
+  <h2>49 tasks, one commit each</h2>
   <p class="mute">ID <code>TASK-M2-P&lt;phase&gt;-&lt;nn&gt;</code>; commit subject <code>&lt;type&gt;(&lt;scope&gt;): &lt;description&gt; [TASK-M2-P2-04]</code>, at most 72 characters. Filter by goal, or by plan section (the Plan column of the requirements table).</p>
   <div class="ctl">
     <label for="tg">Filter by goal
@@ -240,7 +240,7 @@ footer{font-size:14px}
   <h2>The markdown holds the detail</h2>
   <p>Each phase plan has an introduction, a from → to table, code sketches, a data path, the task breakdown (objective, files, tests, verify, commit), a done-when list and risks.</p>
   <ul class="notes files">
-    <li><code>docs/requirements/5. requirements_M2_harness_improvements.md</code> — scope rules, 50 requirements with acceptance criteria and upward traces</li>
+    <li><code>docs/requirements/5. requirements_M2_harness_improvements.md</code> — scope rules, 51 requirements with acceptance criteria and upward traces</li>
     <li><code>docs/planning/AI_lvl2/milestone_2/README.md</code> — overview, contracts C1–C10, full matrix</li>
     <li><code>phase-1-five-layer-refactor.md</code> · <code>phase-2-workspace-isolation-guardrail.md</code> · <code>phase-3-topic-guardrail.md</code></li>
     <li><code>phase-4-user-limits-and-usage.md</code> · <code>phase-5-mcp-server-and-adapter.md</code> · <code>phase-6-advanced-tools-agent.md</code></li>
@@ -267,7 +267,7 @@ $("layers").innerHTML=L.map((l,i)=>`<div class="ly"><div class="nm" style="backg
 const P=[
  [1,"Refactor into the 5 harness layers",[1,2,3,4,5],"W1 Harness Architecture",8,"S","Moves ai_service code into context/, tools/, orchestration/, verification/ and operations/ with an import-rule test. Identity becomes a RequestContext built only from the backend profile; a ChatPipeline owns the single model call per turn; guards share one GuardVerdict contract. No behaviour change.","Moves existing code; the current tests already cover the behaviour.","phase-1-five-layer-refactor.md"],
  [2,"Guardrail: no user can query another user's workspace",[1,4],"W1 Harness (case B), W3 Governance",8,"S","A shared service token closes the open AI port; request bodies may not carry user_id. A cross-user guard (named user, lateral, role-group and impersonation rules) refuses before any model call and writes an append-only audit row. A 25-attack / 15-benign regression set guards it.","Regex rules, one header and one table; the backend already knows every user.","phase-2-workspace-isolation-guardrail.md"],
- [3,"Guardrail: answer only the topics an admin switches on",[1,4],"W3 Guardrails, W1 structured output",8,"M","Topic profiles in SQLite (open, embedded engineering, AUTOSAR); the system admin switches the active one in the config panel and the AI service picks it up within 30 seconds. A keyword stage runs first; an optional LLM judge with a fail-closed default handles the rest. Target: at least 90% accuracy, at most 10% false refusals.","The keyword stage needs no model; the switch is one table and one cached GET.","phase-3-topic-guardrail.md"],
+ [3,"Guardrail: answer only the topics an admin switches on",[1,4],"W3 Guardrails, W1 structured output",9,"M","Topic profiles in SQLite (open, embedded engineering, AUTOSAR); the system admin switches the active one in the config panel and the AI service picks it up within 30 seconds. A keyword stage runs first; an optional LLM judge with a fail-closed default handles the rest. Target: at least 90% accuracy, at most 10% false refusals.","The keyword stage needs no model; the switch is one table and one cached GET.","phase-3-topic-guardrail.md"],
  [4,"User limits, usage ledger and tracing",[5,4],"W1 Cost & ROI, W1 LangSmith, W3 Cost monitoring",7,"S","Per-role limits with per-user overrides: sliding-window rate limit, daily request and token quotas, message length, assistant access. Every call lands in a usage ledger with tokens and cost; the UI warns at 80% and stops at 100%. LangSmith tracing is opt-in with hashed user ids.","An in-memory limiter and a SQLite ledger; token counts already come back in every response.","phase-4-user-limits-and-usage.md"],
  [5,"MCP server and the LangChain MCP adapter",[2],"W2 MCP integration",8,"M","A FastMCP server \"ai-wiki\" mounted at backend /mcp with read-only tools (whoami, list and get my documents, ask the wiki, active topics; search when RAG exists). Identity comes from request headers, never from arguments; every call is audited. The AI service loads an allow-listed subset through langchain-mcp-adapters and degrades to MCP_UNAVAILABLE.","Thin wrappers over existing backend services; the course lab gives the pattern.","phase-5-mcp-server-and-adapter.md"],
  [6,"Advanced tools: a role-aware tool-calling assistant",[2,3,4],"W1 agents and middleware, W2 memory, W3 Governance",9,"M","An assistant mode built with create_agent: role-filtered tools (AUTOSAR glossary, CAN bus-load calculator, the MCP tools), identity through ToolRuntime only, a tool-call guard, limits of 5 model and 6 tool calls, memory keyed by user and session, and a check of the answer's numbers against the calculator.","create_agent and its limit middleware are installed (LangChain 1.7); tools reuse Goal 5.","phase-6-advanced-tools-agent.md"]
@@ -303,6 +303,7 @@ const R=[
 ["M2-R3.6","Refusal and topic line in the prompt","AI-11 polite rejection","P3 §2.3","P3-06"],
 ["M2-R3.7","Admin UI topic selector","CORE-10","P3 §2.4","P3-07"],
 ["M2-R3.8","Topic eval set","AI-04, W2 measure first","P3 §2.5","P3-08"],
+["M2-R3.9","No-evidence refusal on the RAG path (gated)","Project objective, M1-R18, W3 Guardrails","P3 §4","P3-09"],
 ["M2-R4.1","Role limits and per-user overrides","AI-13, AI-22, BE-05 §5.6","P4 §2.1","P4-01"],
 ["M2-R4.2","Per-user rate limiter","AI-22, OWASP unbounded consumption","P4 §2.2","P4-02"],
 ["M2-R4.3","Daily quotas and message length","AI-13, BE-05 §5.6","P4 §2.2","P4-03"],
@@ -331,7 +332,7 @@ const R=[
 const T=[
 ["P1-01","Scaffold the layer packages and the layer-rule test"],["P1-02","RequestContext from the verified identity"],["P1-03","Move history and sessions into the Context layer"],["P1-04","Sectioned system prompt"],["P1-05","Request id and step events"],["P1-06","ChatPipeline with a model-call budget"],["P1-07","Guard contract and chains"],["P1-08","Layer map and diagram"],
 ["P2-01","Append-only audit log"],["P2-02","Service token between backend and AI service; no identity in bodies"],["P2-03","User directory for the guard"],["P2-04","Cross-user input guard"],["P2-05","Wire the guard; refuse without a model call; audit"],["P2-06","Scope statement in the system prompt"],["P2-07","Adversarial regression set"],["P2-08","Retrieval scope and answer source check",1],
-["P3-01","Topic profiles table and seeds"],["P3-02","Admin topic API with audit"],["P3-03","Topic policy cache in the AI service"],["P3-04","Keyword stage of the topic guard"],["P3-05","Optional LLM-judge stage"],["P3-06","Wire the topic guard, refusal and prompt line"],["P3-07","Admin UI: topic scope selector"],["P3-08","Topic eval set and script"],
+["P3-01","Topic profiles table and seeds"],["P3-02","Admin topic API with audit"],["P3-03","Topic policy cache in the AI service"],["P3-04","Keyword stage of the topic guard"],["P3-05","Optional LLM-judge stage"],["P3-06","Wire the topic guard, refusal and prompt line"],["P3-07","Admin UI: topic scope selector"],["P3-08","Topic eval set and script"],["P3-09","No-evidence refusal on the RAG path",1],
 ["P4-01","Limits and ledger tables with defaults"],["P4-02","Per-user rate limiter and admit"],["P4-03","Daily request and token quotas"],["P4-04","Usage envelope and ledger write"],["P4-05","Quota status in replies and the 80% banner"],["P4-06","Usage and limits APIs"],["P4-07","LangSmith tracing, opt-in"],
 ["P5-01","Add the MCP libraries and verify their APIs"],["P5-02","FastMCP server mounted at /mcp with caller identity"],["P5-03","Read-only tools and resources"],["P5-04","Tool invocation audit"],["P5-05","search_knowledge tool",1],["P5-06","LangChain MCP adapter in the AI service"],["P5-07","End-to-end MCP integration test"],["P5-08","MCP documentation and Inspector walkthrough"],
 ["P6-01","Tool registry and local domain tools"],["P6-02","Curated embedded/AUTOSAR glossary"],["P6-03","Tool-call guard middleware"],["P6-04","Assistant agent with budgets and per-user memory"],["P6-05","Numeric output verification with one correction round"],["P6-06","Assistant endpoints (AI service and backend)"],["P6-07","Scripted tool-calling fake model"],["P6-08","Frontend assistant toggle and tool trace"],["P6-09","Live gateway tool-calling check"]
