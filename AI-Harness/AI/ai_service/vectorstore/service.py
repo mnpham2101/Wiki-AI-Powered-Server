@@ -1,0 +1,91 @@
+import logging
+import tempfile
+from pathlib import Path
+
+from chromadb.api import ClientAPI
+from langchain_core.documents import Document
+
+from ai_service.backend_client import BackendClient
+from ai_service.vectorstore import chroma_ops
+from ai_service.vectorstore.store import CoreKBStore, UserDocumentStore
+
+log = logging.getLogger("ai.vectorstore")
+DEFAULT_STRATEGY = "recursive_section"
+STRATEGY_BY_FILE_TYPE = {"md": "recursive_section", "html": "recursive_section", "web": "recursive_section",
+                         "pdf": "recursive_paragraph", "svg": "recursive_paragraph"}
+
+
+def strategy_for(documents: list[Document]) -> str:
+    file_type = documents[0].metadata.get("file_type", "") if documents else ""
+    return STRATEGY_BY_FILE_TYPE.get(file_type, DEFAULT_STRATEGY)
+
+
+class EmptyDocumentError(ValueError):
+    pass
+
+
+def default_parse(path: Path) -> list[Document]:
+    from ai_service.parsers import parse
+    return parse(str(path))
+
+
+def default_chunk(documents: list[Document], strategy: str) -> list[Document]:
+    from ai_service.chunking.dispatcher import chunk
+    return chunk(documents, strategy)
+    # P3 restarts chunk_index per input Document (each PDF page); the store's add_chunks()
+    # renumbers 0..n-1 across the whole document, so chunk ids stay unique.
+
+
+class EmbeddingService:
+    def __init__(self, client: ClientAPI, embedding_function=None, backend: BackendClient | None = None,
+                 parse_fn=default_parse, chunk_fn=default_chunk, strategy: str | None = None):
+        self.client = client
+        self.ef = embedding_function
+        self.backend = backend or BackendClient()
+        self.parse_fn, self.chunk_fn, self.strategy = parse_fn, chunk_fn, strategy
+
+    def store_for(self, owner_type: str, owner_id: str) -> UserDocumentStore:
+        if owner_type == "user":
+            return UserDocumentStore(self.client, owner_id, self.ef)
+        if owner_type == "core":
+            return CoreKBStore(self.client, self.ef)
+        raise ValueError(f"unknown owner_type {owner_type!r}")
+
+    def embed_document(self, owner_type: str, owner_id: str, doc_id: str, version: int, filename: str,
+                       source_user_id: str | None = None) -> dict:
+        store = self.store_for(owner_type, owner_id)
+        log.info("event=embedding.started collection=%s doc_id=%s version=%d filename=%s",
+                 store.name, doc_id, version, filename)
+        data = self.backend.get_file_content(doc_id, source_user_id or owner_id)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / Path(filename).name
+            path.write_bytes(data)
+            documents = self.parse_fn(path)
+            strategy = self.strategy or strategy_for(documents)
+            chunks = self.chunk_fn(documents, strategy)
+        log.info("event=embedding.chunked doc_id=%s strategy=%s chunks=%d", doc_id, strategy, len(chunks))
+        if not chunks:
+            raise EmptyDocumentError(f"{filename}: no text to embed")
+        result = store.replace_document(doc_id, version, chunks)
+        self.verify(store, doc_id)
+        return {"collection": store.name, "doc_id": doc_id, "version": version, "chunk_count": result["added"]}
+
+    def verify(self, store: UserDocumentStore, doc_id: str) -> dict:
+        got = store.get_document(doc_id)
+        versions = sorted({m["version"] for m in got["metadatas"]})
+        log.info("event=embedding.verified collection=%s doc_id=%s count=%d versions=%s ids=%s",
+                 store.name, doc_id, len(got["ids"]), versions, ",".join(got["ids"]))
+        return {"count": len(got["ids"]), "versions": versions, "ids": got["ids"]}
+
+    def delete_document(self, owner_type: str, owner_id: str, doc_id: str) -> int:
+        return self.store_for(owner_type, owner_id).delete_document(doc_id)
+
+    def list_collections(self) -> list[dict]:
+        return chroma_ops.list_collections(self.client)
+
+    def collection_items(self, name: str, doc_id: str | None = None) -> dict | None:
+        if name not in [c.name for c in self.client.list_collections()]:
+            return None
+        col = chroma_ops.get_existing_collection(self.client, name, self.ef)
+        res = col.get(where={"doc_id": doc_id} if doc_id else None, include=["documents", "metadatas"])
+        return {"ids": res["ids"], "documents": res["documents"], "metadatas": res["metadatas"]}
