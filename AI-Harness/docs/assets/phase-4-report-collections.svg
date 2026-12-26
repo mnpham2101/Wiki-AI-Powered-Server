@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 810" width="1200" height="810" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Phase 4: how users and shared knowledge map to Chroma collections</title>
+<desc>Chroma hierarchy tenant, database, collections; user_alice, core_kb and user_bob collections; who can read what; and a table of who writes and who reads each collection.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+<rect width="1200" height="810" fill="#ffffff"/>
+<text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a" text-anchor="start">Users and shared knowledge in Chroma collections</text>
+<text x="24" y="56" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Chroma has no namespace object: in this project the collection name is the namespace.</text>
+<rect x="24" y="84" width="1152" height="36" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="34" y="104" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Tenant: default_tenant</text>
+<rect x="24" y="150" width="1152" height="40" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="34" y="170" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Database: default_database  (AI/data/chroma)</text>
+<line x1="600" y1="120" x2="600" y2="150" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="608" y="139" font-size="11" font-weight="400" fill="#334155" text-anchor="start">has</text>
+<line x1="204" y1="190" x2="204" y2="230" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="600" y1="190" x2="600" y2="230" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="996" y1="190" x2="996" y2="230" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="24" y="230" width="360" height="150" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="34" y="250" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">user_alice</text>
+<text x="34" y="266" font-size="12" font-weight="400" fill="#334155" text-anchor="start">alice's approved documents</text>
+<text x="34" y="282" font-size="12" font-weight="400" fill="#334155" text-anchor="start">item = chunk text + vector + metadata</text>
+<text x="34" y="298" font-size="12" font-weight="400" fill="#334155" text-anchor="start">id  &lt;doc_id&gt;:v1:0, &lt;doc_id&gt;:v1:1, ...</text>
+<text x="34" y="314" font-size="12" font-weight="400" fill="#334155" text-anchor="start">owner_type = user, owner_id = alice</text>
+<rect x="308" y="212" width="72" height="16" rx="8" fill="#16a34a"/>
+<text x="344" y="224" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<rect x="420" y="230" width="360" height="150" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="430" y="250" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">core_kb</text>
+<text x="430" y="266" font-size="12" font-weight="400" fill="#334155" text-anchor="start">shared knowledge, readable by everyone</text>
+<text x="430" y="282" font-size="12" font-weight="400" fill="#334155" text-anchor="start">item = chunk text + vector + metadata</text>
+<text x="430" y="298" font-size="12" font-weight="400" fill="#334155" text-anchor="start">id  &lt;doc_id&gt;:v1:0, &lt;doc_id&gt;:v1:1, ...</text>
+<text x="430" y="314" font-size="12" font-weight="400" fill="#334155" text-anchor="start">owner_type = core, owner_id = (empty)</text>
+<rect x="704" y="212" width="72" height="16" rx="8" fill="#16a34a"/>
+<text x="740" y="224" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<rect x="816" y="230" width="360" height="150" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="826" y="250" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">user_bob</text>
+<text x="826" y="266" font-size="12" font-weight="400" fill="#334155" text-anchor="start">bob's approved documents</text>
+<text x="826" y="282" font-size="12" font-weight="400" fill="#334155" text-anchor="start">item = chunk text + vector + metadata</text>
+<text x="826" y="298" font-size="12" font-weight="400" fill="#334155" text-anchor="start">id  &lt;doc_id&gt;:v1:0, &lt;doc_id&gt;:v1:1, ...</text>
+<text x="826" y="314" font-size="12" font-weight="400" fill="#334155" text-anchor="start">owner_type = user, owner_id = bob</text>
+<rect x="1100" y="212" width="72" height="16" rx="8" fill="#16a34a"/>
+<text x="1136" y="224" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<rect x="104" y="450" width="200" height="50" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="114" y="470" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">User alice</text>
+<rect x="896" y="450" width="200" height="50" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="906" y="470" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">User bob</text>
+<line x1="204" y1="450" x2="204" y2="380" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="212" y="420" font-size="11" font-weight="400" fill="#334155" text-anchor="start">reads and writes</text>
+<path d="M304 475 L500 475 L500 380" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="508" y="420" font-size="11" font-weight="400" fill="#334155" text-anchor="start">reads</text>
+<path d="M896 475 L700 475 L700 380" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="692" y="420" font-size="11" font-weight="400" fill="#334155" text-anchor="end">reads</text>
+<line x1="996" y1="450" x2="996" y2="380" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="1004" y="420" font-size="11" font-weight="400" fill="#334155" text-anchor="start">reads and writes</text>
+<text x="24" y="536" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">No arrow from alice to user_bob (or bob to user_alice): readable_stores(user_id) returns only the user's own collection plus core_kb.</text>
+<rect x="24" y="556" width="1152" height="28" fill="#f1f5f9" stroke="#cbd5e1"/>
+<text x="34" y="575" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Collection</text>
+<text x="234" y="575" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Written by</text>
+<text x="534" y="575" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">Readable by</text>
+<text x="834" y="575" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">owner_type / owner_id</text>
+<rect x="24" y="584" width="1152" height="28" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="34" y="603" font-size="12" font-weight="400" fill="#334155" text-anchor="start">user_alice</text>
+<text x="234" y="603" font-size="12" font-weight="400" fill="#334155" text-anchor="start">alice, via approve-embedding</text>
+<text x="534" y="603" font-size="12" font-weight="400" fill="#334155" text-anchor="start">alice only</text>
+<text x="834" y="603" font-size="12" font-weight="400" fill="#334155" text-anchor="start">user / alice</text>
+<rect x="24" y="612" width="1152" height="28" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="34" y="631" font-size="12" font-weight="400" fill="#334155" text-anchor="start">user_bob</text>
+<text x="234" y="631" font-size="12" font-weight="400" fill="#334155" text-anchor="start">bob, via approve-embedding</text>
+<text x="534" y="631" font-size="12" font-weight="400" fill="#334155" text-anchor="start">bob only</text>
+<text x="834" y="631" font-size="12" font-weight="400" fill="#334155" text-anchor="start">user / bob</text>
+<rect x="24" y="640" width="1152" height="28" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="34" y="659" font-size="12" font-weight="400" fill="#334155" text-anchor="start">core_kb</text>
+<text x="234" y="659" font-size="12" font-weight="400" fill="#334155" text-anchor="start">embed call with owner_type=core</text>
+<text x="534" y="659" font-size="12" font-weight="400" fill="#334155" text-anchor="start">everyone</text>
+<text x="834" y="659" font-size="12" font-weight="400" fill="#334155" text-anchor="start">core / (empty)</text>
+<text x="24" y="706" font-size="12" font-weight="400" fill="#334155" text-anchor="start">User id rule: ^[a-z0-9][a-z0-9_-]{1,38}[a-z0-9]$. The collection name is derived as user_&lt;id&gt; (alice -&gt; user_alice); an invalid id is rejected.</text>
+<text x="24" y="726" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Chunk id = &lt;doc_id&gt;:v&lt;version&gt;:&lt;chunk_index&gt;. Re-approving a document replaces all its chunks (same doc_id, new version).</text>
+<text x="24" y="746" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Metadata on every item: source, page, section, chunk_index, doc_id, version, owner_type, owner_id (Chroma stores scalar values only).</text>
+<rect x="24" y="776" width="16" height="12" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="46" y="787" font-size="11" font-weight="400" fill="#334155" text-anchor="start">added in Phase 4</text>
+<rect x="170" y="776" width="16" height="12" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="192" y="787" font-size="11" font-weight="400" fill="#334155" text-anchor="start">earlier phase (context only)</text>
+<text x="380" y="787" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Hierarchy: tenant &gt; database &gt; collection &gt; item.</text>
+</svg>
