@@ -76,3 +76,30 @@ def add_items(collection: Collection, items: list[dict], *, id_key: str = "id", 
     )
     log.info("event=items.added collection=%s count=%d", collection.name, len(items))
     return len(items)
+
+
+def update_items(collection: Collection, ids: list[str], *, documents: list[str] | None = None,
+                 metadatas: list[dict] | None = None) -> None:
+    """update(): ids must exist. Chroma ignores missing ids silently, so callers check first."""
+    collection.update(ids=ids, documents=documents, metadatas=metadatas)
+    log.info("event=items.updated collection=%s ids=%s text_changed=%s", collection.name, ",".join(ids), documents is not None)
+
+
+def upsert_items(collection: Collection, items: list[dict], *, id_key: str = "id", text_key: str = "text") -> int:
+    collection.upsert(
+        ids=[it[id_key] for it in items],
+        documents=[it[text_key] for it in items],
+        metadatas=[{k: v for k, v in it.items() if k not in (id_key, text_key)} or None for it in items],
+    )
+    log.info("event=items.upserted collection=%s count=%d", collection.name, len(items))
+    return len(items)
+
+
+def delete_items(collection: Collection, *, ids: list[str] | None = None, where: dict | None = None) -> int:
+    if ids is None and where is None:
+        raise ValueError("delete_items needs ids or where")      # Chroma refuses an unfiltered delete
+    before = collection.count()
+    collection.delete(ids=ids, where=where)
+    removed = before - collection.count()
+    log.info("event=items.deleted collection=%s removed=%d", collection.name, removed)
+    return removed
