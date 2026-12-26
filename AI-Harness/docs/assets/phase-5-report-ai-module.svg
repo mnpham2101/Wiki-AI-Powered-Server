@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Phase 5: AI module view</title>
+<desc>Files of ai_service/retrieval and how they depend on each other and on earlier phases.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+<rect width="1200" height="700" fill="#ffffff"/>
+<text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a" text-anchor="start">Phase 5 AI module view: package ai_service/retrieval</text>
+<text x="24" y="56" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Arrows point from caller to callee. Green = new in Phase 5, grey = earlier phase.</text>
+<rect x="24" y="90" width="330" height="76" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="34" y="110" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">api/routes_retrieve.py</text>
+<text x="34" y="128" font-size="12" font-weight="400" fill="#334155" text-anchor="start">POST /ai/retrieve, request and response models</text>
+<text x="34" y="144" font-size="12" font-weight="400" fill="#334155" text-anchor="start">get_embedding_function() (lazy import)</text>
+<rect x="298.6" y="82" width="51.4" height="16" rx="8" fill="#16a34a"/>
+<text x="324.3" y="93" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 5</text>
+<rect x="24" y="220" width="330" height="76" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="34" y="240" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">retrieval/service.py</text>
+<text x="34" y="258" font-size="12" font-weight="400" fill="#334155" text-anchor="start">retrieve(): validates strategy, k, query</text>
+<text x="34" y="274" font-size="12" font-weight="400" fill="#334155" text-anchor="start">opens scope, runs lane, logs retrieve.done</text>
+<rect x="298.6" y="212" width="51.4" height="16" rx="8" fill="#16a34a"/>
+<text x="324.3" y="223" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 5</text>
+<rect x="420" y="220" width="360" height="76" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="430" y="240" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">retrieval/scope.py</text>
+<text x="430" y="258" font-size="12" font-weight="400" fill="#334155" text-anchor="start">scope_collections(client, user_id, ef)</text>
+<text x="430" y="274" font-size="12" font-weight="400" fill="#334155" text-anchor="start">tag(): owner fields from the collection</text>
+<rect x="724.6" y="212" width="51.4" height="16" rx="8" fill="#16a34a"/>
+<text x="750.3" y="223" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 5</text>
+<rect x="420" y="340" width="170" height="100" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="430" y="360" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">retrieval/dense.py</text>
+<text x="430" y="378" font-size="12" font-weight="400" fill="#334155" text-anchor="start">dense_search()</text>
+<text x="430" y="394" font-size="12" font-weight="400" fill="#334155" text-anchor="start">collection.query</text>
+<text x="430" y="410" font-size="12" font-weight="400" fill="#334155" text-anchor="start">score = 1 - distance</text>
+<rect x="534.6" y="332" width="51.4" height="16" rx="8" fill="#16a34a"/>
+<text x="560.3" y="343" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 5</text>
+<rect x="610" y="340" width="170" height="100" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="620" y="360" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">retrieval/sparse.py</text>
+<text x="620" y="378" font-size="12" font-weight="400" fill="#334155" text-anchor="start">sparse_search()</text>
+<text x="620" y="394" font-size="12" font-weight="400" fill="#334155" text-anchor="start">tokenize(), BM25</text>
+<text x="620" y="410" font-size="12" font-weight="400" fill="#334155" text-anchor="start">load_documents()</text>
+<rect x="724.6" y="332" width="51.4" height="16" rx="8" fill="#16a34a"/>
+<text x="750.3" y="343" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 5</text>
+<rect x="24" y="340" width="360" height="100" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="34" y="360" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">retrieval/models.py</text>
+<text x="34" y="378" font-size="12" font-weight="400" fill="#334155" text-anchor="start">RetrievedChunk(content, metadata, score)</text>
+<text x="34" y="394" font-size="12" font-weight="400" fill="#334155" text-anchor="start">sort_top_k(hits, k): score desc, chunk_id</text>
+<text x="34" y="410" font-size="12" font-weight="400" fill="#334155" text-anchor="start">STRATEGIES = (dense, sparse)</text>
+<rect x="328.6" y="332" width="51.4" height="16" rx="8" fill="#16a34a"/>
+<text x="354.3" y="343" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 5</text>
+<rect x="840" y="90" width="336" height="76" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="850" y="110" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">api/app.py + api/deps.py</text>
+<text x="850" y="128" font-size="12" font-weight="400" fill="#334155" text-anchor="start">include_router(retrieve_router)</text>
+<text x="850" y="144" font-size="12" font-weight="400" fill="#334155" text-anchor="start">get_chroma_client() reused</text>
+<rect x="840" y="220" width="336" height="76" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="850" y="240" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">vectorstore/store.py</text>
+<text x="850" y="258" font-size="12" font-weight="400" fill="#334155" text-anchor="start">user_collection_name(), USER_ID_RE</text>
+<text x="850" y="274" font-size="12" font-weight="400" fill="#334155" text-anchor="start">CORE_KB_COLLECTION = core_kb</text>
+<rect x="840" y="340" width="336" height="100" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="850" y="360" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">langchain_community BM25Retriever</text>
+<text x="850" y="378" font-size="12" font-weight="400" fill="#334155" text-anchor="start">from_documents(docs, k, preprocess_func)</text>
+<text x="850" y="394" font-size="12" font-weight="400" fill="#334155" text-anchor="start">.vectorizer.get_scores(tokens)</text>
+<text x="850" y="410" font-size="12" font-weight="400" fill="#334155" text-anchor="start">rank_bm25.BM25Okapi inside</text>
+<rect x="420" y="90" width="360" height="76" rx="9" fill="#fff7ed" stroke="#ea580c" stroke-width="1.6"/>
+<text x="430" y="110" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">llm/client.py</text>
+<text x="430" y="128" font-size="12" font-weight="400" fill="#334155" text-anchor="start">get_chroma_embedding_function()</text>
+<text x="430" y="144" font-size="12" font-weight="400" fill="#334155" text-anchor="start">OpenAIEmbeddingFunction (Phase 1B)</text>
+<rect x="420" y="500" width="360" height="76" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="430" y="520" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Chroma database</text>
+<text x="430" y="538" font-size="12" font-weight="400" fill="#334155" text-anchor="start">AI/data/chroma  (tenant default_tenant)</text>
+<text x="430" y="554" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Collection.query / .get / .count</text>
+<rect x="24" y="500" width="330" height="76" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="34" y="520" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Test doubles (offline)</text>
+<text x="34" y="538" font-size="12" font-weight="400" fill="#334155" text-anchor="start">llm/fakes.py FakeEmbeddingFunction</text>
+<text x="34" y="554" font-size="12" font-weight="400" fill="#334155" text-anchor="start">tests/test-assets/p5-retrieval corpus</text>
+<line x1="189" y1="166" x2="189" y2="220" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="197" y="198" font-size="11" font-weight="400" fill="#334155" text-anchor="start">calls</text>
+<line x1="354" y1="258" x2="420" y2="258" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="366" y="250" font-size="11" font-weight="400" fill="#334155" text-anchor="start">scope</text>
+<path d="M189 296 L189 318 L460 318 L460 340" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="200" y="312" font-size="11" font-weight="400" fill="#334155" text-anchor="start">runs one lane</text>
+<path d="M189 296 L189 326 L650 326 L650 340" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="780" y1="258" x2="840" y2="258" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="786" y="250" font-size="11" font-weight="400" fill="#334155" text-anchor="start">names</text>
+<line x1="780" y1="390" x2="840" y2="390" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="788" y="382" font-size="11" font-weight="400" fill="#334155" text-anchor="start">BM25</text>
+<path d="M505 440 L505 470 L560 470 L560 500" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="512" y="466" font-size="11" font-weight="400" fill="#334155" text-anchor="start">query / get</text>
+<path d="M695 440 L695 470 L640 470 L640 500" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="354" y1="128" x2="420" y2="128" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="380" y="120" font-size="11" font-weight="400" fill="#334155" text-anchor="start">ef</text>
+<line x1="560" y1="340" x2="560" y2="296" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="568" y="312" font-size="11" font-weight="400" fill="#334155" text-anchor="start">tag()</text>
+<line x1="420" y1="390" x2="384" y2="390" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="388" y="382" font-size="11" font-weight="400" fill="#334155" text-anchor="start">build</text>
+<text x="24" y="616" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Reading order: the route calls retrieve(); retrieve() asks scope.py for the only two collections; one lane searches them; both lanes build RetrievedChunk and sort_top_k merges.</text>
+<text x="24" y="636" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Everything is injectable: retrieve(..., client=, embedding_function=) lets tests pass a temp Chroma and the fake embedding function. The orange box is the only secret: EMBEDDING_API_KEY.</text>
+<rect x="24" y="670" width="16" height="12" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="46" y="681" font-size="11" font-weight="400" fill="#334155" text-anchor="start">added in Phase 5</text>
+<rect x="170" y="670" width="16" height="12" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="192" y="681" font-size="11" font-weight="400" fill="#334155" text-anchor="start">earlier phase (context only)</text>
+<rect x="380" y="670" width="16" height="12" rx="3" fill="#fff7ed" stroke="#ea580c" stroke-width="1.6"/>
+<text x="402" y="681" font-size="11" font-weight="400" fill="#334155" text-anchor="start">secret / external service</text>
+</svg>
