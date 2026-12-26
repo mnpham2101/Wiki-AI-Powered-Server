@@ -39,3 +39,27 @@ def get_existing_collection(client: ClientAPI, name: str, embedding_function=Non
 def delete_collection(client: ClientAPI, name: str) -> None:
     client.delete_collection(name=name)
     log.info("event=collection.deleted name=%s", name)
+
+
+def _rows(res: dict) -> list[dict]:
+    """get() returns flat lists (Chroma §1.5); turn them into one dict per item."""
+    n = len(res["ids"])
+    docs = res.get("documents") or [None] * n
+    metas = res.get("metadatas") or [None] * n
+    return [{"id": i, "document": d, "metadata": m} for i, d, m in zip(res["ids"], docs, metas)]
+
+
+def inspect(collection: Collection, n: int = 2) -> dict:
+    summary = {"name": collection.name, "count": collection.count(), "peek_ids": collection.peek(n)["ids"]}
+    log.info("event=collection.inspected name=%s count=%d", summary["name"], summary["count"])
+    return summary
+
+
+def get_items(collection: Collection, ids: list[str] | None = None, where: dict | None = None) -> list[dict]:
+    res = collection.get(ids=ids, where=where, include=["documents", "metadatas"])
+    log.info("event=items.got collection=%s matched=%d", collection.name, len(res["ids"]))
+    return _rows(res)
+
+
+def get_embedding(collection: Collection, item_id: str) -> list[float]:
+    return list(collection.get(ids=[item_id], include=["embeddings"])["embeddings"][0])
