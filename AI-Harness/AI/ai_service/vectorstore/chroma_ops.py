@@ -63,3 +63,16 @@ def get_items(collection: Collection, ids: list[str] | None = None, where: dict 
 
 def get_embedding(collection: Collection, item_id: str) -> list[float]:
     return list(collection.get(ids=[item_id], include=["embeddings"])["embeddings"][0])
+
+
+def add_items(collection: Collection, items: list[dict], *, id_key: str = "id", text_key: str = "text",
+              embeddings: list[list[float]] | None = None) -> int:
+    """Parallel lists ids/documents/metadatas; everything except id and text becomes metadata."""
+    collection.add(
+        ids=[it[id_key] for it in items],
+        documents=[it[text_key] for it in items],
+        metadatas=[{k: v for k, v in it.items() if k not in (id_key, text_key)} or None for it in items],
+        embeddings=embeddings,
+    )
+    log.info("event=items.added collection=%s count=%d", collection.name, len(items))
+    return len(items)
