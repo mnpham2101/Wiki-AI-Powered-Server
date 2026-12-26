@@ -2198,12 +2198,14 @@ All open questions are resolved by accepting the recommendations:
 
 ## 8. Phase 4 done when
 
-- [ ] `cd AI; ..\.venv\Scripts\python -m pytest tests\test-scripts -k p4 -s` passes offline (P4-01…16 and P4-21…23; 73 tests selected by `-k p4` at the time of writing), and the printed output matches the samples above.
-- [ ] `cd backend; ..\.venv\Scripts\python -m pytest tests\test_ai_client_embed.py tests\test_approve_embedding.py tests\test_isolation.py` passes; the backend imports no AI package.
-- [ ] `cd integration_tests; ..\.venv\Scripts\python -m pytest test_p4_embedding_flow.py -s` prints the full UC-1 → UC-2 log sequence of §5 and passes.
-- [ ] With `LLM_BASE_URL` and `EMBEDDING_API_KEY` set: `pytest -m live tests\test-scripts\test_p4_20_live_embedding.py -s` returns the 06:30 chunk before the replace and the 05:15 chunk after it.
-- [ ] Chunk-size tests P4-21…23 pass: default = 1 chunk for the greenhouse files, `chunk_size=200` = 4, `chunk_size=100` = 11 (§1 "Chunk counts").
-- [ ] Isolation test P4-13 passes: Alice's readable stores return only `user_alice` and `core_kb` chunks.
-- [ ] Only the Chroma APIs taught in Chroma §1.1–1.9 are used: `PersistentClient`, `EphemeralClient`, `heartbeat`, `get_or_create_collection`, `create_collection`, `get_collection`, `list_collections`, `delete_collection`, `count`, `peek`, `get`, `add`, `update`, `upsert`, `delete`, `query`, `where`, `where_document`, `OpenAIEmbeddingFunction`.
-- [ ] `AI/data/chroma/` exists after a manual run and is git-ignored; `GET /ai/collections` lists `user_<id>` collections with counts.
-- [ ] 24 commits, one per task, each subject ending in `[TASK-M1-P4-nn]`.
+- [x] `cd AI; ..\.venv\Scripts\python -m pytest tests\test-scripts -k p4 -s` passes offline (P4-01…16 and P4-21…23; 73 tests selected by `-k p4` at the time of writing), and the printed output matches the samples above.
+- [x] `cd backend; ..\.venv\Scripts\python -m pytest tests\test_ai_client_embed.py tests\test_approve_embedding.py tests\test_isolation.py` passes; the backend imports no AI package.
+- [x] `cd integration_tests; ..\.venv\Scripts\python -m pytest test_p4_embedding_flow.py -s` prints the full UC-1 → UC-2 log sequence of §5 and passes.
+- [x] With `LLM_BASE_URL` and `EMBEDDING_API_KEY` set: `pytest -m live tests\test-scripts\test_p4_20_live_embedding.py -s` returns the 06:30 chunk before the replace and the 05:15 chunk after it.
+- [x] Chunk-size tests P4-21…23 pass: default = 1 chunk for the greenhouse files, `chunk_size=200` = 4, `chunk_size=100` = 11 (§1 "Chunk counts").
+- [x] Isolation test P4-13 passes: Alice's readable stores return only `user_alice` and `core_kb` chunks.
+- [x] Only the Chroma APIs taught in Chroma §1.1–1.9 are used: `PersistentClient`, `EphemeralClient`, `heartbeat`, `get_or_create_collection`, `create_collection`, `get_collection`, `list_collections`, `delete_collection`, `count`, `peek`, `get`, `add`, `update`, `upsert`, `delete`, `query`, `where`, `where_document`, `OpenAIEmbeddingFunction`.
+- [x] `AI/data/chroma/` exists after a manual run and is git-ignored; `GET /ai/collections` lists `user_<id>` collections with counts.
+- [x] 24 commits, one per task, each subject ending in `[TASK-M1-P4-nn]`.
+
+**Status: ✅ COMPLETE** (2026-12-27)
