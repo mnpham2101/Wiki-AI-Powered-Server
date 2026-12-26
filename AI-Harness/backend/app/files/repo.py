@@ -36,3 +36,8 @@ def apply_replace(conn: sqlite3.Connection, doc_id: str, filename: str, path: st
 def delete(conn: sqlite3.Connection, doc_id: str) -> None:
     conn.execute("DELETE FROM documents WHERE doc_id = ?", (doc_id,))
     conn.commit()
+
+
+def set_status(conn: sqlite3.Connection, doc_id: str, status: str, updated_at: str) -> None:
+    conn.execute("UPDATE documents SET status = ?, updated_at = ? WHERE doc_id = ?", (status, updated_at, doc_id))
+    conn.commit()
