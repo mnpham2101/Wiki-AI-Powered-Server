@@ -28,7 +28,7 @@ Phase 4 turns parsed, chunked documents into embeddings stored in **Chroma**, an
 | **P1A** | `POST /api/files` (upload), `PUT /api/files/{doc_id}` (replace → `version+1`, `status="uploaded"`), `GET /api/files/{doc_id}/content` (raw bytes for the owner), `backend/app/deps.py` (`current_user` → dict row or 401, `get_db`, `require_roles`) |
 | **P1B** | `AI/ai/llm/client.py::get_chroma_embedding_function()` (real `OpenAIEmbeddingFunction` with `EMBEDDING_API_KEY` + `LLM_BASE_URL`), `AI/ai/llm/fakes.py::FakeEmbeddingFunction`, `backend/app/ai_client.py` (`AIClient(base_url, http=requests, timeout=60.0)` with `_post(path, user_id, payload)`, `get_ai_client`, `AIServiceError(status_code, detail)`), `backend/tests/fake_ai_http.py` (`FakeHttp`, `FakeResponse`) |
 | **P2** | `ai.parsers.parse(path_or_url: str \| Path) -> list[Document]` (Markdown, PDF, HTML, SVG, website) |
-| **P3** | `ai.chunking.chunk(documents: list[Document], strategy: str, **params) -> list[Document]` with strategy `recursive_section`; `chunk_index` restarts at 0 for each input Document |
+| **P3** | `ai.chunking.chunk(documents: list[Document], strategy: str, **params) -> list[Document]` with strategy `recursive_section` (md, html, web) or `recursive_paragraph` (pdf, svg), chosen by `file_type` (see P4-15); `chunk_index` restarts at 0 for each input Document |
 
 ### Outputs of this phase
 
@@ -1221,7 +1221,15 @@ UC-2  PUT  /api/files/D (alice, greenhouse-policy.md = v2 bytes)          → ve
 
 Inside `POST /ai/documents/embed`, **fetch, parse and chunk happen before any delete**. If the backend fetch or parsing fails, the previous version stays searchable.
 
-**Default chunking strategy: `recursive_section`.** Reasons: user documents and the test documents are structured with headings, and splitting at section boundaries keeps a fact together with its heading. It fills the `section` metadata that P6 cites. It is deterministic and offline. `semantic` would call the embedding model a second time at chunk time, and `token` ignores structure. The strategy is a constructor argument of `EmbeddingService`, so P6 can change it in one place.
+**Chunking strategy by file type.** The service picks the P3 strategy from the `file_type` that the P2 parser sets in each `Document`'s metadata (decision recorded in the Phase 3 plan, open question 3):
+
+| `file_type` | Strategy | Why |
+|---|---|---|
+| `md`, `html`, `web` | `recursive_section` | These sources have headings; splitting at section boundaries keeps a fact together with its heading and fills the `section` metadata that P6 cites |
+| `pdf`, `svg` | `recursive_paragraph` | Extracted PDF text and SVG summaries have no markdown headings, so `section` would stay empty; paragraph splitting is the plain, honest choice |
+| anything else | `recursive_section` | fallback (`DEFAULT_STRATEGY`) |
+
+Both are deterministic and offline. `semantic` would call the embedding model a second time at chunk time, and `token` ignores structure, so neither is a default. `EmbeddingService(strategy=...)` still overrides the choice for every file, so P6 can change it in one place. (Note: parsed `html` is a single line with no `#` headings, so for it `recursive_section` also gives an empty `section`; the Phase 2 parser would have to keep headings to change that.)
 
 ### Full expected log sequence (UC-1 then UC-2, from P4-19)
 
@@ -1365,7 +1373,14 @@ from ai.vectorstore import chroma_ops
 from ai.vectorstore.store import CoreKBStore, UserDocumentStore
 
 log = logging.getLogger("ai.vectorstore")
-DEFAULT_STRATEGY = "recursive_section"
+DEFAULT_STRATEGY = "recursive_section"          # fallback for an unknown file_type
+STRATEGY_BY_FILE_TYPE = {"md": "recursive_section", "html": "recursive_section", "web": "recursive_section",
+                         "pdf": "recursive_paragraph", "svg": "recursive_paragraph"}
+
+
+def strategy_for(documents: list[Document]) -> str:
+    file_type = documents[0].metadata.get("file_type", "") if documents else ""
+    return STRATEGY_BY_FILE_TYPE.get(file_type, DEFAULT_STRATEGY)
 
 
 class EmptyDocumentError(ValueError):
@@ -1386,11 +1401,11 @@ def default_chunk(documents: list[Document], strategy: str) -> list[Document]:
 
 class EmbeddingService:
     def __init__(self, client: ClientAPI, embedding_function=None, backend: BackendClient | None = None,
-                 parse_fn=default_parse, chunk_fn=default_chunk, strategy: str = DEFAULT_STRATEGY):
+                 parse_fn=default_parse, chunk_fn=default_chunk, strategy: str | None = None):
         self.client = client
         self.ef = embedding_function
         self.backend = backend or BackendClient()
-        self.parse_fn, self.chunk_fn, self.strategy = parse_fn, chunk_fn, strategy
+        self.parse_fn, self.chunk_fn, self.strategy = parse_fn, chunk_fn, strategy   # strategy=None: choose by file_type
 
     def store_for(self, owner_type: str, owner_id: str) -> UserDocumentStore:
         if owner_type == "user":
@@ -1408,8 +1423,10 @@ class EmbeddingService:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / Path(filename).name        # keep the name so P2 sets metadata source=filename
             path.write_bytes(data)
-            chunks = self.chunk_fn(self.parse_fn(path), self.strategy)
-        log.info("event=embedding.chunked doc_id=%s strategy=%s chunks=%d", doc_id, self.strategy, len(chunks))
+            documents = self.parse_fn(path)
+            strategy = self.strategy or strategy_for(documents)
+            chunks = self.chunk_fn(documents, strategy)
+        log.info("event=embedding.chunked doc_id=%s strategy=%s chunks=%d", doc_id, strategy, len(chunks))
         if not chunks:
             raise EmptyDocumentError(f"{filename}: no text to embed")
         result = store.replace_document(doc_id, version, chunks)     # D8: delete where doc_id, then add
@@ -1442,6 +1459,8 @@ class EmbeddingService:
 ```python
 # AI/tests/test-scripts/test_p4_15_service.py
 import re
+from pathlib import Path
+
 import pytest
 from conftest import FakeBackendClient
 from ai.backend_client import BackendError
@@ -1487,6 +1506,22 @@ def test_uc1_then_uc2(chroma_client, fake_ef, backend, asset_bytes, caplog):
     assert seq == EVENTS + EVENTS
 
 
+P2_ASSETS = Path(__file__).resolve().parents[1] / "test-assets" / "p2-parsers"
+
+
+def test_strategy_follows_file_type(chroma_client, fake_ef):
+    backend = FakeBackendClient({"P1": (P2_ASSETS / "quarterly-safety-report.pdf").read_bytes()})
+    svc = EmbeddingService(chroma_client, fake_ef, backend)
+    svc.embed_document("user", "alice", "P1", 1, "quarterly-safety-report.pdf")
+    items = svc.collection_items("user_alice", "P1")
+    print("pdf ->", {m["strategy"] for m in items["metadatas"]}, sorted(items["ids"]))
+    assert {m["strategy"] for m in items["metadatas"]} == {"recursive_paragraph"}      # pdf
+    assert sorted(items["ids"]) == ["P1:v1:0", "P1:v1:1", "P1:v1:2"]                    # E5: unique across pages
+    md = EmbeddingService(chroma_client, fake_ef, FakeBackendClient({"M1": (P2_ASSETS / "drone-maintenance-guide.md").read_bytes()}))
+    md.embed_document("user", "alice", "M1", 1, "drone-maintenance-guide.md")
+    assert {m["strategy"] for m in md.collection_items("user_alice", "M1")["metadatas"]} == {"recursive_section"}
+
+
 def test_fetch_failure_keeps_previous_version(chroma_client, fake_ef, backend):
     svc = EmbeddingService(chroma_client, fake_ef, backend)
     svc.embed_document("user", "alice", "D1", 1, "greenhouse-policy.md")
@@ -1523,10 +1558,10 @@ cd AI
 UC-1: {'collection': 'user_alice', 'doc_id': 'D1', 'version': 1, 'chunk_count': 4} | versions: {1}
 UC-2: {'collection': 'user_alice', 'doc_id': 'D1', 'version': 2, 'chunk_count': 4} | ids: ['D1:v2:0', 'D1:v2:1', 'D1:v2:2', 'D1:v2:3']
 events: ['embedding.started', 'backend.file_fetched', 'embedding.chunked', 'embedding.deleted', 'embedding.added', 'embedding.verified', 'embedding.started', …, 'embedding.verified']
-4 passed
+5 passed
 ```
 
-- **Dependencies:** P4-12, P4-14, P2 (`parse`), P3 (`chunk`, `recursive_section`) · **Parallel:** no
+- **Dependencies:** P4-12, P4-14, P2 (`parse`), P3 (`chunk`; `recursive_section` and `recursive_paragraph`) · **Parallel:** no
 - **Commit:** `feat(vectorstore): add embedding service [TASK-M1-P4-15]`
 
 ### TASK-M1-P4-16 — AI routes for documents and collections
