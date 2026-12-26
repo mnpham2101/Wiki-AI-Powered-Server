@@ -93,5 +93,27 @@ class UserDocumentStore:
         ids = self.add_chunks(doc_id, version, chunks)
         return {"removed": removed, "added": len(ids), "ids": ids}
 
+    def query(self, text: str, n_results: int = 4, where: dict | None = None) -> list[dict]:
+        hits = chroma_ops.query(self.collection, text, n_results=n_results, where=where)
+        for h in hits:
+            h["collection"] = self.name
+        return hits
+
     def drop(self) -> None:
         chroma_ops.delete_collection(self.client, self.name)
+
+
+class CoreKBStore(UserDocumentStore):
+    """The one shared collection. Same API; owner_type='core', owner_id=''."""
+    owner_type = "core"
+
+    def __init__(self, client: ClientAPI, embedding_function=None):
+        self.client = client
+        self.owner_id = ""
+        self.name = CORE_KB_COLLECTION
+        self.collection = chroma_ops.open_collection(client, self.name, embedding_function)
+
+
+def readable_stores(client: ClientAPI, user_id: str, embedding_function=None) -> list[UserDocumentStore]:
+    """Knowledge Isolation Principle: a user reads their own collection plus core_kb, nothing else."""
+    return [UserDocumentStore(client, user_id, embedding_function), CoreKBStore(client, embedding_function)]
