@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" font-family="Segoe UI, Arial, sans-serif">
+<defs>
+  <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+    <polygon points="0 0, 10 3, 0 6" fill="#19226D"/>
+  </marker>
+  <marker id="arrowhead-orange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+    <polygon points="0 0, 10 3, 0 6" fill="#F37021"/>
+  </marker>
+  <marker id="arrowhead-green" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+    <polygon points="0 0, 10 3, 0 6" fill="#059669"/>
+  </marker>
+  <style>
+    .component-box { stroke: #19226D; stroke-width: 2; fill: #f4f4f6; }
+    .storage-box { stroke: #F37021; stroke-width: 2; fill: #fff4ec; }
+    .agent-box { stroke: #059669; stroke-width: 2; fill: #ecfdf5; }
+    .title-text { font-size: 24px; font-weight: 700; fill: #19226D; }
+    .subtitle-text { font-size: 14px; font-weight: 400; fill: #6B7280; }
+    .label-text { font-size: 13px; font-weight: 500; fill: #3d3d46; }
+    .tech-text { font-size: 12px; fill: #6B7280; font-weight: 400; }
+  </style>
+</defs>
+
+<!-- Title -->
+<text x="20" y="35" class="title-text">Milestone 1: Component Architecture</text>
+<text x="20" y="55" class="subtitle-text">Single-Agent RAG Pipeline with Local AI Harness</text>
+
+<!-- ===== INPUT LAYER ===== -->
+<g>
+  <text x="20" y="95" class="label-text">Input Documents</text>
+
+  <rect x="20" y="110" width="80" height="50" rx="6" class="component-box"/>
+  <text x="30" y="140" class="tech-text">PDF</text>
+
+  <rect x="110" y="110" width="80" height="50" rx="6" class="component-box"/>
+  <text x="120" y="140" class="tech-text">HTML</text>
+
+  <rect x="200" y="110" width="80" height="50" rx="6" class="component-box"/>
+  <text x="210" y="140" class="tech-text">Markdown</text>
+
+  <rect x="290" y="110" width="80" height="50" rx="6" class="component-box"/>
+  <text x="300" y="140" class="tech-text">SVG</text>
+</g>
+
+<path d="M 60 160 L 60 190" stroke="#19226D" stroke-width="2" marker-end="url(#arrowhead)"/>
+
+<!-- ===== PARSING COMPONENT ===== -->
+<g>
+  <rect x="20" y="190" width="350" height="90" rx="8" class="component-box"/>
+  <text x="40" y="215" class="label-text">1. PARSING</text>
+  <text x="40" y="240" class="tech-text">LangChain PyPDFLoader, UnstructuredHTMLLoader</text>
+  <text x="40" y="258" class="tech-text">Python stdlib: Markdown parser, SVG parser</text>
+  <text x="40" y="276" class="tech-text">Output: Structured text documents</text>
+</g>
+
+<path d="M 195 280 L 195 310" stroke="#19226D" stroke-width="2" marker-end="url(#arrowhead)"/>
+
+<!-- ===== CHUNKING COMPONENT ===== -->
+<g>
+  <rect x="20" y="310" width="350" height="90" rx="8" class="component-box"/>
+  <text x="40" y="335" class="label-text">2. CHUNKING</text>
+  <text x="40" y="360" class="tech-text">RecursiveCharacterTextSplitter, TokenTextSplitter</text>
+  <text x="40" y="378" class="tech-text">SemanticChunker for context-aware splitting</text>
+  <text x="40" y="396" class="tech-text">Output: Document chunks with metadata</text>
+</g>
+
+<path d="M 195 400 L 195 430" stroke="#19226D" stroke-width="2" marker-end="url(#arrowhead)"/>
+
+<!-- ===== EMBEDDING COMPONENT ===== -->
+<g>
+  <rect x="20" y="430" width="350" height="90" rx="8" class="component-box"/>
+  <text x="40" y="455" class="label-text">3. EMBEDDING</text>
+  <text x="40" y="480" class="tech-text">OpenAI text-embedding-3-small</text>
+  <text x="40" y="498" class="tech-text">Converts chunks to vector embeddings</text>
+  <text x="40" y="516" class="tech-text">Output: Vector + metadata pairs</text>
+</g>
+
+<path d="M 370 475 L 420 475" stroke="#F37021" stroke-width="2" marker-end="url(#arrowhead-orange)"/>
+
+<!-- ===== STORAGE: CHROMA DB ===== -->
+<g>
+  <rect x="420" y="430" width="200" height="90" rx="8" class="storage-box"/>
+  <text x="440" y="455" class="label-text">CHROMA Vector DB</text>
+  <text x="440" y="480" class="tech-text">Store embeddings + metadata</text>
+  <text x="440" y="498" class="tech-text">Index for similarity search</text>
+  <text x="440" y="516" class="tech-text">Persistent knowledge base</text>
+</g>
+
+<!-- Retrieval from Chroma into RAG -->
+<path d="M 520 430 L 520 300 L 700 300" stroke="#19226D" stroke-width="2" stroke-dasharray="5,5" fill="none" marker-end="url(#arrowhead)"/>
+
+<!-- ===== USER QUERY ===== -->
+<g>
+  <text x="700" y="95" class="label-text">User Query</text>
+  <rect x="700" y="110" width="150" height="50" rx="6" class="component-box"/>
+  <text x="720" y="140" class="tech-text">Question</text>
+</g>
+
+<path d="M 775 160 L 775 220" stroke="#19226D" stroke-width="2" marker-end="url(#arrowhead)"/>
+
+<!-- ===== RAG COMPONENT ===== -->
+<g>
+  <rect x="700" y="220" width="300" height="140" rx="8" class="component-box"/>
+  <text x="720" y="245" class="label-text">4. RAG RETRIEVAL &amp; RANKING</text>
+  <text x="720" y="270" class="tech-text">Vector Similarity Search (Chroma)</text>
+  <text x="720" y="288" class="tech-text">BM25 Keyword Retrieval (lexical match)</text>
+  <text x="720" y="306" class="tech-text">Rank and combine top results</text>
+  <text x="720" y="324" class="tech-text">Output: Ranked context chunks</text>
+  <text x="720" y="342" class="tech-text">+ retrieved docs for grounding</text>
+</g>
+
+<path d="M 850 360 L 850 390" stroke="#19226D" stroke-width="2" marker-end="url(#arrowhead)"/>
+
+<!-- ===== LLM COMPONENT ===== -->
+<g>
+  <rect x="700" y="390" width="300" height="90" rx="8" class="component-box"/>
+  <text x="720" y="415" class="label-text">5. GROUNDED GENERATION</text>
+  <text x="720" y="440" class="tech-text">gpt-4o-mini with retrieved context</text>
+  <text x="720" y="458" class="tech-text">Generate answer based on documents</text>
+  <text x="720" y="476" class="tech-text">Output: Grounded answer + citations</text>
+</g>
+
+<path d="M 850 480 L 850 510" stroke="#059669" stroke-width="2" marker-end="url(#arrowhead-green)"/>
+
+<!-- ===== SINGLE AGENT ORCHESTRATOR ===== -->
+<g>
+  <rect x="700" y="510" width="300" height="100" rx="8" class="agent-box"/>
+  <text x="720" y="535" class="label-text">SINGLE AGENT (Orchestrator)</text>
+  <text x="720" y="560" class="tech-text">Manages query → retrieval → generation flow</text>
+  <text x="720" y="578" class="tech-text">Multi-turn chat without 5-layer hierarchy</text>
+  <text x="720" y="596" class="tech-text">Maintains conversation context</text>
+</g>
+
+<!-- Response arrow back -->
+<path d="M 1000 560 L 1050 560 L 1050 135 L 856 135" stroke="#059669" stroke-width="2" stroke-dasharray="5,5" fill="none" marker-end="url(#arrowhead-green)"/>
+<text x="1058" y="350" class="tech-text" fill="#059669">Response to user</text>
+
+<!-- ===== LEGEND ===== -->
+<g>
+  <text x="20" y="650" class="label-text">Legend:</text>
+
+  <rect x="130" y="635" width="12" height="12" fill="#f4f4f6" stroke="#19226D" stroke-width="1"/>
+  <text x="150" y="644" class="tech-text">Processing component</text>
+
+  <rect x="380" y="635" width="12" height="12" fill="#fff4ec" stroke="#F37021" stroke-width="1"/>
+  <text x="400" y="644" class="tech-text">Data storage</text>
+
+  <rect x="580" y="635" width="12" height="12" fill="#ecfdf5" stroke="#059669" stroke-width="1"/>
+  <text x="600" y="644" class="tech-text">Orchestration layer</text>
+
+  <line x1="850" y1="639" x2="880" y2="639" stroke="#19226D" stroke-width="2" marker-end="url(#arrowhead)"/>
+  <text x="895" y="644" class="tech-text">Data flow</text>
+</g>
+
+</svg>

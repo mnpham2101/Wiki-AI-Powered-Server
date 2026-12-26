@@ -1,9 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 540" width="1152" height="540" font-family="Segoe UI, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 580" width="1152" height="580" font-family="Segoe UI, Arial, sans-serif">
 <title>Pain points and similar products</title>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F37021"/></marker></defs>
-<rect width="1152" height="540" fill="#ffffff"/>
-<text x="8" y="32" font-size="25" fill="#19226D" font-weight="700">Similar products: what they achieve, and the gap</text>
-<text x="652" y="32" font-size="25" fill="#F37021" font-weight="700">What we want in one platform</text>
+<rect width="1152" height="580" fill="#ffffff"/>
+<text x="8" y="20" font-size="16" fill="#6B7280" font-weight="400">For: Multiple teams and departments in enterprises needing shared AI infrastructure with unified control</text>
+<text x="8" y="45" font-size="25" fill="#19226D" font-weight="700">Similar products: what they achieve, and the gap</text>
+<text x="652" y="45" font-size="25" fill="#F37021" font-weight="700">What we want in one platform</text>
 <rect x="3" y="50" width="598" height="114" rx="12" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
 <text x="20" y="84" font-size="26" fill="#19226D" font-weight="700">Jira</text>
 <text x="20" y="118" font-size="21" fill="#3d3d46">Work tracking with AI search, but built around work</text>

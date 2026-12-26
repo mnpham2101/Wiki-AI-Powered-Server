@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 580" width="1152" height="580" font-family="Segoe UI, Arial, sans-serif">
+<defs>
+  <marker id="arrow-orange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+    <polygon points="0 0, 10 3, 0 6" fill="#F37021"/>
+  </marker>
+</defs>
+<rect width="1152" height="580" fill="#ffffff"/>
+
+<text x="20" y="32" font-size="25" fill="#19226D" font-weight="700">Evolution of goals: Milestone 1 to Milestone 2</text>
+<text x="20" y="62" font-size="20" fill="#19226D" font-weight="700">Milestone 1 goals (limits)</text>
+<text x="660" y="62" font-size="20" fill="#F37021" font-weight="700">Milestone 2 goals (targets)</text>
+
+<!-- Row 1 -->
+<rect x="20" y="80" width="480" height="84" rx="10" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="40" y="116" font-size="20" fill="#19226D" font-weight="700">Single layer</text>
+<text x="40" y="144" font-size="17" fill="#3d3d46">AI harness is not separated into layers</text>
+<line x1="502" y1="122" x2="656" y2="122" stroke="#F37021" stroke-width="4" marker-end="url(#arrow-orange)"/>
+<rect x="660" y="80" width="472" height="84" rx="10" fill="#fff4ec" stroke="#F37021" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="680" y="116" font-size="20" fill="#19226D" font-weight="700">Five-layer refactor</text>
+<text x="680" y="144" font-size="17" fill="#3d3d46">AI service reorganised, behaviour unchanged</text>
+
+<!-- Row 2 -->
+<rect x="20" y="178" width="480" height="84" rx="10" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="40" y="214" font-size="20" fill="#19226D" font-weight="700">Single agent</text>
+<text x="40" y="242" font-size="17" fill="#3d3d46">One agent handles every request</text>
+<line x1="502" y1="220" x2="656" y2="220" stroke="#F37021" stroke-width="4" marker-end="url(#arrow-orange)"/>
+<rect x="660" y="178" width="472" height="84" rx="10" fill="#fff4ec" stroke="#F37021" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="680" y="214" font-size="20" fill="#19226D" font-weight="700">Advanced tools agent</text>
+<text x="680" y="242" font-size="17" fill="#3d3d46">Role-aware assistant that calls domain tools</text>
+
+<!-- Row 3 -->
+<rect x="20" y="276" width="480" height="84" rx="10" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="40" y="312" font-size="20" fill="#19226D" font-weight="700">No MCP</text>
+<text x="40" y="340" font-size="17" fill="#3d3d46">Cannot move to another frontend or backend</text>
+<line x1="502" y1="318" x2="656" y2="318" stroke="#F37021" stroke-width="4" marker-end="url(#arrow-orange)"/>
+<rect x="660" y="276" width="472" height="84" rx="10" fill="#fff4ec" stroke="#F37021" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="680" y="312" font-size="20" fill="#19226D" font-weight="700">MCP server and adapter</text>
+<text x="680" y="340" font-size="17" fill="#3d3d46">FastMCP backend, LangChain MCP adapter in AI</text>
+
+<!-- Row 4 -->
+<rect x="20" y="374" width="480" height="84" rx="10" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="40" y="410" font-size="20" fill="#19226D" font-weight="700">Capped to one topic</text>
+<text x="40" y="438" font-size="17" fill="#3d3d46">The AI answers only one subject</text>
+<line x1="502" y1="416" x2="656" y2="416" stroke="#F37021" stroke-width="4" marker-end="url(#arrow-orange)"/>
+<rect x="660" y="374" width="472" height="84" rx="10" fill="#fff4ec" stroke="#F37021" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="680" y="410" font-size="20" fill="#19226D" font-weight="700">Topic guardrail</text>
+<text x="680" y="438" font-size="17" fill="#3d3d46">Admin switches on the topics the AI answers</text>
+
+<!-- Row 5 -->
+<rect x="20" y="472" width="480" height="84" rx="10" fill="#f4f4f6" stroke="#19226D" stroke-width="2"/>
+<text x="40" y="508" font-size="20" fill="#19226D" font-weight="700">No advanced tools for users</text>
+<text x="40" y="536" font-size="17" fill="#3d3d46">Same capability for every user</text>
+<line x1="502" y1="514" x2="656" y2="514" stroke="#F37021" stroke-width="4" marker-end="url(#arrow-orange)"/>
+<rect x="660" y="472" width="472" height="84" rx="10" fill="#fff4ec" stroke="#F37021" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="680" y="508" font-size="20" fill="#19226D" font-weight="700">Workspace isolation, user limits</text>
+<text x="680" y="536" font-size="17" fill="#3d3d46">Per-user limits, usage ledger and tracing</text>
+</svg>
