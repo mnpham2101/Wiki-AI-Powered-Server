@@ -3,6 +3,7 @@ from ai_service.config import get_settings
 from ai_service.logging_setup import setup_logging
 from ai_service.api.routes_chat import router as chat_router
 from ai_service.api.routes_parse import router as parse_router
+from ai_service.api.routes_chunk import router as chunk_router
 
 def create_app() -> FastAPI:
     s = get_settings()
@@ -14,6 +15,7 @@ def create_app() -> FastAPI:
         return {"status": "ok", "service": "ai", "chat_model": s.chat_model}
     app.include_router(chat_router)
     app.include_router(parse_router)
+    app.include_router(chunk_router)
     return app
 
 app = create_app()

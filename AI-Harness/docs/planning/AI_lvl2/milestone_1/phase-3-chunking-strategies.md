@@ -22,7 +22,7 @@ Phase 3 turns parsed documents into **chunks**: small `langchain_core.documents.
 | `code_mixed` | fenced code → `code` chunks via `from_language` by fence tag; images → `image`; prose → `text` | stdlib `re` + the two splitters above |
 | `semantic` | splits where sentence embeddings change sharply | `langchain_experimental.text_splitter.SemanticChunker` — *rag-with-langchain.md "Semantic splitting"; curriculum-reference §4* |
 
-**Scope guard (grading note 2):** we use only the splitters and methods named in the notes, `split_text()` (*rag-with-langchain.md §1.3 table*), and constructor arguments shown there (`chunk_size`, `chunk_overlap`). The *Exceptions* listed below are the only additions. `MarkdownHeaderTextSplitter`, `HTMLHeaderTextSplitter`, `encoding_name=`/`model_name=` on `TokenTextSplitter`, and every other splitter are **not used**.
+**Scope guard (grading note 2):** we use only the splitters and methods named in the notes, `split_text()` (*rag-with-langchain.md §1.3 table*), and constructor arguments shown there (`chunk_size`, `chunk_overlap`). The *Exceptions* listed below are the only additions. `MarkdownHeaderTextSplitter`, `HTMLHeaderTextSplitter`, `model_name=` on `TokenTextSplitter`, and every other splitter are **not used**. `encoding_name=` is used only as the opt-in argument added by TASK-M1-P3-13; the default path stays course-default `gpt2`.
 
 | Exception | Why |
 |---|---|
@@ -67,7 +67,7 @@ Phase 3 never parses files. Tests build `Document`s directly from the mock asset
 | `table_rows` | int | table chunks | `3` (data rows, header excluded) |
 | `token_count` | int | `token` chunks | `100` |
 
-Recommendation for P4's default when embedding an uploaded file: `recursive_section` for `md`/`html`/`web`, `recursive_paragraph` for `pdf`/`svg`. P4 owns that choice and passes it to `chunk()`.
+**Decision** for P4's default when embedding an uploaded file (open question 3, resolved): `recursive_section` for `md`/`html`/`web`, `recursive_paragraph` for `pdf`/`svg`. P4 owns that choice and passes it to `chunk()`.
 
 ### Data-flow diagram
 
@@ -100,6 +100,7 @@ Recommendation for P4's default when embedding an uploaded file: `recursive_sect
 | TASK-M1-P3-10 | Semantic chunking | M1-R13 | AI-03 (retrieval quality), CORE-02 |
 | TASK-M1-P3-11 | Strategy dispatcher | M1-R08…R13 | AI-17 |
 | TASK-M1-P3-12 | `POST /ai/chunk` endpoint | M1-R08…R13 | AI-17, BE↔AI isolation (P0 D1/D3) |
+| TASK-M1-P3-13 | Optional `encoding_name` for token chunking | M1-R11 | AI-17 (token counts matching the embedding model) |
 
 ### Conventions for every task
 
@@ -1550,6 +1551,18 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8002/ai/chunk -ContentType 
 
 ---
 
+### TASK-M1-P3-13 — Optional `encoding_name` for token chunking (M1-R11)
+
+- **Objective:** let callers count tokens with the embedding model's tokenizer instead of the `gpt2` default, without changing default behaviour.
+- **Files:** modify `AI/ai_service/chunking/tokens.py` and `AI/tests/test-scripts/test_chunk_tokens.py`.
+- **Change:** `chunk_by_tokens(documents, chunk_size=100, chunk_overlap=20, encoding_name=None)`. `None` keeps the course-default path (`gpt2`). A name such as `cl100k_base` is passed to `TokenTextSplitter(encoding_name=…)` and `token_count` is counted with `tiktoken.get_encoding(encoding_name)`, so splitter and counter agree. The dispatcher and `POST /ai/chunk` pass it through `params`; an unknown name raises `ValueError`.
+- **Measured:** on `prose_lighthouse.md` at 100/20, `cl100k_base` gives 7 chunks, `token_count` `[100, 100, 100, 100, 100, 100, 36]` (gpt2: last chunk 38).
+- **Tests:** cl100k_base counts and 20-token overlap; invalid encoding raises `ValueError`; dispatcher passes `encoding_name`. Run: `.\.venv\Scripts\python -m pytest AI\tests\test-scripts\test_chunk_tokens.py -s -v` → `4 passed`.
+- **Dependencies:** P3-07 · **Parallel:** no
+- **Commit:** `feat(chunking): add optional encoding_name to token chunking [TASK-M1-P3-13]`
+
+---
+
 ## 3. Contract extensions and requests to other phases
 
 | # | To | Request |
@@ -1563,10 +1576,10 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8002/ai/chunk -ContentType 
 
 ## 4. Open questions
 
-1. **Token encoding.** The course shows `TokenTextSplitter(chunk_size, chunk_overlap)`, whose default tokenizer is `gpt2`. The chat and embedding models use `cl100k_base`/`o200k_base`, so counts differ by about 10 %. Switching needs the untaught `encoding_name=` argument. Keep `gpt2` for M1?
-2. **Offline tiktoken.** The first use downloads the BPE files. Should P0 add `TIKTOKEN_CACHE_DIR=AI/data/tiktoken` (git-ignored) to `.env.example` and a warm-up step to the setup instructions, so later test runs are fully offline?
-3. **Default strategy per file type for P4.** The recommendation is above (§1 Outputs); P4 decides.
-4. **Large tables.** M1 keeps a table whole even when it is longer than `chunk_size`. Row-group splitting with a repeated header is a later improvement.
+1. **Token encoding.** The course shows `TokenTextSplitter(chunk_size, chunk_overlap)`, whose default tokenizer is `gpt2`. The chat and embedding models use `cl100k_base`/`o200k_base`, so counts differ by about 10 %. Switching needs the untaught `encoding_name=` argument. **Resolved:** the default stays `gpt2`; TASK-M1-P3-13 adds an optional `encoding_name` (e.g. `cl100k_base`, the tokenizer of `text-embedding-3-small`) on `chunk_by_tokens`, also reachable through `params` on `POST /ai/chunk`.
+2. **Offline tiktoken.** The first use downloads the BPE files. Should P0 add `TIKTOKEN_CACHE_DIR=AI/data/tiktoken` (git-ignored) to `.env.example` and a warm-up step to the setup instructions, so later test runs are fully offline? **Resolved:** adopted. `TIKTOKEN_CACHE_DIR=AI/data/tiktoken` is in `.env.example` (git-ignored via `AI/data/`) and set by `config.py`; run the tests once online to fill the cache, then they run offline.
+3. **Default strategy per file type for P4.** **Resolved:** adopt the recommendation in §1 Outputs: `recursive_section` for `md`/`html`/`web`, `recursive_paragraph` for `pdf`/`svg`. P4 applies it as the default and passes the strategy to `chunk()`.
+4. **Large tables.** M1 keeps a table whole even when it is longer than `chunk_size`. Row-group splitting with a repeated header is a later improvement. **Resolved:** keep a whole table as one chunk in M1, as `chunk_tables_and_text` already does.
 
 ## 5. Phase 3 done when
 
@@ -1575,5 +1588,5 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8002/ai/chunk -ContentType 
 - [ ] `set(STRATEGIES)` equals the eight §3.7 strategy names; every chunk's metadata passes `is_chroma_safe`.
 - [ ] `POST /ai/chunk` returns 200 with chunks, 422 for an unknown strategy, 400 for bad params.
 - [ ] `-m live` semantic test passes with the course gateway, or skips cleanly when `LLM_BASE_URL`/`EMBEDDING_API_KEY` is empty. No key values appear in code, logs or docs.
-- [ ] No untaught splitter is imported: `Select-String -Path AI\ai\chunking\*.py -Pattern "MarkdownHeaderTextSplitter|HTMLHeaderTextSplitter|encoding_name|model_name"` returns nothing.
-- [ ] 12 commits, one per task, subjects as listed, each ≤ 72 characters.
+- [ ] No untaught splitter is imported: `Select-String -Path AI\ai\chunking\*.py -Pattern "MarkdownHeaderTextSplitter|HTMLHeaderTextSplitter|model_name"` returns nothing; `encoding_name` appears only in `tokens.py` (TASK-M1-P3-13).
+- [ ] 13 commits, one per task, subjects as listed, each ≤ 72 characters.
