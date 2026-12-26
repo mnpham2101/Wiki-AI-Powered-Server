@@ -46,6 +46,17 @@ class AIClient:
         log.info("event=ai.chat.proxied user=%s session=%s turns=%d", user_id, data["session_id"], data["turns"])
         return data
 
+    def embed_document(self, owner_id: str, doc_id: str, version: int, filename: str) -> dict:
+        payload = {"owner_type": "user", "owner_id": owner_id, "doc_id": doc_id,
+                   "version": version, "filename": filename}
+        log.info("event=embedding.requested user=%s doc_id=%s version=%d", owner_id, doc_id, version)
+        try:
+            return self._post("/ai/documents/embed", owner_id, payload)
+        except AIServiceError as exc:
+            log.warning("event=embedding.failed user=%s doc_id=%s status=%d detail=%s",
+                        owner_id, doc_id, exc.status_code, exc.detail)
+            raise
+
 
 def get_ai_client() -> AIClient:
     return AIClient(get_settings().ai_service_url)
