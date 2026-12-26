@@ -1583,10 +1583,12 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8002/ai/chunk -ContentType 
 
 ## 5. Phase 3 done when
 
-- [ ] `.\.venv\Scripts\python -m pytest AI\tests\test-scripts -k "chunk" -s` → **31 passed, 1 deselected** (live), and every test prints each chunk's content and metadata.
-- [ ] Each strategy run logs one `event=chunk.done strategy=… input_docs=… chunks=…` line on logger `ai.chunking`.
-- [ ] `set(STRATEGIES)` equals the eight §3.7 strategy names; every chunk's metadata passes `is_chroma_safe`.
-- [ ] `POST /ai/chunk` returns 200 with chunks, 422 for an unknown strategy, 400 for bad params.
-- [ ] `-m live` semantic test passes with the course gateway, or skips cleanly when `LLM_BASE_URL`/`EMBEDDING_API_KEY` is empty. No key values appear in code, logs or docs.
-- [ ] No untaught splitter is imported: `Select-String -Path AI\ai\chunking\*.py -Pattern "MarkdownHeaderTextSplitter|HTMLHeaderTextSplitter|model_name"` returns nothing; `encoding_name` appears only in `tokens.py` (TASK-M1-P3-13).
-- [ ] 13 commits, one per task, subjects as listed, each ≤ 72 characters.
+- [x] `.\.venv\Scripts\python -m pytest AI\tests\test-scripts -k "chunk" -s` → **34 passed** (31 planned + 3 for `encoding_name`; the live test is deselected), and every test prints each chunk's content and metadata.
+- [x] Each strategy run logs one `event=chunk.done strategy=… input_docs=… chunks=…` line on logger `ai.chunking`.
+- [x] `set(STRATEGIES)` equals the eight §3.7 strategy names; every chunk's metadata passes `is_chroma_safe`.
+- [x] `POST /ai/chunk` returns 200 with chunks, 422 for an unknown strategy, 400 for bad params.
+- [x] `-m live` semantic test passes with the course gateway, or skips cleanly when `LLM_BASE_URL`/`EMBEDDING_API_KEY` is empty. No key values appear in code, logs or docs.
+- [x] No untaught splitter is imported: `Select-String -Path AI\ai\chunking\*.py -Pattern "MarkdownHeaderTextSplitter|HTMLHeaderTextSplitter|model_name"` returns nothing; `encoding_name` appears only in `tokens.py` (TASK-M1-P3-13).
+- [x] 13 task commits, one per task, subjects as listed, each ≤ 72 characters.
+
+**Status: Done (2026-12-26).** Reports: [Phase3_Overall_report.md](../../../reports/Phase3_Overall_report.md). The live semantic test skips cleanly without `EMBEDDING_API_KEY` and was not run against the gateway.
