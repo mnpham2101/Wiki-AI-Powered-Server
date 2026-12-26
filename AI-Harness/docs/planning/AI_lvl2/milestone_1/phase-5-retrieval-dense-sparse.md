@@ -1024,11 +1024,15 @@ Then the whole AI suite (`..\.venv\Scripts\python -m pytest` in `AI/`) must stay
 
 ## 8. Phase 5 done when
 
-- [ ] `AI/ai/retrieval/` exists with `models.py`, `scope.py`, `dense.py`, `sparse.py`, `service.py`, and `retrieve` is importable from `ai.retrieval`.
-- [ ] Offline tests pass: corpus, scope, dense, sparse, service, API (`-s` prints every ranked list with scores).
-- [ ] Isolation matrix passes for both strategies: alice never receives a `b0b…` chunk, bob never an `a11ce…` chunk, and both receive the core holiday chunk.
-- [ ] S1/S4 (rare codes) are found by sparse; P1 (zero-overlap paraphrase) returns `[]` from sparse.
-- [ ] `event=retrieve.done strategy=… user=… k=… results=…` appears once per call in the `ai.retrieval` log.
-- [ ] `POST /ai/retrieve` returns `{"results": [{"content", "metadata", "score"}]}`; bad bodies give 422, bad filters 400.
-- [ ] Live test passes when `LLM_BASE_URL` and `EMBEDDING_API_KEY` are set, or is skipped and the P0-07 blocker is still recorded.
-- [ ] Whole `AI/` suite green; 8 commits, each with `[TASK-M1-P5-nn]` in the subject.
+- [x] `AI/ai/retrieval/` exists with `models.py`, `scope.py`, `dense.py`, `sparse.py`, `service.py`, and `retrieve` is importable from `ai.retrieval`.
+- [x] Offline tests pass: corpus, scope, dense, sparse, service, API (`-s` prints every ranked list with scores).
+- [x] Isolation matrix passes for both strategies: alice never receives a `b0b…` chunk, bob never an `a11ce…` chunk, and both receive the core holiday chunk.
+- [x] S1/S4 (rare codes) are found by sparse; P1 (zero-overlap paraphrase) returns `[]` from sparse.
+- [x] `event=retrieve.done strategy=… user=… k=… results=…` appears once per call in the `ai.retrieval` log.
+- [x] `POST /ai/retrieve` returns `{"results": [{"content", "metadata", "score"}]}`; bad bodies give 422, bad filters 400.
+- [x] Live test passes when `LLM_BASE_URL` and `EMBEDDING_API_KEY` are set, or is skipped and the P0-07 blocker is still recorded.
+- [x] Whole `AI/` suite green; 8 commits, each with `[TASK-M1-P5-nn]` in the subject.
+
+**Status: ✅ COMPLETE** (2026-12-27). Reports: [Phase5_Overall_report.md](../../../reports/Phase5_Overall_report.md).
+
+**Implementation notes.** The code package is `ai_service` (the plan text says `ai`); the user-id rule and `core_kb` name are reused from `ai_service/vectorstore/store.py`; `retrieve()` converts Chroma's `InvalidArgumentError` into `ValueError`; the route reuses `api/deps.get_chroma_client`. 58 offline tests and 3 live tests pass.
