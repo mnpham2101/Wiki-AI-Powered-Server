@@ -29,9 +29,9 @@ def default_parse(path: Path) -> list[Document]:
     return parse(str(path))
 
 
-def default_chunk(documents: list[Document], strategy: str) -> list[Document]:
+def default_chunk(documents: list[Document], strategy: str, **params) -> list[Document]:
     from ai_service.chunking.dispatcher import chunk
-    return chunk(documents, strategy)
+    return chunk(documents, strategy, **params)
     # P3 restarts chunk_index per input Document (each PDF page); the store's add_chunks()
     # renumbers 0..n-1 across the whole document, so chunk ids stay unique.
 
@@ -52,7 +52,8 @@ class EmbeddingService:
         raise ValueError(f"unknown owner_type {owner_type!r}")
 
     def embed_document(self, owner_type: str, owner_id: str, doc_id: str, version: int, filename: str,
-                       source_user_id: str | None = None) -> dict:
+                       source_user_id: str | None = None, chunk_size: int | None = None,
+                       chunk_overlap: int | None = None) -> dict:
         store = self.store_for(owner_type, owner_id)
         log.info("event=embedding.started collection=%s doc_id=%s version=%d filename=%s",
                  store.name, doc_id, version, filename)
@@ -62,8 +63,12 @@ class EmbeddingService:
             path.write_bytes(data)
             documents = self.parse_fn(path)
             strategy = self.strategy or strategy_for(documents)
-            chunks = self.chunk_fn(documents, strategy)
-        log.info("event=embedding.chunked doc_id=%s strategy=%s chunks=%d", doc_id, strategy, len(chunks))
+            params = {k: v for k, v in (("chunk_size", chunk_size), ("chunk_overlap", chunk_overlap))
+                      if v is not None}
+            chunks = self.chunk_fn(documents, strategy, **params)
+        log.info("event=embedding.chunked doc_id=%s strategy=%s chunks=%d chunk_size=%s chunk_overlap=%s",
+                 doc_id, strategy, len(chunks), params.get("chunk_size", "default"),
+                 params.get("chunk_overlap", "default"))
         if not chunks:
             raise EmptyDocumentError(f"{filename}: no text to embed")
         result = store.replace_document(doc_id, version, chunks)
