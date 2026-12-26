@@ -2205,7 +2205,7 @@ All open questions are resolved by accepting the recommendations:
 - [x] Chunk-size tests P4-21…23 pass: default = 1 chunk for the greenhouse files, `chunk_size=200` = 4, `chunk_size=100` = 11 (§1 "Chunk counts").
 - [x] Isolation test P4-13 passes: Alice's readable stores return only `user_alice` and `core_kb` chunks.
 - [x] Only the Chroma APIs taught in Chroma §1.1–1.9 are used: `PersistentClient`, `EphemeralClient`, `heartbeat`, `get_or_create_collection`, `create_collection`, `get_collection`, `list_collections`, `delete_collection`, `count`, `peek`, `get`, `add`, `update`, `upsert`, `delete`, `query`, `where`, `where_document`, `OpenAIEmbeddingFunction`.
-- [x] `AI/data/chroma/` exists after a manual run and is git-ignored; `GET /ai/collections` lists `user_<id>` collections with counts.
+- [ ] `AI/data/chroma/` exists after a manual run and is git-ignored; `GET /ai/collections` lists `user_<id>` collections with counts.
 - [x] 24 commits, one per task, each subject ending in `[TASK-M1-P4-nn]`.
 
-**Status: ✅ COMPLETE** (2026-12-27)
+**Status: ✅ COMPLETE** (2026-12-27), except the manual-run item above: not done yet (`AI/data/chroma/` is created by `connect()` on the first real request; all tests use temporary folders).

@@ -239,7 +239,7 @@ Each point was checked against the code.
 - **Short documents give one chunk with the default sizes** (1000 characters). Retrieval is then as coarse as whole-document search. Chunk counts: `greenhouse-policy-v1.md` gives 1 chunk by default, 4 with `chunk_size=200`, 11 with `chunk_size=100`
 - **No authentication inside the store, and no write guard on `core_kb`.** The store trusts the `user_id` it is given
 - **Open issue: one flaky failure.** In four separate runs of `test_p4_13_isolation.py` alone, one run failed in `test_both_users_read_core_kb` with `chromadb.errors.InternalError: Error creating hnsw segment reader: Nothing found on disk`. The next three runs passed. The cause is **not known**. It did not happen in the runs for this report, but it is not fixed (see [Phase 4.2](Phase4_2_Stores_report.md))
-- **The manual check is not done.** `AI/data/chroma` does not exist on this machine yet, so a run of the real service against the folder (`GET /ai/collections`) was not done for this report
+- **The manual check is not done.** `AI/data/chroma` does not exist on this machine yet. Installing `chromadb` does not create it: `connect()` makes the folder (`mkdir`) on the first real request, through `get_chroma_client()`. Every test uses a temporary folder, so no run has created it. A run of the real service against the folder (`GET /ai/collections`) was not done. The matching item in the plan's "done when" list is unticked
 
 ---
 
