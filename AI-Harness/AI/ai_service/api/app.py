@@ -5,6 +5,7 @@ from ai_service.api.routes_chat import router as chat_router
 from ai_service.api.routes_parse import router as parse_router
 from ai_service.api.routes_chunk import router as chunk_router
 from ai_service.api.routes_documents import router as documents_router
+from ai_service.api.routes_retrieve import router as retrieve_router
 
 def create_app() -> FastAPI:
     s = get_settings()
@@ -18,6 +19,7 @@ def create_app() -> FastAPI:
     app.include_router(parse_router)
     app.include_router(chunk_router)
     app.include_router(documents_router)
+    app.include_router(retrieve_router)
     return app
 
 app = create_app()
