@@ -68,3 +68,30 @@ class UserDocumentStore:
             d["versions"].add(m["version"])
             d["chunks"] += 1
         return [{**d, "versions": sorted(d["versions"])} for d in sorted(docs.values(), key=lambda d: d["doc_id"])]
+
+    def update_chunk(self, item_id: str, *, text: str | None = None, metadata: dict | None = None) -> None:
+        current = self.collection.get(ids=[item_id], include=["metadatas"])
+        if not current["ids"]:
+            raise KeyError(item_id)
+        meta = None
+        if metadata:
+            meta = {**current["metadatas"][0], **metadata,
+                    "owner_type": self.owner_type, "owner_id": self.owner_id}
+        chroma_ops.update_items(self.collection, [item_id],
+                                documents=[text] if text is not None else None,
+                                metadatas=[meta] if meta else None)
+
+    def delete_document(self, doc_id: str) -> int:
+        n = len(self.collection.get(where={"doc_id": doc_id}, include=["metadatas"])["ids"])
+        if n:
+            self.collection.delete(where={"doc_id": doc_id})
+        log.info("event=embedding.deleted collection=%s doc_id=%s removed=%d", self.name, doc_id, n)
+        return n
+
+    def replace_document(self, doc_id: str, version: int, chunks: list[Document]) -> dict:
+        removed = self.delete_document(doc_id)
+        ids = self.add_chunks(doc_id, version, chunks)
+        return {"removed": removed, "added": len(ids), "ids": ids}
+
+    def drop(self) -> None:
+        chroma_ops.delete_collection(self.client, self.name)
