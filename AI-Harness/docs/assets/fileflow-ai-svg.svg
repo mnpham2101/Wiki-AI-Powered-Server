@@ -6,7 +6,7 @@
 <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a" text-anchor="start">Inside the AI harness — SVG (.svg)</text>
 <text x="24" y="56" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Orange = EMBEDDING_API_KEY (text-embedding-3-small). Blue = LLM_API_KEY (gpt-4o-mini). The same embedding model is used for chunks and for questions.</text>
 <text x="24" y="88" font-size="11" font-weight="700" fill="#64748b" text-anchor="start">INGEST  (runs when the user approves the file)</text>
-<rect x="24" y="110" width="200" height="92" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+<rect x="24" y="110" width="200" height="92" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
 <text x="34" y="130" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Fetch file</text>
 <text x="34" y="146" font-size="12" font-weight="400" fill="#334155" text-anchor="start">BackendClient (P4)</text>
 <text x="34" y="162" font-size="12" font-weight="400" fill="#334155" text-anchor="start">GET /api/files/{doc_id}/content</text>
@@ -20,14 +20,14 @@
 <text x="510" y="146" font-size="12" font-weight="400" fill="#334155" text-anchor="start">recursive_paragraph</text>
 <text x="510" y="162" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(chosen by file type, P4)</text>
 <text x="510" y="178" font-size="12" font-weight="400" fill="#334155" text-anchor="start">short text -&gt; 1 chunk</text>
-<rect x="738" y="110" width="200" height="92" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+<rect x="738" y="110" width="200" height="92" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
 <text x="748" y="130" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Embed each chunk</text>
 <text x="748" y="146" font-size="12" font-weight="400" fill="#334155" text-anchor="start">OpenAIEmbeddingFunction</text>
 <text x="748" y="162" font-size="12" font-weight="400" fill="#334155" text-anchor="start">text-embedding-3-small</text>
 <text x="748" y="178" font-size="12" font-weight="400" fill="#334155" text-anchor="start">1536 numbers per chunk</text>
 <rect x="738" y="202" width="200" height="5" fill="#ea580c"/>
 <text x="838" y="222" font-size="11" font-weight="700" fill="#ea580c" text-anchor="middle">EMBEDDING_API_KEY</text>
-<rect x="976" y="110" width="200" height="92" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+<rect x="976" y="110" width="200" height="92" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
 <text x="986" y="130" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Store in Chroma</text>
 <text x="986" y="146" font-size="12" font-weight="400" fill="#334155" text-anchor="start">collection user_&lt;id&gt;</text>
 <text x="986" y="162" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(core_kb for accepted docs)</text>
@@ -42,17 +42,17 @@
 <text x="420" y="104" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 2</text>
 <rect x="622" y="92" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="658" y="104" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 3</text>
-<rect x="146" y="92" width="72" height="16" rx="8" fill="#64748b"/>
+<rect x="146" y="92" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="182" y="104" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
-<rect x="860" y="92" width="72" height="16" rx="8" fill="#64748b"/>
+<rect x="860" y="92" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="896" y="104" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
-<rect x="1098" y="92" width="72" height="16" rx="8" fill="#64748b"/>
+<rect x="1098" y="92" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="1134" y="104" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
-<rect x="24" y="292" width="1152" height="54" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+<rect x="24" y="292" width="1152" height="54" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
 <text x="600" y="316" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">Chroma vector store (AI/data/chroma)  —  user_&lt;id&gt; collection + core_kb collection</text>
 <text x="600" y="335" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">each item: chunk text + vector + metadata (source, page, section, doc_id, version, ...)   |   cosine distance</text>
 <line x1="1076" y1="207" x2="1076" y2="292" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="1076" y="247" font-size="11" font-weight="400" fill="#334155" text-anchor="end">add / replace by doc_id</text>
+<text x="1066" y="247" font-size="11" font-weight="400" fill="#334155" text-anchor="end">add / replace by doc_id</text>
 <text x="24" y="382" font-size="11" font-weight="700" fill="#64748b" text-anchor="start">ASK  (runs for every question)</text>
 <rect x="24" y="414" width="162" height="92" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
 <text x="34" y="434" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">User prompt</text>
@@ -91,8 +91,8 @@
 <line x1="582" y1="460" x2="618" y2="460" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
 <line x1="780" y1="460" x2="816" y2="460" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
 <line x1="978" y1="460" x2="1014" y2="460" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<line x1="501" y1="346" x2="501" y2="414" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="501" y="378" font-size="11" font-weight="400" fill="#334155" text-anchor="start">query by vector</text>
+<line x1="450" y1="346" x2="450" y2="414" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="458" y="378" font-size="11" font-weight="400" fill="#334155" text-anchor="start">query by vector</text>
 <rect x="504" y="396" width="72" height="16" rx="8" fill="#64748b"/>
 <text x="540" y="408" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 5</text>
 <rect x="108" y="396" width="72" height="16" rx="8" fill="#64748b"/>
@@ -113,7 +113,7 @@
 <text x="24" y="640" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Why both models: the embedding model finds the right chunks; it cannot write. The chat model writes the answer, but only from the chunks it is given.</text>
 <text x="24" y="660" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Parse and chunk need no key. Parse reads the file; chunk cuts it. Only `semantic` chunking would call the embedding model.</text>
 <rect x="24" y="725" width="16" height="12" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
-<text x="46" y="736" font-size="11" font-weight="400" fill="#334155" text-anchor="start">implemented and reported</text>
+<text x="46" y="736" font-size="11" font-weight="400" fill="#334155" text-anchor="start">implemented</text>
 <rect x="194" y="725" width="16" height="12" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3"/>
-<text x="216" y="736" font-size="11" font-weight="400" fill="#334155" text-anchor="start">planned, to be implemented and reported later</text>
+<text x="216" y="736" font-size="11" font-weight="400" fill="#334155" text-anchor="start">planned, not implemented yet</text>
 </svg>

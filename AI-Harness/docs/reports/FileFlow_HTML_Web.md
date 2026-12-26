@@ -20,12 +20,12 @@ Three programs take part. The **frontend** (React) is what the user touches. The
 |------|-----------|------|--------------|--------|
 | 1 | Frontend → Backend | `POST /api/files` (multipart) | The user picks `handbook.html` in MaterialsTab. The request carries `X-User-Id` | ✅ Phase 1A |
 | 2 | Backend → Frontend | `DocumentOut` | The backend checks the extension and size, saves the file under `Knowledge/User-Workspace/<user>/uploads/`, writes a `documents` row (`version 1`, `status uploaded`) and returns `doc_id` | ✅ Phase 1A |
-| 3 | Frontend → Backend | `POST /api/files/{doc_id}/approve-embedding` | The user clicks **Approve for embedding** | ⏳ Phase 4 (route), Phase 6 (button) |
-| 4 | Backend → AI | `POST /ai/documents/embed` | `ai_client.embed_document()` sends `{owner_type, owner_id, doc_id, version, filename}`. No file bytes travel here | ⏳ Phase 4 |
-| 5 | AI → Backend | `GET /api/files/{doc_id}/content` | The AI service fetches the stored bytes, sending the owner's `X-User-Id` | ⏳ Phase 4 (route ✅ Phase 1A) |
-| 6 | inside AI | parse → chunk → embed → store | See the AI harness diagram below | parse ✅ P2 · chunk ✅ P3 · embed, store ⏳ P4 |
-| 7 | AI → Backend | `{collection, doc_id, version, chunk_count}` | The AI service reports the result | ⏳ Phase 4 |
-| 8 | Backend → Frontend | `status = embedded` | The backend updates the document status and answers the click | ⏳ Phase 4 |
+| 3 | Frontend → Backend | `POST /api/files/{doc_id}/approve-embedding` | The user clicks **Approve for embedding** | ✅ Phase 4 (route) · ⏳ Phase 6 (button) |
+| 4 | Backend → AI | `POST /ai/documents/embed` | `ai_client.embed_document()` sends `{owner_type, owner_id, doc_id, version, filename}`. No file bytes travel here | ✅ Phase 4 |
+| 5 | AI → Backend | `GET /api/files/{doc_id}/content` | The AI service fetches the stored bytes, sending the owner's `X-User-Id` | ✅ Phase 4 (route from Phase 1A) |
+| 6 | inside AI | parse → chunk → embed → store | See the AI harness diagram below | parse ✅ P2 · chunk ✅ P3 · embed, store ✅ P4 |
+| 7 | AI → Backend | `{collection, doc_id, version, chunk_count}` | The AI service reports the result | ✅ Phase 4 |
+| 8 | Backend → Frontend | `status = embedded` | The backend updates the document status and answers the click | ✅ Phase 4 |
 | 9 | Frontend → Backend | `POST /api/ask` | The user types a question in the prompt panel | ⏳ Phase 6 |
 | 10 | Backend → AI | `POST /ai/rag/query` | `ai_client` forwards `{user_id, question, strategy, k}` | ⏳ Phase 6 |
 | 11 | AI → Backend | `{answer, sources}` | Inside AI: embed the question, search Chroma, build the prompt, call the chat model | ⏳ Phases 5 and 6 |
@@ -73,11 +73,11 @@ The course gateway issues keys per model, so the chat key is refused on `/embedd
 | 1B | LLM client, the two keys, backend proxy pattern | ✅ Done | [Phase1B_Overall_report.md](Phase1B_Overall_report.md) |
 | 2 | Parse the file into `Document`s | ✅ Done | [Phase2_2_HTML_Parser_report.md](Phase2_2_HTML_Parser_report.md) · [Phase2_Overall_report.md](Phase2_Overall_report.md) |
 | 3 | Cut the `Document`s into chunks | ✅ Done | [Phase3_Overall_report.md](Phase3_Overall_report.md) · [Phase3_2_Section_report.md](Phase3_2_Section_report.md) |
-| 4 | Embed the chunks and store them in Chroma | ⏳ Not yet | T.B.D |
+| 4 | Embed the chunks and store them in Chroma | ✅ Implemented | Report T.B.D · plan: [phase-4-chroma-vector-store.md](../planning/AI_lvl2/milestone_1/phase-4-chroma-vector-store.md) |
 | 5 | Retrieve chunks for a question | ⏳ Not yet | T.B.D |
 | 6 | Build the answer and run the two use cases | ⏳ Not yet | T.B.D |
 
-Legend: ✅ implemented and reported · ⏳ to be implemented and reported later.
+Legend: ✅ implemented (a report link is given where the report exists; the Phase 4 report is T.B.D) · ⏳ not implemented yet.
 
 ### Phase 1A — Upload and storage (backend) ✅
 
@@ -87,7 +87,7 @@ The backend receives the file at `POST /api/files`, and only the owner can see i
 2. **Validate.** The extension must be one of `.md .txt .pdf .html .svg`; a bad name gives 400, a file over `MAX_UPLOAD_SIZE_MB` gives 413, and a duplicate name gives 409.
 3. **Store.** The file is saved to `Knowledge/User-Workspace/<user_id>/uploads/<filename>`. A SQLite `documents` row records `doc_id`, `version=1` and `status=uploaded`; the action is logged as `event=file.uploaded`.
 4. **Replace.** `PUT /api/files/{doc_id}` keeps the same extension, moves the old file to `archive/v<N>/`, raises `version`, and resets `status` to `uploaded`.
-5. **Serve.** `GET /api/files/{doc_id}/content` returns the raw bytes to the owner. Phase 4 will use it so the AI service can read the file.
+5. **Serve.** `GET /api/files/{doc_id}/content` returns the raw bytes to the owner. Phase 4 uses it so the AI service can read the file.
 
 Details: [Phase1A3_Files_report.md](Phase1A3_Files_report.md). Nothing in Phase 1A reads the file's text.
 
@@ -96,7 +96,7 @@ Details: [Phase1A3_Files_report.md](Phase1A3_Files_report.md). Nothing in Phase 
 Phase 1B gives the AI service its connection to the models and gives the backend a safe way to call the AI service.
 
 - `get_chat_model()` uses `LLM_API_KEY` and `CHAT_MODEL`; `get_embeddings()` and `get_chroma_embedding_function()` use `EMBEDDING_API_KEY` and `EMBEDDING_MODEL`. All use `LLM_BASE_URL`, the course gateway.
-- The backend never imports AI code. `AIClient` posts to the AI service over HTTP, and `POST /api/chat` is the working example. Phase 4 and Phase 6 will add `embed_document` and `ask` to the same client.
+- The backend never imports AI code. `AIClient` posts to the AI service over HTTP, and `POST /api/chat` is the working example. Phase 4 added `embed_document` to the same client; Phase 6 will add `ask`.
 - Offline fakes (`FakeEmbeddings`, `FakeChatModel`) let every later test run without a key.
 
 Details: [Phase1B_Overall_report.md](Phase1B_Overall_report.md) · [Phase1B1_LLM_Connection_report.md](Phase1B1_LLM_Connection_report.md) · [Phase1B3_Backend_Proxy_report.md](Phase1B3_Backend_Proxy_report.md).
@@ -114,7 +114,7 @@ Details: [Phase1B_Overall_report.md](Phase1B_Overall_report.md) · [Phase1B1_LLM
 
 **Web page.** `parse_website(url)` ([web_parser.py](../../AI/ai_service/parsers/web_parser.py)) downloads a page with `requests.request("GET", …)` and passes the markup to the same extractor. It adds `url`, `domain` and `fetch_date` to the metadata. It refuses private addresses, follows at most 5 redirects, accepts only HTML and stops at 5 MiB; every fetch failure is a `FetchError`. It is reached through `parse(url)` and `POST /ai/parse` with `{"url": …}`.
 
-**Important for this flow:** the upload and approve-embedding flow handles **stored files only**. Phase 1A accepts `.md .txt .pdf .html .svg` uploads, and the Phase 4 plan has the AI service fetch the stored bytes and parse a temporary file. No step in the plans takes a URL. A saved `.html` copy of a site can be uploaded and is parsed by `parse_html` (without `url` and `domain`); embedding a **live URL** is T.B.D. Details: [Phase2_2_HTML_Parser_report.md](Phase2_2_HTML_Parser_report.md).
+**Important for this flow:** the upload and approve-embedding flow handles **stored files only**. Phase 1A accepts `.md .txt .pdf .html .svg` uploads, and Phase 4 has the AI service fetch the stored bytes and parse a temporary file. No step in the flow takes a URL. A saved `.html` copy of a site can be uploaded and is parsed by `parse_html` (without `url` and `domain`); embedding a **live URL** is T.B.D. Details: [Phase2_2_HTML_Parser_report.md](Phase2_2_HTML_Parser_report.md).
 
 ### Phase 3 — Chunking ✅
 
@@ -127,11 +127,11 @@ The strategy is `recursive_section` (Phase 4 chooses it for `html` and `web`). `
 
 **Result for `harbor-ops-handbook.html`:** 1 chunk, 498 characters (below 1000), `section = ""`, `page = 0`, `title` kept. A longer page gives several chunks cut at spaces, so a chunk can end between two words of a sentence. Details: [Phase3_Overall_report.md](Phase3_Overall_report.md) · [Phase3_2_Section_report.md](Phase3_2_Section_report.md) · [Phase3_2_Paragraph_report.md](Phase3_2_Paragraph_report.md).
 
-**Strategy by file type (resolved).** The Phase 4 plan (P4-15) chooses the Phase 3 strategy from the `file_type` that the parser sets: `recursive_section` for `md`, `html` and `web`, `recursive_paragraph` for `pdf` and `svg`, and `recursive_section` for anything else. `EmbeddingService(strategy=...)` can override it for every file. The rule is in the plans only; the code is written when Phase 4 is implemented.
+**Strategy by file type (resolved).** Phase 4 (`EmbeddingService` in [service.py](../../AI/ai_service/vectorstore/service.py)) chooses the Phase 3 strategy from the `file_type` that the parser sets: `recursive_section` for `md`, `html` and `web`, `recursive_paragraph` for `pdf` and `svg`, and `recursive_section` for anything else. `EmbeddingService(strategy=...)` can override it for every file, and the embed request can set `chunk_size` and `chunk_overlap` (otherwise the strategy defaults apply).
 
 ### Phase 4 — Embedding and Chroma storage
 
-*To be implemented and reported later.* Plan: [phase-4-chroma-vector-store.md](../planning/AI_lvl2/milestone_1/phase-4-chroma-vector-store.md). Report: T.B.D.
+*Implemented. Report: T.B.D.* Plan: [phase-4-chroma-vector-store.md](../planning/AI_lvl2/milestone_1/phase-4-chroma-vector-store.md). `POST /api/files/{doc_id}/approve-embedding` calls the AI service (`POST /ai/documents/embed`). The service fetches the stored file through the backend, parses it, chunks it with the strategy chosen for its file type, embeds the chunks and replaces any earlier version of the document in the owner's Chroma collection `user_<id>`; it then reads the chunks back and logs their ids and versions. The embed request may carry optional `chunk_size` and `chunk_overlap`; without them the strategy defaults apply (`recursive_section` 1000/0, `recursive_paragraph` 1000/200). The backend route does not pass them yet. The Approve button in the frontend (Phase 6) is still missing.
 
 ### Phase 5 — Retrieval (dense and sparse)
 

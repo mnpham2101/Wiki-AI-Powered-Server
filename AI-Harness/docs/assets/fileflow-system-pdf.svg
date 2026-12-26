@@ -22,27 +22,27 @@
 <text x="472" y="180" font-size="12" font-weight="400" fill="#334155" text-anchor="start">SQLite row, status=uploaded</text>
 <line x1="312" y1="142" x2="462" y2="142" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
 <text x="387" y="137" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">1  multipart file</text>
-<line x1="462" y1="190" x2="312" y2="190" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="387" y="185" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">2  DocumentOut</text>
+<line x1="462" y1="164" x2="312" y2="164" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="387" y="159" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">2  DocumentOut</text>
 <text x="36" y="252" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">A.  Approve for embedding</text>
 <rect x="36" y="262" width="276" height="62" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
 <text x="46" y="282" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Approve for embedding button</text>
 <text x="46" y="298" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(MaterialsTab)</text>
 <rect x="234" y="244" width="72" height="16" rx="8" fill="#64748b"/>
 <text x="270" y="256" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 6</text>
-<rect x="462" y="262" width="276" height="78" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+<rect x="462" y="262" width="276" height="78" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
 <text x="472" y="282" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">POST /api/files/{doc_id}/</text>
 <text x="472" y="298" font-size="12" font-weight="400" fill="#334155" text-anchor="start">approve-embedding</text>
 <text x="472" y="314" font-size="12" font-weight="400" fill="#334155" text-anchor="start">ai_client.embed_document()</text>
-<rect x="660" y="244" width="72" height="16" rx="8" fill="#64748b"/>
+<rect x="660" y="244" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="696" y="256" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
-<rect x="888" y="262" width="276" height="118" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+<rect x="888" y="262" width="276" height="158" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
 <text x="898" y="282" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">POST /ai/documents/embed</text>
 <text x="898" y="298" font-size="12" font-weight="400" fill="#334155" text-anchor="start">EmbeddingService.embed_document()</text>
 <text x="898" y="314" font-size="12" font-weight="400" fill="#334155" text-anchor="start">6  fetch -&gt; parse -&gt; chunk -&gt;</text>
 <text x="898" y="330" font-size="12" font-weight="400" fill="#334155" text-anchor="start">embed -&gt; store in Chroma</text>
 <text x="898" y="346" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(see the AI harness diagram)</text>
-<rect x="1086" y="244" width="72" height="16" rx="8" fill="#64748b"/>
+<rect x="1086" y="244" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="1122" y="256" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
 <line x1="312" y1="292" x2="462" y2="292" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
 <text x="387" y="287" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">3  click</text>
@@ -53,10 +53,10 @@
 <text x="472" y="408" font-size="12" font-weight="400" fill="#334155" text-anchor="start">returns the stored file bytes</text>
 <line x1="888" y1="400" x2="738" y2="400" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
 <text x="813" y="395" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">5  GET file bytes</text>
-<line x1="888" y1="362" x2="738" y2="330" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="813" y="344" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">7  {chunk_count}</text>
-<line x1="462" y1="318" x2="312" y2="318" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="387" y="332" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">8  status = embedded</text>
+<line x1="888" y1="326" x2="738" y2="326" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="813" y="321" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">7  {chunk_count}</text>
+<line x1="462" y1="313" x2="312" y2="313" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="387" y="327" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">8  status = embedded</text>
 <text x="36" y="482" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">B.  Ask a question</text>
 <rect x="36" y="492" width="276" height="62" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
 <text x="46" y="512" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Prompt panel</text>
@@ -80,15 +80,15 @@
 <text x="387" y="517" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">9  question</text>
 <line x1="738" y1="522" x2="888" y2="522" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
 <text x="813" y="517" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">10  question + user_id</text>
-<line x1="888" y1="582" x2="738" y2="560" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="813" y="569" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">11  {answer, sources}</text>
-<line x1="462" y1="552" x2="312" y2="552" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="387" y="566" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">12  answer + sources</text>
+<line x1="888" y1="556" x2="738" y2="556" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="813" y="551" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">11  {answer, sources}</text>
+<line x1="462" y1="542" x2="312" y2="542" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="387" y="556" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">12  answer + sources</text>
 <rect x="36" y="584" width="276" height="52" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
 <text x="46" y="604" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Chat today: POST /api/chat (P1B)</text>
 <text x="46" y="620" font-size="12" font-weight="400" fill="#334155" text-anchor="start">-&gt; POST /ai/chat, no documents</text>
 <rect x="24" y="668" width="16" height="12" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
-<text x="46" y="679" font-size="11" font-weight="400" fill="#334155" text-anchor="start">implemented and reported</text>
+<text x="46" y="679" font-size="11" font-weight="400" fill="#334155" text-anchor="start">implemented</text>
 <rect x="194" y="668" width="16" height="12" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3"/>
-<text x="216" y="679" font-size="11" font-weight="400" fill="#334155" text-anchor="start">planned, to be implemented and reported later</text>
+<text x="216" y="679" font-size="11" font-weight="400" fill="#334155" text-anchor="start">planned, not implemented yet</text>
 </svg>
