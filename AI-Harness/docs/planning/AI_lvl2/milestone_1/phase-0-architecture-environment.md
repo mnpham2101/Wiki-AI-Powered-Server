@@ -308,7 +308,7 @@ Factories in `AI/ai/llm/client.py` (exact signatures: [Phase 1B](phase-1b-ai-con
 | X4 | Which paths `POST /ai/parse` may read | Only under `Knowledge/` and `AI/tests/test-assets/`; anything else → 403. |
 | X5 | Web fetch call | `requests.request("GET", …)` as taught (course note §3.4); tests mock `requests.request`. |
 | X6 | HTML boilerplate (nav/footer) | Kept in M1; no boilerplate-stripping tool is taught. |
-| X7 | `TokenTextSplitter` encoding | Course default (`gpt2`); no `encoding_name=`. History trimming in P1B uses `tiktoken.encoding_for_model` as taught. |
+| X7 | `TokenTextSplitter` encoding | Course default (`gpt2`); `encoding_name=` only as the optional argument of `chunk_by_tokens` (TASK-M1-P3-13). History trimming in P1B uses `tiktoken.encoding_for_model` as taught. |
 | X8 | Asking after Replace but before Approve | Still answers from v1. Intended: the approval is the gate (P6 asserts it). |
 | X9 | Curator review | Curator sees metadata only (AI-23.7); one curator decides; the uploader cannot accept their own document. Second approver (BE-05 §5.5) → later milestone. |
 | X10 | Accepting the same filename again | Overwrites the `Core-KB` copy and updates `registry.json` version; no version history in M1. |
