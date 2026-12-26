@@ -67,7 +67,7 @@ Phase 3 never parses files. Tests build `Document`s directly from the mock asset
 | `table_rows` | int | table chunks | `3` (data rows, header excluded) |
 | `token_count` | int | `token` chunks | `100` |
 
-Recommendation for P4's default when embedding an uploaded file: `recursive_section` for `md`/`html`/`web`, `recursive_paragraph` for `pdf`/`svg`. P4 owns that choice and passes it to `chunk()`.
+**Decision** for P4's default when embedding an uploaded file (open question 3, resolved): `recursive_section` for `md`/`html`/`web`, `recursive_paragraph` for `pdf`/`svg`. P4 owns that choice and passes it to `chunk()`.
 
 ### Data-flow diagram
 
@@ -1578,7 +1578,7 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8002/ai/chunk -ContentType 
 
 1. **Token encoding.** The course shows `TokenTextSplitter(chunk_size, chunk_overlap)`, whose default tokenizer is `gpt2`. The chat and embedding models use `cl100k_base`/`o200k_base`, so counts differ by about 10 %. Switching needs the untaught `encoding_name=` argument. **Resolved:** the default stays `gpt2`; TASK-M1-P3-13 adds an optional `encoding_name` (e.g. `cl100k_base`, the tokenizer of `text-embedding-3-small`) on `chunk_by_tokens`, also reachable through `params` on `POST /ai/chunk`.
 2. **Offline tiktoken.** The first use downloads the BPE files. Should P0 add `TIKTOKEN_CACHE_DIR=AI/data/tiktoken` (git-ignored) to `.env.example` and a warm-up step to the setup instructions, so later test runs are fully offline?
-3. **Default strategy per file type for P4.** The recommendation is above (§1 Outputs); P4 decides.
+3. **Default strategy per file type for P4.** **Resolved:** adopt the recommendation in §1 Outputs: `recursive_section` for `md`/`html`/`web`, `recursive_paragraph` for `pdf`/`svg`. P4 applies it as the default and passes the strategy to `chunk()`.
 4. **Large tables.** M1 keeps a table whole even when it is longer than `chunk_size`. Row-group splitting with a repeated header is a later improvement.
 
 ## 5. Phase 3 done when
