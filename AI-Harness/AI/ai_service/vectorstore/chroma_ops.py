@@ -23,3 +23,19 @@ def create_collection(client: ClientAPI, name: str, embedding_function=None) -> 
     col = client.create_collection(name=name, embedding_function=ef, configuration=COSINE)
     log.info("event=collection.created name=%s", name)
     return col
+
+
+def list_collections(client: ClientAPI) -> list[dict]:
+    rows = [{"name": c.name, "count": c.count()} for c in client.list_collections()]
+    log.info("event=collection.listed total=%d", len(rows))
+    return rows
+
+
+def get_existing_collection(client: ClientAPI, name: str, embedding_function=None) -> Collection:
+    """get_collection: the embedding function is not saved with the data, so pass it again (Chroma §1.4 tip)."""
+    return client.get_collection(name=name, embedding_function=embedding_function or get_chroma_embedding_function())
+
+
+def delete_collection(client: ClientAPI, name: str) -> None:
+    client.delete_collection(name=name)
+    log.info("event=collection.deleted name=%s", name)
