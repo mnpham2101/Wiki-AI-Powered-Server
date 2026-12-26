@@ -124,3 +124,11 @@ def query(collection: Collection, text: str, n_results: int = 3, *,
     ]                                             # [0] = results of the first (only) query
     log.info("event=collection.queried collection=%s hits=%d top=%s", collection.name, len(hits), hits[0]["id"] if hits else "-")
     return hits
+
+
+def where_all(**equals) -> dict:
+    """{"a": 1} for one condition, {"$and": [{"a": 1}, {"b": 2}]} for several (Chroma §1.9)."""
+    clauses = [{k: v} for k, v in equals.items()]
+    if not clauses:
+        raise ValueError("where_all needs at least one condition")
+    return clauses[0] if len(clauses) == 1 else {"$and": clauses}
