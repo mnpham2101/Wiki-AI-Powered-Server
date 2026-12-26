@@ -4,6 +4,8 @@ Plan: `store-approved-documents-as-isolated-chroma-vectors`
 Milestone: 1 · Prompt: `.claude/prompts/milestone-1-planning.md` · Contracts: [Phase 0 §3](phase-0-architecture-environment.md#3-shared-contracts-normative-for-phases-16)
 Course scope: `AI_Study_Notes/.../working-with-chroma-vector-database.md` (cited below as **Chroma §1.x**) and `working-with-openai-embeddings.md`.
 
+> **Implementation note:** the AI package is named `ai_service`; read `ai.` in the snippets below as `ai_service.` (the tasks added in §5 "Configurable chunk size" already use the real name).
+
 ---
 
 ## 1. Introduction
@@ -57,6 +59,7 @@ Phase 4 turns parsed, chunked documents into embeddings stored in **Chroma**, an
 | **4.3b AI embedding wrapper** (M1-R16) | P4-15 `EmbeddingService` → 16 AI routes → 20 live test | after 4.2, 4.3a, P2, P3 |
 | **4.3c Backend wrapper** (M1-R16) | P4-17 `AIClient.embed_document` → 18 approve-embedding route | after P1A and P1B; no AI code needed |
 | **4.3d End-to-end log proof** (M1-R16) | P4-19 in-process UC-1/UC-2 integration test | after 4.3b and 4.3c |
+| **4.3e Configurable chunk size** (M1-R16) | P4-21 service forwards `chunk_size` / `chunk_overlap` → 22 embed route accepts them → 23 result tests → 24 plan update | sequential, after 4.3b (P4-15, P4-16) |
 
 **Can run in parallel:** 4.1 → 4.2 (one chain), **4.3a** and **4.3c** run alongside that chain because they touch different files and different packages. 4.3b waits for 4.2 + 4.3a (+ P2, P3). 4.3d is last.
 
@@ -84,6 +87,10 @@ Phase 4 turns parsed, chunked documents into embeddings stored in **Chroma**, an
 | TASK-M1-P4-18 | Backend `POST /api/files/{doc_id}/approve-embedding` | M1-R16 | BE-05 §5.2, AI-23.6 |
 | TASK-M1-P4-19 | In-process UC-1 / UC-2 log-sequence test | M1-R16 | AI-16 (D8), BE-14 (simplified) |
 | TASK-M1-P4-20 | Live embedding test (`-m live`) | M1-R16 | AI-21 |
+| TASK-M1-P4-21 | `EmbeddingService` forwards optional `chunk_size` / `chunk_overlap` | M1-R16 | AI-16 (D8), AI-21 |
+| TASK-M1-P4-22 | `POST /ai/documents/embed` accepts `chunk_size` / `chunk_overlap` (422 when invalid) | M1-R16 | AI-20, CORE-02 |
+| TASK-M1-P4-23 | Chunk-result tests (size, overlap, order, ids, completeness, retrieval) | M1-R16 | AI-21, AI-23.6 |
+| TASK-M1-P4-24 | Plan update: configurable chunk size and real chunk counts (docs only) | M1-R16 | — |
 
 ### Mock test data (created with this plan)
 
@@ -97,7 +104,27 @@ All under `AI-Harness/AI/tests/test-assets/p4-vectorstore/`. Every fact is ficti
 | `bob/harbor-ferry-schedule.md` | bob | MV **Quillon**, Pier 9 at 07:40 / 16:10, 55 min to Gullrock Island, fare **14 crowns**, captain **Ysolde Marrick** |
 | `core-kb/tessellate-holidays.md` | core | Tessellate Labs: **Founders' Day 14 March**, **Lantern Week** 2–6 November, People Desk 10 working days |
 
-Each Markdown file has a `#` title paragraph plus three `##` sections, so a section-based splitter gives **4 chunks** per file.
+Each greenhouse file has a `#` title paragraph plus three `##` sections, and `tessellate-holidays.md` has a title plus two `##` sections. The **test-only** `md_sections` splitter (§2, used by P4-10…13) therefore gives **4 chunks** per greenhouse file and **3 chunks** for the holidays file. The **real** P3 `recursive_section` splitter used by the service (P4-15, 16, 19, 20) keeps each of these short files in **1 chunk** with the default size (1000), see the table below.
+
+#### Chunk counts (verified by running the code, 2026-12-27)
+
+`default` = the strategy's own default size/overlap (`recursive_section` 1000/0, `recursive_paragraph` 1000/200). Counts come from `ai_service.parsers.parse` + `ai_service.chunking.dispatcher.chunk` (the same calls `EmbeddingService` makes) and from `pytest -s` on `test_p4_21/22/23`.
+
+| File | Splitter / strategy | Params | Chunks | Longest chunk |
+|---|---|---|---|---|
+| `greenhouse-policy-v1.md` | test-only `md_sections` (P4-10…13) | n/a | 4 | n/a |
+| `greenhouse-policy-v1.md` | real P3 `recursive_section` | default | **1** | 521 chars |
+| `greenhouse-policy-v1.md` | `recursive_section` | `chunk_size=200`, `chunk_overlap=0` | **4** | 140 chars |
+| `greenhouse-policy-v1.md` | `recursive_section` | `chunk_size=100`, `chunk_overlap=0` | **11** | 76 chars |
+| `greenhouse-policy-v2.md` | real P3 `recursive_section` | default | **1** | 534 chars |
+| `greenhouse-policy-v2.md` | `recursive_section` | `chunk_size=200`, `chunk_overlap=0` | **4** | 145 chars |
+| `greenhouse-policy-v2.md` | `recursive_section` | `chunk_size=100`, `chunk_overlap=0` | **10** | 95 chars |
+| `quarterly-safety-report.pdf` (3 pages) | `recursive_paragraph` | default | **3** (one per page) | 169 chars |
+| `quarterly-safety-report.pdf` | `recursive_paragraph` | `chunk_size=100`, `chunk_overlap=0` | **6** | 84 chars |
+| `core-kb/tessellate-holidays.md` | test-only `md_sections` (P4-12, 13) | n/a | **3** | n/a |
+| `core-kb/tessellate-holidays.md` | real P3 `recursive_section` | default | **1** | 370 chars |
+
+Consequences: with defaults the files embed as a single chunk, so "default = 1 chunk" for the greenhouse documents (`ids == ['D1:v1:0']`, `chunk_count == 1`). The multi-chunk behaviour is exercised by passing `chunk_size` (P4-21…23). Checks that need several chunks per document in the *stores* (P4-10…13) use `md_sections`.
 
 ### Verified against chromadb 1.5.9 (during planning)
 
@@ -112,6 +139,7 @@ The snippets below were checked in a scratch environment. These behaviours shape
 | `delete()` with no `ids` / `where` raises `ValueError` | helper raises first, with a clear message |
 | `query()` with `n_results` > count returns all items; on an empty collection returns `[[]]` | no special-casing needed |
 | Metadata `None` raises `TypeError` | stores keep only `str/int/float/bool` values (§3.7) |
+| **P4-06 gotcha:** Chroma rejects an **empty** metadata dict (`{}`) | `add_items` / `upsert_items` pass `None` instead of `{}` when an item has no extra fields (`... or None`) |
 | **`EphemeralClient()` instances in one process share data** | tests use `PersistentClient` on `tmp_path`, never the in-memory client for data |
 | Collection names: 3–512 chars `[a-zA-Z0-9._-]`, must **start and end** alphanumeric | `user_<id>` is invalid when the id ends in `_` or `-` → the store rejects such ids (see open questions) |
 | `OpenAIEmbeddingFunction(api_key=..., model_name=..., api_base=...)` | P1B factory `get_chroma_embedding_function()` passes `api_key=settings.embedding_api_key` (`EMBEDDING_API_KEY`), `model_name=settings.embedding_model` (`text-embedding-3-small`), `api_base=settings.llm_base_url` (`LLM_BASE_URL`, shared with chat) — Phase 0 §3.2 update, D7 |
@@ -1107,7 +1135,7 @@ def test_core_store_metadata(chroma_client, fake_ef, md_chunks):
     core.add_chunks("coreH", 1, md_chunks("core-kb/tessellate-holidays.md"))
     m = core.get_document("coreH")["metadatas"][0]
     print("core:", core.info(), "| owner:", (m["owner_type"], m["owner_id"]))
-    assert core.info() == {"name": "core_kb", "count": 4}
+    assert core.info() == {"name": "core_kb", "count": 3}      # title + two '##' sections
     assert (m["owner_type"], m["owner_id"]) == ("core", "")
 
 
@@ -1129,9 +1157,9 @@ def test_readable_stores_for_alice(chroma_client, fake_ef):
 - **Expected output:**
 
 ```
-core: {'name': 'core_kb', 'count': 4} | owner: ('core', '')
-0.4xx | user_alice | docA:v1:2 | ## Sensors
-0.8xx | user_alice | docA:v1:… | …
+core: {'name': 'core_kb', 'count': 3} | owner: ('core', '')
+0.631 | user_alice | docA:v1:2 | ## Sensors
+0.864 | user_alice | docA:v1:3 | ## Responsible people
 alice reads: ['user_alice', 'core_kb']
 3 passed
 ```
@@ -1181,7 +1209,7 @@ def test_bob_never_sees_alice(populated, fake_ef):
 def test_both_users_read_core_kb(populated, fake_ef):
     for user in ("alice", "bob"):
         top = [h for h in search_as(populated, user, fake_ef, "Founders' Day holiday Tessellate Labs") if h["collection"] == "core_kb"]
-        print(user, "core top:", top[0]["id"])
+        print(user, "core top:", [h["id"] for h in top])
         assert any("14 March" in h["document"] for h in top)
 
 
@@ -1194,11 +1222,11 @@ def test_store_cannot_target_another_collection(populated, fake_ef):
 - **Expected output:**
 
 ```
-alice -> user_alice docA:v1:0 alice
-…                                            (4 alice chunks, 4 core chunks, no user_bob)
-alice -> core_kb coreH:v1:1 (core)
-alice core top: coreH:v1:1
-bob core top: coreH:v1:1
+alice -> user_alice docA:v1:3 alice
+…                                            (4 alice chunks, 3 core chunks, no user_bob)
+alice -> core_kb coreH:v1:2 (core)
+alice core top: ['coreH:v1:0', 'coreH:v1:1', 'coreH:v1:2']
+bob core top: ['coreH:v1:0', 'coreH:v1:1', 'coreH:v1:2']
 4 passed
 ```
 
@@ -1233,29 +1261,37 @@ Both are deterministic and offline. `semantic` would call the embedding model a 
 
 ### Full expected log sequence (UC-1 then UC-2, from P4-19)
 
-`D` = the 12-character `doc_id`; `N` = chunk count from P3 `recursive_section` (4 for the test document when it splits at `##`). Setup lines (`db.initialized`, `user.created`) are omitted. P2/P3 may add their own `ai.parsers` / `ai.chunking` lines between `file_fetched` and `chunked`.
+`D` = the 12-character `doc_id`; `N` = chunk count from the real P3 `recursive_section` splitter with the default size: **N = 1** for both greenhouse files (see "Chunk counts"). Pass `chunk_size` on the embed request (P4-21/22) to get more chunks; the log then shows `chunk_size=<n>`. Setup lines (`db.initialized`, `user.created`) are omitted. The test prints every line containing `event=`, so the real output also has `collection.opened`, `file.content_read` (backend), `parse.done` (P2) and `chunk.done` (P3); the assertion filters them out and checks only the `FLOW` events in order.
 
 ```
-INFO  | backend.files     | event=file.uploaded user=alice doc_id=D filename=greenhouse-policy.md version=1 path=…\User-Workspace\alice\uploads\greenhouse-policy.md
+INFO  | backend.files     | event=file.uploaded user=alice doc_id=D filename=greenhouse-policy.md version=1 size=540 path=Knowledge/User-Workspace/alice/uploads/greenhouse-policy.md …
 INFO  | backend.files     | event=file.embedding_approved user=alice doc_id=D version=1
 INFO  | backend.ai_client | event=embedding.requested user=alice doc_id=D version=1
+INFO  | ai.vectorstore    | event=collection.opened name=user_alice count=0
 INFO  | ai.vectorstore    | event=embedding.started collection=user_alice doc_id=D version=1 filename=greenhouse-policy.md
-INFO  | ai.backend_client | event=backend.file_fetched doc_id=D user=alice bytes=531
-INFO  | ai.vectorstore    | event=embedding.chunked doc_id=D strategy=recursive_section chunks=4
+INFO  | backend.files     | event=file.content_read user=alice doc_id=D version=1 bytes=540
+INFO  | ai.backend_client | event=backend.file_fetched doc_id=D user=alice bytes=540
+INFO  | ai.parsers        | event=parse.done source=greenhouse-policy.md file_type=md documents=1 chars=522
+INFO  | ai.chunking       | event=chunk.done strategy=recursive_section input_docs=1 chunks=1
+INFO  | ai.vectorstore    | event=embedding.chunked doc_id=D strategy=recursive_section chunks=1 chunk_size=default chunk_overlap=default
 INFO  | ai.vectorstore    | event=embedding.deleted collection=user_alice doc_id=D removed=0
-INFO  | ai.vectorstore    | event=embedding.added collection=user_alice doc_id=D version=1 chunks=4
-INFO  | ai.vectorstore    | event=embedding.verified collection=user_alice doc_id=D count=4 versions=[1] ids=D:v1:0,D:v1:1,D:v1:2,D:v1:3
-INFO  | backend.files     | event=file.embedded user=alice doc_id=D version=1 chunks=4
-INFO  | backend.files     | event=file.replaced user=alice doc_id=D filename=greenhouse-policy.md version=2 archived=…\alice\archive\v1\greenhouse-policy.md
+INFO  | ai.vectorstore    | event=embedding.added collection=user_alice doc_id=D version=1 chunks=1
+INFO  | ai.vectorstore    | event=embedding.verified collection=user_alice doc_id=D count=1 versions=[1] ids=D:v1:0
+INFO  | backend.files     | event=file.embedded user=alice doc_id=D version=1 chunks=1
+INFO  | backend.files     | event=file.replaced user=alice doc_id=D filename=greenhouse-policy.md version=2 … archived=Knowledge/User-Workspace/alice/archive/v1/greenhouse-policy.md …
 INFO  | backend.files     | event=file.embedding_approved user=alice doc_id=D version=2
 INFO  | backend.ai_client | event=embedding.requested user=alice doc_id=D version=2
+INFO  | ai.vectorstore    | event=collection.opened name=user_alice count=1
 INFO  | ai.vectorstore    | event=embedding.started collection=user_alice doc_id=D version=2 filename=greenhouse-policy.md
-INFO  | ai.backend_client | event=backend.file_fetched doc_id=D user=alice bytes=560
-INFO  | ai.vectorstore    | event=embedding.chunked doc_id=D strategy=recursive_section chunks=4
-INFO  | ai.vectorstore    | event=embedding.deleted collection=user_alice doc_id=D removed=4
-INFO  | ai.vectorstore    | event=embedding.added collection=user_alice doc_id=D version=2 chunks=4
-INFO  | ai.vectorstore    | event=embedding.verified collection=user_alice doc_id=D count=4 versions=[2] ids=D:v2:0,D:v2:1,D:v2:2,D:v2:3
-INFO  | backend.files     | event=file.embedded user=alice doc_id=D version=2 chunks=4
+INFO  | backend.files     | event=file.content_read user=alice doc_id=D version=2 bytes=553
+INFO  | ai.backend_client | event=backend.file_fetched doc_id=D user=alice bytes=553
+INFO  | ai.parsers        | event=parse.done source=greenhouse-policy.md file_type=md documents=1 chars=535
+INFO  | ai.chunking       | event=chunk.done strategy=recursive_section input_docs=1 chunks=1
+INFO  | ai.vectorstore    | event=embedding.chunked doc_id=D strategy=recursive_section chunks=1 chunk_size=default chunk_overlap=default
+INFO  | ai.vectorstore    | event=embedding.deleted collection=user_alice doc_id=D removed=1
+INFO  | ai.vectorstore    | event=embedding.added collection=user_alice doc_id=D version=2 chunks=1
+INFO  | ai.vectorstore    | event=embedding.verified collection=user_alice doc_id=D count=1 versions=[2] ids=D:v2:0
+INFO  | backend.files     | event=file.embedded user=alice doc_id=D version=2 chunks=1
 ```
 
 `file.uploaded` and `file.replaced` are owned by P1A. Their exact keys may differ; P4-19 asserts only on `event=<name>` and `doc_id`.
@@ -1466,7 +1502,7 @@ from conftest import FakeBackendClient
 from ai.backend_client import BackendError
 from ai.vectorstore.service import EmbeddingService
 
-EVENTS = ["embedding.started", "backend.file_fetched", "embedding.chunked",
+EVENTS = ["embedding.started", "embedding.chunked",          # no backend.file_fetched: FakeBackendClient does not log it
           "embedding.deleted", "embedding.added", "embedding.verified"]
 
 
@@ -1487,6 +1523,7 @@ def test_uc1_then_uc2(chroma_client, fake_ef, backend, asset_bytes, caplog):
     items = svc.collection_items("user_alice", "D1")
     print("UC-1:", r1, "| versions:", {m["version"] for m in items["metadatas"]})
     assert r1["collection"] == "user_alice" and r1["chunk_count"] >= 1
+    assert r1["chunk_count"] == len(items["ids"])
     assert {m["version"] for m in items["metadatas"]} == {1}
     assert any("06:30" in d for d in items["documents"])
     assert items["metadatas"][0]["source"] == "greenhouse-policy.md"
@@ -1555,9 +1592,10 @@ cd AI
 ```
 
 ```
-UC-1: {'collection': 'user_alice', 'doc_id': 'D1', 'version': 1, 'chunk_count': 4} | versions: {1}
-UC-2: {'collection': 'user_alice', 'doc_id': 'D1', 'version': 2, 'chunk_count': 4} | ids: ['D1:v2:0', 'D1:v2:1', 'D1:v2:2', 'D1:v2:3']
-events: ['embedding.started', 'backend.file_fetched', 'embedding.chunked', 'embedding.deleted', 'embedding.added', 'embedding.verified', 'embedding.started', …, 'embedding.verified']
+UC-1: {'collection': 'user_alice', 'doc_id': 'D1', 'version': 1, 'chunk_count': 1} | versions: {1}
+UC-2: {'collection': 'user_alice', 'doc_id': 'D1', 'version': 2, 'chunk_count': 1} | ids: ['D1:v2:0']
+events: ['embedding.started', 'embedding.chunked', 'embedding.deleted', 'embedding.added', 'embedding.verified', 'embedding.started', 'embedding.chunked', 'embedding.deleted', 'embedding.added', 'embedding.verified']
+pdf -> {'recursive_paragraph'} ['P1:v1:0', 'P1:v1:1', 'P1:v1:2']
 5 passed
 ```
 
@@ -1701,8 +1739,8 @@ def test_errors(api):
 - **Expected output:**
 
 ```
-embed: 200 {'collection': 'user_alice', 'doc_id': 'D1', 'version': 1, 'chunk_count': 4}
-collections: [{'name': 'user_alice', 'count': 4}]
+embed: 200 {'collection': 'user_alice', 'doc_id': 'D1', 'version': 1, 'chunk_count': 1}
+collections: [{'name': 'user_alice', 'count': 1}]
 2 passed
 ```
 
@@ -1984,7 +2022,7 @@ cd integration_tests
 ..\.venv\Scripts\python -m pytest test_p4_embedding_flow.py -s -v
 ```
 
-- **Expected output:** the full sequence in §5 "Full expected log sequence", then `1 passed`.
+- **Expected output:** the full sequence in §5 "Full expected log sequence" (N = 1 with the default chunk size; ids `D:v1:0` then `D:v2:0`), then `1 passed`. The test also prints `collection.opened`, `file.content_read`, `parse.done` and `chunk.done` lines; the `FLOW` assertion ignores them.
 - **Dependencies:** P4-16, P4-18 · **Parallel:** no
 - **Commit:** `test(integration): show upload-approve-embed log flow [TASK-M1-P4-19]`
 
@@ -2029,21 +2067,106 @@ def test_real_embeddings_follow_the_replaced_version(tmp_path, asset_bytes):
 ```
 
 - **Run:** `cd AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_p4_20_live_embedding.py -m live -s -v`
-- **Expected output** (distances are illustrative; `text-embedding-3-small` gives 1536 dims):
+- **Expected output** (the live test **passed against the real gateway on 2026-12-27**; with the default chunk size each version is a single chunk, so the top hit is the whole document; `text-embedding-3-small` gives 1536 dims):
 
 ```
-v1 top: 0.3xx | D1:v1:1 | dims=1536
+v1 top: 0.500 | D1:v1:0 | dims=1536
+# Lumen Greenhouse Irrigation Policy (version 1)
+…
 ## Watering schedule
-The Lumen Greenhouse waters the tomato beds every day at 06:30. …
-v2 top: 0.3xx | D1:v2:1
+The Lumen Greenhouse waters the tomato beds every day at 06:30.
+…
+v2 top: 0.510 | D1:v2:0
+# Lumen Greenhouse Irrigation Policy (version 2)
+…
 ## Watering schedule
-The Lumen Greenhouse waters the tomato beds every day at 05:15. …
+The Lumen Greenhouse waters the tomato beds every day at 05:15.
+…
 1 passed
 ```
 
   Without `LLM_BASE_URL` / `EMBEDDING_API_KEY` the test is skipped, and the default run (`addopts = -m "not live"`) deselects it.
 - **Dependencies:** P4-15, P0-07 (gateway URL + keys confirmed) · **Parallel:** yes (with P4-16…19)
 - **Commit:** `test(vectorstore): add live embedding test [TASK-M1-P4-20]`
+
+### Configurable chunk size per embed request — plan `configurable-chunk-size-per-embed-request`
+
+Until P4-20 the service always used the splitter defaults, so each short test document became one chunk. This plan lets the caller choose the size per embed request without hardcoding a default in the API.
+
+**Design rule.** `chunk_size` and `chunk_overlap` are optional and default to `None`, meaning "use the strategy's own default". A single API default would be wrong because the strategies differ: `recursive_section` is 1000/0 and `recursive_paragraph` is 1000/200. The service forwards only the values that are not `None`: `chunk_fn(documents, strategy, **params)`. The `embedding.chunked` log line gains `chunk_size=<n|default> chunk_overlap=<n|default>`. Expected chunk counts are in §1 "Chunk counts".
+
+#### TASK-M1-P4-21 — `EmbeddingService` forwards `chunk_size` / `chunk_overlap`
+
+- **Objective:** `embed_document(..., chunk_size=None, chunk_overlap=None)` passes only non-`None` values to the chunk function and logs them.
+- **Files:** modify `AI/ai_service/vectorstore/service.py`; create `AI/tests/test-scripts/test_p4_21_service_chunk_params.py`.
+- **Changes:**
+
+```python
+# AI/ai_service/vectorstore/service.py
+def default_chunk(documents, strategy, **params):
+    from ai_service.chunking.dispatcher import chunk
+    return chunk(documents, strategy, **params)
+
+    def embed_document(self, owner_type, owner_id, doc_id, version, filename, source_user_id=None,
+                       chunk_size: int | None = None, chunk_overlap: int | None = None) -> dict:
+        ...
+        params = {k: v for k, v in (("chunk_size", chunk_size), ("chunk_overlap", chunk_overlap)) if v is not None}
+        chunks = self.chunk_fn(documents, strategy, **params)
+        log.info("event=embedding.chunked doc_id=%s strategy=%s chunks=%d chunk_size=%s chunk_overlap=%s",
+                 doc_id, strategy, len(chunks), params.get("chunk_size", "default"), params.get("chunk_overlap", "default"))
+```
+
+- **Tests** (`test_p4_21_service_chunk_params.py`, 6 tests): no params forward nothing (`calls == [{}]`); a plain two-argument `chunk_fn` still works; `chunk_size=200, chunk_overlap=0` is forwarded and changes the chunk count; `None` values are dropped (`chunk_size=200` alone forwards `{"chunk_size": 200}`); the log shows `chunk_size=200 chunk_overlap=default` and `chunk_size=default chunk_overlap=default`; an invalid combination (`chunk_size=10, chunk_overlap=50`) raises `ValueError` and keeps the previous version.
+- **Run:** `cd AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_p4_21_service_chunk_params.py -s -v`
+- **Expected output:** `default chunks: 1 | size=200 chunks: 4` · `6 passed`
+- **Dependencies:** P4-15 · **Parallel:** no
+- **Commit:** `feat(vectorstore): forward chunk size and overlap to chunker [TASK-M1-P4-21]` (7e10c0f)
+
+#### TASK-M1-P4-22 — Embed route accepts `chunk_size` / `chunk_overlap`
+
+- **Objective:** `POST /ai/documents/embed` takes the two optional fields, validates them and returns 422 when they are invalid.
+- **Files:** modify `AI/ai_service/api/routes_documents.py`; create `AI/tests/test-scripts/test_p4_22_routes_chunk_params.py`.
+- **Changes:**
+
+```python
+# AI/ai_service/api/routes_documents.py
+class EmbedRequest(BaseModel):
+    ...
+    chunk_size: int | None = Field(default=None, ge=1)
+    chunk_overlap: int | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def _overlap_below_size(self):
+        if self.chunk_size is not None and self.chunk_overlap is not None and self.chunk_overlap >= self.chunk_size:
+            raise ValueError("chunk_overlap must be smaller than chunk_size")
+        return self
+```
+
+  The route already passes `req.model_dump()` to the service. A splitter `ValueError` (for example a PDF with `chunk_size=100`, where the `recursive_paragraph` default overlap of 200 is not smaller than the size) is turned into 422 by the existing `(EmptyDocumentError, ValueError)` branch. The request is rejected **before** any delete, so the previous version stays stored.
+- **Tests** (`test_p4_22_routes_chunk_params.py`, 7 cases): default and `chunk_size=200, chunk_overlap=0` both return 200 and the small one has more chunks; 422 for `chunk_size=0`, `chunk_overlap=-1`, `chunk_size=100` with `chunk_overlap=100`, and `chunk_size="abc"`; PDF with `chunk_size=100` only → 422; a rejected request leaves ids `D1:v1:*` stored.
+- **Run:** `cd AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_p4_22_routes_chunk_params.py -s -v`
+- **Expected output:** `default: 1 small: 4` · `pdf: 422 {'detail': 'Got a larger chunk overlap (200) than chunk size (100), should be smaller.'}` · `7 passed`
+- **Dependencies:** P4-21, P4-16 · **Parallel:** no
+- **Commit:** `feat(api): accept chunk size and overlap in embed request [TASK-M1-P4-22]` (a55b54a)
+
+The backend `approve-embedding` route (P4-18) and `AIClient.embed_document` (P4-17) do **not** expose these fields yet. Passing them from the backend is a follow-up and not part of this plan; until then the approve button always embeds with the default size.
+
+#### TASK-M1-P4-23 — Chunk-result tests
+
+- **Objective:** inspect the chunks that really end up in Chroma, not only their count. Test only, no production change.
+- **Files:** create `AI/tests/test-scripts/test_p4_23_chunk_results.py`.
+- **Tests** (10 cases): every stored chunk is within `chunk_size`; a smaller size never gives fewer chunks; each `##` section lands in its own chunk with the heading in `section`; ids and `chunk_index` are contiguous `0…n-1`, including the multi-page PDF; no key fact (`06:30`, `12 litres`, `Hydra-7`, `20 minutes`, `Orin Castellano`, `09:00`) is lost or cut; with overlap, neighbouring chunks on the same page share text; metadata (`source`, `file_type`, `strategy`, `doc_id`, `version`, `owner_*`) is on every chunk; with small chunks the query for the watering time retrieves the watering chunk.
+- **Run:** `cd AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_p4_23_chunk_results.py -s -v` (`-s` prints one line per stored chunk: id, length, page, section, first 50 characters)
+- **Expected output:** `--- g.md {'chunk_size': 200, 'chunk_overlap': 0}: 4 chunks` (longest 140 chars) · `--- g.md {'chunk_size': 100, 'chunk_overlap': 0}: 11 chunks` · `--- q.pdf {'chunk_size': 100, 'chunk_overlap': 0}: 6 chunks` · `10 passed`
+- **Dependencies:** P4-22 · **Parallel:** no
+- **Commit:** `test(vectorstore): check stored chunks for size, overlap and order [TASK-M1-P4-23]` (364d43e)
+
+#### TASK-M1-P4-24 — Plan update (this document)
+
+- **Objective:** record the configurable-chunk-size plan, the real chunk counts, and fix expected outputs that used the 4-chunk test splitter where the service actually produces 1 chunk.
+- **Files:** modify `docs/planning/AI_lvl2/milestone_1/phase-4-chroma-vector-store.md` only (docs, no code).
+- **Dependencies:** P4-21…23 · **Parallel:** no
+- **Commit:** `docs(planning): document configurable chunk size and real chunk counts [TASK-M1-P4-24]`
 
 ---
 
@@ -2060,6 +2183,7 @@ The Lumen Greenhouse waters the tomato beds every day at 05:15. …
 | E7 | `readable_stores(client, user_id)` helper (user collection + `core_kb`); P5 uses its own chromadb dependencies, not this helper | one tested expression of the Knowledge Isolation Principle for P4/P6 |
 | E8 | Module names: `ai/vectorstore/{client,chroma_ops,store,service}.py`, `ai/api/deps.py`, `ai/api/routes_documents.py`, `backend/app/ai_proxy/routes_embedding.py` | §3.1 listed folders only |
 | E9 | `BackendClient(base_url=None, http=requests, timeout=30)` calls `self.http.request("GET", url, headers=..., timeout=...)`, mirroring P1B's `AIClient(http=...)` | P6 injects a FastAPI `TestClient` as `http` |
+| E10 | `POST /ai/documents/embed` body gains optional `chunk_size` (int ≥ 1) and `chunk_overlap` (int ≥ 0); `None` = the strategy's own default (`recursive_section` 1000/0, `recursive_paragraph` 1000/200); **422** when invalid (overlap ≥ size, or a splitter `ValueError`). The backend approve-embedding route does **not** expose them yet (follow-up, outside this plan) | tests and callers can choose the chunk size per request; no single API default fits both strategies |
 
 ## 7. Open questions and resolved assumptions
 
@@ -2074,11 +2198,12 @@ All open questions are resolved by accepting the recommendations:
 
 ## 8. Phase 4 done when
 
-- [ ] `cd AI; ..\.venv\Scripts\python -m pytest tests\test-scripts -k p4 -s` passes offline (P4-01…16), and the printed output matches the samples above.
+- [ ] `cd AI; ..\.venv\Scripts\python -m pytest tests\test-scripts -k p4 -s` passes offline (P4-01…16 and P4-21…23; 73 tests selected by `-k p4` at the time of writing), and the printed output matches the samples above.
 - [ ] `cd backend; ..\.venv\Scripts\python -m pytest tests\test_ai_client_embed.py tests\test_approve_embedding.py tests\test_isolation.py` passes; the backend imports no AI package.
 - [ ] `cd integration_tests; ..\.venv\Scripts\python -m pytest test_p4_embedding_flow.py -s` prints the full UC-1 → UC-2 log sequence of §5 and passes.
 - [ ] With `LLM_BASE_URL` and `EMBEDDING_API_KEY` set: `pytest -m live tests\test-scripts\test_p4_20_live_embedding.py -s` returns the 06:30 chunk before the replace and the 05:15 chunk after it.
+- [ ] Chunk-size tests P4-21…23 pass: default = 1 chunk for the greenhouse files, `chunk_size=200` = 4, `chunk_size=100` = 11 (§1 "Chunk counts").
 - [ ] Isolation test P4-13 passes: Alice's readable stores return only `user_alice` and `core_kb` chunks.
 - [ ] Only the Chroma APIs taught in Chroma §1.1–1.9 are used: `PersistentClient`, `EphemeralClient`, `heartbeat`, `get_or_create_collection`, `create_collection`, `get_collection`, `list_collections`, `delete_collection`, `count`, `peek`, `get`, `add`, `update`, `upsert`, `delete`, `query`, `where`, `where_document`, `OpenAIEmbeddingFunction`.
 - [ ] `AI/data/chroma/` exists after a manual run and is git-ignored; `GET /ai/collections` lists `user_<id>` collections with counts.
-- [ ] 20 commits, one per task, each subject ending in `[TASK-M1-P4-nn]`.
+- [ ] 24 commits, one per task, each subject ending in `[TASK-M1-P4-nn]`.
