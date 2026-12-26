@@ -42,7 +42,7 @@ The diagram has two lanes that share one vector store.
 **Ingest lane (runs once, when the user approves the file).**
 1. **Fetch.** The AI service downloads the stored file from the backend and writes it to a temporary file with the same name, so the parser can set `source` to the file name.
 2. **Parse (Phase 2).** `parse_markdown` reads the file and returns **one** `Document` whose text is the raw markdown. Headings, tables, code fences and image links stay in the text; image references and inline SVG text are recorded in metadata.
-3. **Chunk (Phase 3).** `recursive_section` cuts the text at headings and stores each chunk's heading in `section`.
+3. **Chunk (Phase 3).** `recursive_section` (chosen for `md`) cuts the text at headings and stores each chunk's heading in `section`.
 4. **Embed.** Every chunk is sent to the embedding model `text-embedding-3-small`, which returns a list of 1536 numbers. This call needs `EMBEDDING_API_KEY`.
 5. **Store.** The chunk text, its vector and its metadata are added to Chroma, in the collection `user_<user_id>` (or `core_kb` for a document a curator accepted). Re-approving a replaced file deletes the old version's chunks first.
 
@@ -115,7 +115,7 @@ Details: [Phase1B_Overall_report.md](Phase1B_Overall_report.md) · [Phase1B1_LLM
 
 ### Phase 3 — Chunking ✅
 
-The strategy is `recursive_section` (the Phase 4 default). `chunk_by_section` ([section.py](../../AI/ai_service/chunking/section.py)) runs these steps:
+The strategy is `recursive_section` (Phase 4 chooses it for `md`). `chunk_by_section` ([section.py](../../AI/ai_service/chunking/section.py)) runs these steps:
 
 1. It builds `RecursiveCharacterTextSplitter.from_language(Language.MARKDOWN, chunk_size=1000, chunk_overlap=0)`. **This is the main API call.** Its first separators are headings, so each section starts a new chunk.
 2. It calls `splitter.split_text(page_content)` on the single `Document`. Small sections can be packed together while they fit in 1000 characters, and a long section is cut further at paragraphs.
@@ -132,7 +132,7 @@ The strategy is `recursive_section` (the Phase 4 default). `chunk_by_section` ([
 
 Every chunk repeats the whole file's metadata (`title`, `image_refs`, `inline_svgs`, …) plus the chunk keys. Images, tables and code stay inside the chunk text; to cut them into their own chunks, the `text_image`, `table_text` or `code_mixed` strategy is needed, and one call runs one strategy. Details: [Phase3_Overall_report.md](Phase3_Overall_report.md) · [Phase3_2_Section_report.md](Phase3_2_Section_report.md) · [Phase3_2_Paragraph_report.md](Phase3_2_Paragraph_report.md) · [Phase3_2_Text_Image_report.md](Phase3_2_Text_Image_report.md) · [Phase3_2_Table_Text_report.md](Phase3_2_Table_Text_report.md) · [Phase3_3_Composite_Code_Mixed_report.md](Phase3_3_Composite_Code_Mixed_report.md).
 
-**Open point: which strategy runs.** Two plan statements differ. The Phase 3 plan records a per-file-type recommendation (`recursive_section` for `md`, `html` and `web`; `recursive_paragraph` for `pdf` and `svg`). The Phase 4 plan sets one default, `recursive_section`, as a constructor argument of `EmbeddingService`. For the mock file shown here both strategies cut the same way, and the difference is only the `section` value. The two plans are to be reconciled when Phase 4 is implemented.
+**Strategy by file type (resolved).** The Phase 4 plan (P4-15) chooses the Phase 3 strategy from the `file_type` that the parser sets: `recursive_section` for `md`, `html` and `web`, `recursive_paragraph` for `pdf` and `svg`, and `recursive_section` for anything else. `EmbeddingService(strategy=...)` can override it for every file. The rule is in the plans only; the code is written when Phase 4 is implemented.
 
 ### Phase 4 — Embedding and Chroma storage
 

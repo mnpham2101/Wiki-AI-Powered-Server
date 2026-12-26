@@ -42,7 +42,7 @@ The diagram has two lanes that share one vector store.
 **Ingest lane (runs once, when the user approves the file).**
 1. **Fetch.** The AI service downloads the stored file from the backend and writes it to a temporary file with the same name, so the parser can set `source` to the file name.
 2. **Parse (Phase 2).** `parse_svg` reads the XML and rebuilds a short text summary from the title, description and text labels; it returns **one** `Document`.
-3. **Chunk (Phase 3).** The summary is short, so `recursive_section` returns one chunk.
+3. **Chunk (Phase 3).** The summary is short, so `recursive_paragraph` (chosen for `svg`) returns one chunk.
 4. **Embed.** Every chunk is sent to the embedding model `text-embedding-3-small`, which returns a list of 1536 numbers. This call needs `EMBEDDING_API_KEY`.
 5. **Store.** The chunk text, its vector and its metadata are added to Chroma, in the collection `user_<user_id>` (or `core_kb` for a document a curator accepted). Re-approving a replaced file deletes the old version's chunks first.
 
@@ -124,15 +124,15 @@ Labels:
 
 ### Phase 3 — Chunking ✅
 
-The strategy is `recursive_section` (the Phase 4 default); the Phase 3 recommendation for SVG is `recursive_paragraph`. For a summary this short the result is the same.
+The strategy is `recursive_paragraph` (Phase 4 chooses it for `svg`).
 
-1. A `RecursiveCharacterTextSplitter` is built with `chunk_size=1000`.
+1. A `RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)` is built.
 2. `splitter.split_text(page_content)` is called. **This is the main API call.** The text is 341 characters, below the limit, so it is returned whole.
 3. `make_chunk` copies the metadata (`title`, `desc`, `text_labels`, …) and adds the chunk keys. `event=chunk.done` is logged.
 
-**Result for `cooling-loop-diagram.svg`:** 1 chunk, 341 characters, `content_type = "text"`, `section = ""`, `chunk_index = 0`. Details: [Phase3_Overall_report.md](Phase3_Overall_report.md) · [Phase3_2_Paragraph_report.md](Phase3_2_Paragraph_report.md) · [Phase3_2_Section_report.md](Phase3_2_Section_report.md).
+**Result for `cooling-loop-diagram.svg`:** 1 chunk, 341 characters, `content_type = "text"`, `strategy = "recursive_paragraph"`, `section = ""`, `chunk_index = 0`. Details: [Phase3_Overall_report.md](Phase3_Overall_report.md) · [Phase3_2_Paragraph_report.md](Phase3_2_Paragraph_report.md) · [Phase3_2_Section_report.md](Phase3_2_Section_report.md).
 
-**Open point: which strategy runs.** Two plan statements differ. The Phase 3 plan records a per-file-type recommendation (`recursive_section` for `md`, `html` and `web`; `recursive_paragraph` for `pdf` and `svg`). The Phase 4 plan sets one default, `recursive_section`, as a constructor argument of `EmbeddingService`. For the mock file shown here both strategies cut the same way, and the difference is only the `section` value. The two plans are to be reconciled when Phase 4 is implemented.
+**Strategy by file type (resolved).** The Phase 4 plan (P4-15) chooses the Phase 3 strategy from the `file_type` that the parser sets: `recursive_section` for `md`, `html` and `web`, `recursive_paragraph` for `pdf` and `svg`, and `recursive_section` for anything else. `EmbeddingService(strategy=...)` can override it for every file. The rule is in the plans only; the code is written when Phase 4 is implemented.
 
 ### Phase 4 — Embedding and Chroma storage
 

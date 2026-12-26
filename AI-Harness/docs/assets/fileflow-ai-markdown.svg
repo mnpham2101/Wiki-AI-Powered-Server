@@ -18,7 +18,7 @@
 <rect x="500" y="110" width="200" height="92" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
 <text x="510" y="130" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">chunk() (P3)</text>
 <text x="510" y="146" font-size="12" font-weight="400" fill="#334155" text-anchor="start">recursive_section</text>
-<text x="510" y="162" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(P4 plan default)</text>
+<text x="510" y="162" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(chosen by file type, P4)</text>
 <text x="510" y="178" font-size="12" font-weight="400" fill="#334155" text-anchor="start">headings -&gt; `section`</text>
 <rect x="738" y="110" width="200" height="92" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
 <text x="748" y="130" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Embed each chunk</text>
