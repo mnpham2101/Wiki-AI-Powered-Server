@@ -103,3 +103,24 @@ def delete_items(collection: Collection, *, ids: list[str] | None = None, where:
     removed = before - collection.count()
     log.info("event=items.deleted collection=%s removed=%d", collection.name, removed)
     return removed
+
+
+def query(collection: Collection, text: str, n_results: int = 3, *,
+          where: dict | None = None, where_document: dict | None = None) -> list[dict]:
+    res = collection.query(
+        query_texts=[text],                       # a list, even for one query
+        n_results=n_results,
+        where=where,
+        where_document=where_document,
+        include=["documents", "metadatas", "distances"],
+    )
+    ids = (res["ids"] or [[]])[0]
+    docs = (res.get("documents") or [[]])[0] or [None] * len(ids)
+    metas = (res.get("metadatas") or [[]])[0] or [None] * len(ids)
+    dists = (res.get("distances") or [[]])[0] or [None] * len(ids)
+    hits = [
+        {"id": i, "document": d, "metadata": m, "distance": dist}
+        for i, d, m, dist in zip(ids, docs, metas, dists)
+    ]                                             # [0] = results of the first (only) query
+    log.info("event=collection.queried collection=%s hits=%d top=%s", collection.name, len(hits), hits[0]["id"] if hits else "-")
+    return hits
