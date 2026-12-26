@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>PDF (.pdf): from upload to answer (frontend, backend, AI)</title>
+<desc>A PDF (.pdf) file is uploaded in the frontend, stored by the backend, approved for embedding, parsed, chunked and embedded in the AI service, and later used to answer a question.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+<rect width="1200" height="700" fill="#ffffff"/>
+<text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a" text-anchor="start">PDF (.pdf) — from upload to answer: frontend, backend and AI</text>
+<text x="24" y="56" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Numbers follow the work process. Plain arrows are HTTP calls. Every request carries X-User-Id.</text>
+<rect x="24" y="76" width="300" height="570" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="36" y="98" font-size="12" font-weight="700" fill="#64748b" text-anchor="start">FRONTEND (React, port 5174)</text>
+<rect x="450" y="76" width="300" height="570" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="462" y="98" font-size="12" font-weight="700" fill="#64748b" text-anchor="start">BACKEND (FastAPI, port 8001)</text>
+<rect x="876" y="76" width="300" height="570" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+<text x="888" y="98" font-size="12" font-weight="700" fill="#64748b" text-anchor="start">AI SERVICE (FastAPI, port 8002)</text>
+<text x="24" y="124" font-size="1" font-weight="400" fill="#0f172a" text-anchor="start"></text>
+<rect x="36" y="112" width="276" height="62" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="46" y="132" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">MaterialsTab: Upload</text>
+<text x="46" y="148" font-size="12" font-weight="400" fill="#334155" text-anchor="start">user picks report.pdf</text>
+<rect x="462" y="112" width="276" height="96" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="472" y="132" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">POST /api/files (P1A)</text>
+<text x="472" y="148" font-size="12" font-weight="400" fill="#334155" text-anchor="start">checks extension, saves file to</text>
+<text x="472" y="164" font-size="12" font-weight="400" fill="#334155" text-anchor="start">User-Workspace/&lt;user&gt;/uploads/</text>
+<text x="472" y="180" font-size="12" font-weight="400" fill="#334155" text-anchor="start">SQLite row, status=uploaded</text>
+<line x1="312" y1="142" x2="462" y2="142" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="387" y="137" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">1  multipart file</text>
+<line x1="462" y1="190" x2="312" y2="190" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="387" y="185" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">2  DocumentOut</text>
+<text x="36" y="252" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">A.  Approve for embedding</text>
+<rect x="36" y="262" width="276" height="62" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="46" y="282" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Approve for embedding button</text>
+<text x="46" y="298" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(MaterialsTab)</text>
+<rect x="234" y="244" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="270" y="256" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 6</text>
+<rect x="462" y="262" width="276" height="78" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="472" y="282" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">POST /api/files/{doc_id}/</text>
+<text x="472" y="298" font-size="12" font-weight="400" fill="#334155" text-anchor="start">approve-embedding</text>
+<text x="472" y="314" font-size="12" font-weight="400" fill="#334155" text-anchor="start">ai_client.embed_document()</text>
+<rect x="660" y="244" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="696" y="256" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<rect x="888" y="262" width="276" height="118" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="898" y="282" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">POST /ai/documents/embed</text>
+<text x="898" y="298" font-size="12" font-weight="400" fill="#334155" text-anchor="start">EmbeddingService.embed_document()</text>
+<text x="898" y="314" font-size="12" font-weight="400" fill="#334155" text-anchor="start">6  fetch -&gt; parse -&gt; chunk -&gt;</text>
+<text x="898" y="330" font-size="12" font-weight="400" fill="#334155" text-anchor="start">embed -&gt; store in Chroma</text>
+<text x="898" y="346" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(see the AI harness diagram)</text>
+<rect x="1086" y="244" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="1122" y="256" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<line x1="312" y1="292" x2="462" y2="292" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="387" y="287" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">3  click</text>
+<line x1="738" y1="292" x2="888" y2="292" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="813" y="287" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">4  POST embed</text>
+<rect x="462" y="372" width="276" height="56" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="472" y="392" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">GET /api/files/{doc_id}/content (P1A)</text>
+<text x="472" y="408" font-size="12" font-weight="400" fill="#334155" text-anchor="start">returns the stored file bytes</text>
+<line x1="888" y1="400" x2="738" y2="400" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="813" y="395" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">5  GET file bytes</text>
+<line x1="888" y1="362" x2="738" y2="330" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="813" y="344" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">7  {chunk_count}</text>
+<line x1="462" y1="318" x2="312" y2="318" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="387" y="332" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">8  status = embedded</text>
+<text x="36" y="482" font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">B.  Ask a question</text>
+<rect x="36" y="492" width="276" height="62" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="46" y="512" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Prompt panel</text>
+<text x="46" y="528" font-size="12" font-weight="400" fill="#334155" text-anchor="start">user types a question</text>
+<rect x="234" y="474" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="270" y="486" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 6</text>
+<rect x="462" y="492" width="276" height="78" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="472" y="512" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">POST /api/ask</text>
+<text x="472" y="528" font-size="12" font-weight="400" fill="#334155" text-anchor="start">ai_client -&gt; AI service</text>
+<text x="472" y="544" font-size="12" font-weight="400" fill="#334155" text-anchor="start">proxy, adds the user id</text>
+<rect x="660" y="474" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="696" y="486" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 6</text>
+<rect x="888" y="492" width="276" height="118" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="898" y="512" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">POST /ai/rag/query</text>
+<text x="898" y="528" font-size="12" font-weight="400" fill="#334155" text-anchor="start">embed question, search Chroma,</text>
+<text x="898" y="544" font-size="12" font-weight="400" fill="#334155" text-anchor="start">build prompt, call chat model</text>
+<text x="898" y="560" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(see the AI harness diagram)</text>
+<rect x="1086" y="474" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="1122" y="486" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 6</text>
+<line x1="312" y1="522" x2="462" y2="522" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="387" y="517" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">9  question</text>
+<line x1="738" y1="522" x2="888" y2="522" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="813" y="517" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">10  question + user_id</text>
+<line x1="888" y1="582" x2="738" y2="560" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="813" y="569" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">11  {answer, sources}</text>
+<line x1="462" y1="552" x2="312" y2="552" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="387" y="566" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">12  answer + sources</text>
+<rect x="36" y="584" width="276" height="52" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="46" y="604" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Chat today: POST /api/chat (P1B)</text>
+<text x="46" y="620" font-size="12" font-weight="400" fill="#334155" text-anchor="start">-&gt; POST /ai/chat, no documents</text>
+<rect x="24" y="668" width="16" height="12" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="46" y="679" font-size="11" font-weight="400" fill="#334155" text-anchor="start">implemented and reported</text>
+<rect x="194" y="668" width="16" height="12" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3"/>
+<text x="216" y="679" font-size="11" font-weight="400" fill="#334155" text-anchor="start">planned, to be implemented and reported later</text>
+</svg>
