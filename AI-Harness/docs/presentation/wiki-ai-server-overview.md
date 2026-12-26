@@ -3,13 +3,13 @@ title: Wiki AI Powered Server
 description: Project goal, architecture, features and the next milestone
 ---
 
-# Wiki AI Powered Server
+# Wiki AI Server
 
 **Project Overview**
 
 A local AI harness that answers questions from uploaded documents and a curated knowledge base.
 
-# Project Goal
+# Project Goals
 
 One controlled, curated knowledge platform with an AI harness that can be shipped on its own.
 
@@ -17,21 +17,29 @@ One controlled, curated knowledge platform with an AI harness that can be shippe
 
 ![h:540 ](assets/overview-pain-points.svg)
 
+## Evolution of Goals from 2 milestones
+
+![h:540 Evolution of goals from Milestone 1 limits to Milestone 2 targets](assets/milestone-goals-evolution.svg)
+
 # Project Architecture
 
 Three services with clear boundaries, and a five-layer harness inside the AI service.
 
-## Three Layers: Frontend, Backend, AI
+## Three modules: Frontend, Backend, AI
 
 ![h:540 ](assets/overview-architecture.svg)
 
-## Five Layers of the AI Harness
+## Milestone 1: Component Architecture
+
+![h:700 Milestone 1 component architecture: parsing, chunking, embedding, retrieval and generation](assets/milestone-1-architecture.svg)
+
+## Milestone 1: AI Data Path
+
+![h:540 ](assets/overview-data-path.svg)
+
+## Milestone 2: Five Layers of the AI Harness
 
 ![h:540 ](assets/overview-five-layers-migration.svg)
-
-# Project Features
-
-What Milestone 1 covers, how data flows through the AI, and what Milestone 2 adds.
 
 ## Milestone 1: AI Features and Tools
 
@@ -41,18 +49,15 @@ What Milestone 1 covers, how data flows through the AI, and what Milestone 2 add
 - **Embedding** `OpenAIEmbeddings` with `text-embedding-3-small`, stored in Chroma.
 - **RAG** Vector search and `BM25Retriever`, then a grounded answer from `gpt-4o-mini`.
 
-## Milestone 1: AI Data Path
 
-![h:540 ](assets/overview-data-path.svg)
+## Milestone 2: AI Features and Tools
 
-## Milestone 2: Six Goals
+- **Advanced tools agent** LangChain `create_agent` with middleware and `ToolRuntime`; LangGraph `InMemorySaver` checkpointer per user and session.
+- **MCP** FastMCP server `ai-wiki` mounted in the backend at `/mcp`; `langchain-mcp-adapters` `load_mcp_tools` in the AI service.
+- **Guardrails** Workspace isolation with an append-only SQLite `audit_log`; admin-switchable `topic_profiles` table.
+- **Limits and usage** In-memory rate limiter; SQLite `usage_ledger` with cost from a price table; `UsageMetadataCallbackHandler`.
+- **Tracing** LangSmith, opt-in by environment variable; `wrap_openai` and `run_config` add `request_id` metadata.
 
-1. **Five-layer refactor.** Reorganize the AI service without changing behavior.
-2. **Workspace isolation.** No user can query another user's workspace.
-3. **Topic guardrail.** Answer only the topics an admin switches on.
-4. **User limits and usage.** Per-user limits, a usage ledger and tracing.
-5. **MCP server and adapter.** FastMCP on the backend, LangChain MCP adapter in the AI service.
-6. **Advanced tools agent.** A role-aware assistant that calls domain tools.
 
 # Thank you!
 
