@@ -2030,12 +2030,12 @@ The Lumen Greenhouse waters the tomato beds every day at 05:15. …
 
 Resolved by the final upstream plans: P2 `parse(path_or_url)`; P3 `chunk(documents, strategy, **params)`; P1A `deps.current_user` / `get_db` / `require_roles` and event `file.replaced`; P1B `AIClient(base_url, http, timeout)` + `_post`, `AIServiceError(status_code, detail)`, `FakeEmbeddingFunction` (md5 hashing, deterministic across processes) and `make_echo_chat_model()` in `ai.llm.fakes`. **Core-KB embedding after curator accept is a Phase 6 task**; it calls `/ai/documents/embed` with `owner_type="core"` and `source_user_id` (E2).
 
-Still open:
+All open questions are resolved by accepting the recommendations:
 
-1. **P1A user-id validation** (`^[a-z0-9_-]{3,40}$`) should adopt E6, so a valid user can never produce an invalid collection name (`user_bob_`).
-2. ~~Gateway not yet known~~ **Resolved:** `LLM_BASE_URL` is set to the course gateway and both keys were verified (Phase 0 P0-07), so P4-20 can run with `-m live`. All other P4 tests are offline.
-3. **Switching `EMBEDDING_MODEL`** changes the vector size. Existing collections must be deleted (`AI/data/chroma`) and re-embedded. AI-21's migration script is a later milestone.
-4. **Embed timeout.** `AIClient._post` uses one timeout (60 s). Large PDFs with the real model may need more; if so, P1B could accept a per-call timeout.
+1. **P1A user-id validation: resolved.** P1A adopts E6 (`^[a-z0-9][a-z0-9_-]{1,38}[a-z0-9]$`), so a valid user can never produce an invalid collection name (`user_bob_`).
+2. **Gateway: resolved.** `LLM_BASE_URL` is set to the course gateway and both keys were verified (Phase 0 P0-07), so P4-20 can run with `-m live`. All other P4 tests are offline.
+3. **Switching `EMBEDDING_MODEL`: resolved.** It changes the vector size, so existing collections are deleted (`AI/data/chroma`) and re-embedded. AI-21's migration script is a later milestone.
+4. **Embed timeout: resolved.** `AIClient._post` keeps one default timeout (60 s). P1B accepts an optional per-call timeout, which the embed call raises for large PDFs with the real model.
 
 ## 8. Phase 4 done when
 
