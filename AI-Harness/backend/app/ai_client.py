@@ -57,6 +57,11 @@ class AIClient:
                         owner_id, doc_id, exc.status_code, exc.detail)
             raise
 
+    def rag_query(self, user_id: str, question: str, strategy: str = "dense", k: int = 4) -> dict:
+        payload = {"user_id": user_id, "question": question, "strategy": strategy, "k": k}
+        log.info("event=ai.rag_query.sent user=%s strategy=%s k=%d", user_id, strategy, k)
+        return self._post("/ai/rag/query", user_id, payload)
+
 
 def get_ai_client() -> AIClient:
     return AIClient(get_settings().ai_service_url)
