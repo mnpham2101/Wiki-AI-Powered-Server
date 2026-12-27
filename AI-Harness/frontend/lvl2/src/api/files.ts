@@ -25,6 +25,10 @@ export const uploadFile = (file: File) => request<DocumentOut>('/files', { metho
 export const replaceFile = (docId: string, file: File) =>
   request<DocumentOut>(`/files/${docId}`, { method: 'PUT', body: asForm(file) });
 export const deleteFile = (docId: string) => request<void>(`/files/${docId}`, { method: 'DELETE' });
+export interface ApproveEmbeddingOut { doc_id: string; version: number; status: 'embedded'; chunk_count: number }
+
+export const approveEmbedding = (docId: string) =>
+  request<ApproveEmbeddingOut>(`/files/${docId}/approve-embedding`, { method: 'POST' });
 export async function getFileText(docId: string): Promise<string> {
   return (await requestRaw(`/files/${docId}/content`)).text();
 }

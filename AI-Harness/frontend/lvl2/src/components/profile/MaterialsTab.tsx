@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { deleteFile, getFileText, listFiles, replaceFile, uploadFile, type DocumentOut } from '@/api/files';
+import { approveEmbedding, deleteFile, getFileText, listFiles, replaceFile, uploadFile, type DocumentOut } from '@/api/files';
 import { requestCuration } from '@/api/curation';
 import styles from './MaterialsTab.module.css';
 
@@ -31,6 +31,7 @@ export function MaterialsTab() {
   const [preview, setPreview] = useState<{ title: string; text: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [url, setUrl] = useState('');
+  const [approving, setApproving] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const replaceRef = useRef<HTMLInputElement>(null);
@@ -91,6 +92,10 @@ export function MaterialsTab() {
       const out = await requestCuration(doc.doc_id, coreVersion);
       setNotice(`${out.filename} v${out.version} sent to knowledge curators as ${out.core_filename}`);
     });
+  };
+  const handleApprove = (docId: string) => {
+    setApproving(docId);
+    void run(() => approveEmbedding(docId)).finally(() => setApproving(null));
   };
   const handleDelete = (docId: string) => void run(() => deleteFile(docId));
   const handleView = (doc: DocumentOut) =>
@@ -161,6 +166,11 @@ export function MaterialsTab() {
                 <div className={styles.actions}>
                   <button className={styles.btnView} onClick={() => handleView(doc)}>View</button>
                   <button className={styles.btnReplace} onClick={() => startReplace(doc)}>Replace</button>
+                  {doc.status !== 'embedded' && (
+                    <button className={styles.btnPrimary} disabled={approving === doc.doc_id} onClick={() => handleApprove(doc.doc_id)}>
+                      {approving === doc.doc_id ? 'Embedding…' : 'Approve for embedding'}
+                    </button>
+                  )}
                   <button className={styles.btnReplace} onClick={() => handleRequestReview(doc)}>Request review</button>
                   <button className={styles.btnDelete} onClick={() => handleDelete(doc.doc_id)}>Delete</button>
                   {doc.status === 'failed' && (
