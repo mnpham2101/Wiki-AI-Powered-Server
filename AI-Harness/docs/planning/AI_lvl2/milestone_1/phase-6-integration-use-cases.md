@@ -1554,14 +1554,14 @@ Real LLM (P6-12): `preview="A routine inspection is required every 45 days [D1].
 
 ## 5. Phase 6 done when
 
-- [ ] `cd AI; ..\.venv\Scripts\python -m pytest` passes, including `test_rag_prompt`, `test_rag_chain` and `test_routes_rag` (14 P6 tests).
-- [ ] `cd backend; ..\.venv\Scripts\python -m pytest` passes, including `test_ai_client_rag`, `test_routes_ask`, `test_ai_client_embed_core`, `test_curation_core_embed`, P4-17's `test_ai_client_embed`, P1A's `test_curation_api` and P0's `test_isolation`.
-- [ ] `cd integration_tests; ..\.venv\Scripts\python -m pytest -v` reports **12 passed, 2 deselected**. P6 contributes 11: smoke 2, UC-1 2 (dense/sparse), UC-2 2 (dense/sparse), core + isolation 5. P4-19's flow test adds 1. The 2 deselected are the live tests.
-- [ ] UC-2 test shows: the v1 file exists in `archive/v1/`, every `user_alice` id for the doc starts with `<doc_id>:v2:`, each answer has the v2 facts and no v1 facts, and before approval the answer was still v1.
-- [ ] Core: after carol accepts alice's glossary, `core_kb` holds its chunks (`owner_type=core`), and bob's answer to "What is a Quiet Hold?" contains `11-minute cool-down` with a `K` source. Bob never receives alice's private `doc_id`.
+- [x] `cd AI; ..\.venv\Scripts\python -m pytest` passes, including `test_rag_prompt`, `test_rag_chain` and `test_routes_rag` (14 P6 tests).
+- [x] `cd backend; ..\.venv\Scripts\python -m pytest` passes, including `test_ai_client_rag`, `test_routes_ask`, `test_ai_client_embed_core`, `test_curation_core_embed`, P4-17's `test_ai_client_embed`, P1A's `test_curation_api` and P0's `test_isolation`.
+- [x] `cd integration_tests; ..\.venv\Scripts\python -m pytest -v` reports **12 passed, 2 deselected**. P6 contributes 11: smoke 2, UC-1 2 (dense/sparse), UC-2 2 (dense/sparse), core + isolation 5. P4-19's flow test adds 1. The 2 deselected are the live tests.
+- [x] UC-2 test shows: the v1 file exists in `archive/v1/`, every `user_alice` id for the doc starts with `<doc_id>:v2:`, each answer has the v2 facts and no v1 facts, and before approval the answer was still v1.
+- [x] Core: after carol accepts alice's glossary, `core_kb` holds its chunks (`owner_type=core`), and bob's answer to "What is a Quiet Hold?" contains `11-minute cool-down` with a `K` source. Bob never receives alice's private `doc_id`.
 - [ ] With `LLM_BASE_URL`, `LLM_API_KEY` and `EMBEDDING_API_KEY` set: `pytest -m live` reports `2 passed`, and `demo_use_cases.py` prints `RESULT: PASS`.
 - [ ] Frontend: `npm run build` exits 0. The manual steps of P6-14 and P6-15 pass, including the UC-2 walk-through in the browser (the answer changes from `every 30 days` to `every 45 days` after Replace → Approve).
-- [ ] Every commit matches `<type>(<scope>): … [TASK-M1-P6-nn]` and is ≤ 72 characters. P6-02 has no commit.
+- [x] Every commit matches `<type>(<scope>): … [TASK-M1-P6-nn]` and is ≤ 72 characters. P6-02 has no commit.
 
 ---
 
