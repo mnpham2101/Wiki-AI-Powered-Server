@@ -1,4 +1,4 @@
-"""Helpers shared by every chunking strategy (Phase 0 §3.7 chunk metadata)."""
+"""Helpers shared by every chunking strategy."""
 import json
 import logging
 

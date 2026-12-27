@@ -5,7 +5,7 @@ from ai_service.vectorstore.client import connect
 def test_data_survives_a_new_client(tmp_path, fake_ef, products):
     first = connect(tmp_path / "chroma")
     col = open_collection(first, "products", fake_ef)
-    col.add(ids=[p["id"] for p in products[:2]], documents=[p["text"] for p in products[:2]])  # Chroma §1.6
+    col.add(ids=[p["id"] for p in products[:2]], documents=[p["text"] for p in products[:2]])
 
     second = connect(tmp_path / "chroma")                       # "later, in a new program"
     reopened = get_existing_collection(second, "products", fake_ef)

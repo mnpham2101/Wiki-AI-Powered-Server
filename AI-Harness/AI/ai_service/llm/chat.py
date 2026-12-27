@@ -11,7 +11,7 @@ log = logging.getLogger("ai.chat")
 
 DEFAULT_SYSTEM_PROMPT = "You are a helpful assistant for the AI Harness. Answer concisely."
 DEFAULT_MAX_HISTORY_TOKENS = 3000
-TOKENS_PER_MESSAGE = 4      # role + formatting overhead (course note §2.5: "roughly 3–4 per message")
+TOKENS_PER_MESSAGE = 4      # role + formatting overhead (roughly 3–4 per message)
 REPLY_PRIMER_TOKENS = 3
 
 

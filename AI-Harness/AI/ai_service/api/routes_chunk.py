@@ -1,4 +1,4 @@
-"""POST /ai/chunk — chunk raw text with one named strategy (Phase 0 §3.4)."""
+"""POST /ai/chunk — chunk raw text with one named strategy."""
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException

@@ -242,7 +242,7 @@ from chromadb.utils import embedding_functions   # embedding_functions.OpenAIEmb
 client = chromadb.PersistentClient(path=str(folder))
 ```
 
-**Gotcha.** `EphemeralClient` instances share data inside one process. That is why the tests use `PersistentClient` on `tmp_path`.
+**Note:** `EphemeralClient` instances share data inside one process. This is why tests use `PersistentClient` on `tmp_path`.
 
 #### Step 3. Create a collection — P4-03
 
@@ -267,7 +267,7 @@ client.get_collection(name=name, embedding_function=ef)
 client.delete_collection(name=name)
 ```
 
-**Gotcha.** The embedding function is not stored with the data. It must be passed again on every reopen.
+**Note:** The embedding function is not stored with the data. It must be passed again on every reopen.
 
 #### Step 5. Inspect and retrieve — P4-05
 
@@ -290,7 +290,7 @@ collection.peek(n)
 collection.add(ids=ids, documents=documents, metadatas=metadatas, embeddings=embeddings)
 ```
 
-**Gotchas.** `add()` ignores an id that already exists (the test shows `p1` keeps its old text). An empty metadata dict is rejected, so `{}` is sent as `None`.
+**Important considerations:** `add()` ignores an id that already exists (the test shows `p1` keeps its old text). An empty metadata dict is rejected, so `{}` is sent as `None`.
 
 #### Step 7. Update, upsert, delete — P4-07
 
@@ -304,7 +304,7 @@ collection.upsert(ids=ids, documents=documents, metadatas=metadatas)
 collection.delete(ids=ids, where=where)
 ```
 
-**Gotchas.** `update()` of a missing id is ignored without an error. `delete()` needs `ids` or `where`.
+**Important considerations:** `update()` of a missing id is ignored without an error. `delete()` needs `ids` or `where`.
 
 #### Step 8. Query — P4-08
 
@@ -328,7 +328,7 @@ collection.query(query_texts=[text], n_results=n_results, where=where, include=[
 where = {"$and": [{"category": "audio"}, {"price": {"$lt": 100}}, {"in_stock": True}]}
 ```
 
-**Gotcha.** The type must match: `{"price": "899"}` does not match the number `899`, and the query returns `[]`.
+**Note:** The type must match: `{"price": "899"}` does not match the number `899`, and the query returns `[]`.
 
 ---
 

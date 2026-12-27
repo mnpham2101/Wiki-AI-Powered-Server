@@ -6,7 +6,7 @@ from chromadb.api.models.Collection import Collection
 from ai_service.llm.client import get_chroma_embedding_function
 
 log = logging.getLogger("ai.vectorstore")
-COSINE = {"hnsw": {"space": "cosine"}}   # Chroma §1.3: matches the OpenAI embeddings notes
+COSINE = {"hnsw": {"space": "cosine"}}   # matches the OpenAI embeddings notes
 
 
 def open_collection(client: ClientAPI, name: str, embedding_function=None) -> Collection:
@@ -32,7 +32,7 @@ def list_collections(client: ClientAPI) -> list[dict]:
 
 
 def get_existing_collection(client: ClientAPI, name: str, embedding_function=None) -> Collection:
-    """get_collection: the embedding function is not saved with the data, so pass it again (Chroma §1.4 tip)."""
+    """get_collection: the embedding function is not saved with the data, so pass it again."""
     return client.get_collection(name=name, embedding_function=embedding_function or get_chroma_embedding_function())
 
 
@@ -42,7 +42,7 @@ def delete_collection(client: ClientAPI, name: str) -> None:
 
 
 def _rows(res: dict) -> list[dict]:
-    """get() returns flat lists (Chroma §1.5); turn them into one dict per item."""
+    """get() returns flat lists; turn them into one dict per item."""
     n = len(res["ids"])
     docs = res.get("documents") or [None] * n
     metas = res.get("metadatas") or [None] * n
@@ -127,7 +127,7 @@ def query(collection: Collection, text: str, n_results: int = 3, *,
 
 
 def where_all(**equals) -> dict:
-    """{"a": 1} for one condition, {"$and": [{"a": 1}, {"b": 2}]} for several (Chroma §1.9)."""
+    """{"a": 1} for one condition, {"$and": [{"a": 1}, {"b": 2}]} for several."""
     clauses = [{k: v} for k, v in equals.items()]
     if not clauses:
         raise ValueError("where_all needs at least one condition")

@@ -71,7 +71,7 @@ def get_chroma_embedding_function(override=None, settings: AISettings | None = N
         return override
     s = settings or get_settings()
     _require(s.embedding_api_key, "EMBEDDING_API_KEY")
-    # course pattern: the function reads the key from the named env var (model-scoped key, no fallback)
+    # the function reads the key from the named env var (model-scoped key, no fallback)
     return embedding_functions.OpenAIEmbeddingFunction(
         api_key_env_var="EMBEDDING_API_KEY",
         model_name=s.embedding_model,
@@ -92,7 +92,7 @@ def reset_verified() -> None:
 
 def chat_completion(client, model: str, messages: list[dict], *, max_attempts: int = 3,
                     base_delay: float = 1.0, sleep=None) -> str:
-    """Course pattern (develop-ai-systems-with-openai §2.4): retry only RateLimitError, sleeping 1s, 2s, …"""
+    """Retry only RateLimitError, sleeping 1s, 2s, …"""
     sleep = sleep or time.sleep
     for attempt in range(max_attempts):
         try:

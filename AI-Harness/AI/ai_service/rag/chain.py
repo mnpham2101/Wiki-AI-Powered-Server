@@ -9,7 +9,7 @@ log = logging.getLogger("ai.rag")
 
 
 def build_rag_chain(llm):
-    """Steps 2-4 of rag-with-langchain §1.5: prompt | llm | StrOutputParser()."""
+    """RAG chain: prompt | llm | StrOutputParser()."""
     return RAG_PROMPT | llm | StrOutputParser()
 
 

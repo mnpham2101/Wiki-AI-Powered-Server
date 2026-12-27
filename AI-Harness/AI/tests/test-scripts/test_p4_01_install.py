@@ -8,5 +8,5 @@ def test_chromadb_1x_installed():
 
 
 def test_openai_embedding_function_available():
-    # Chroma §1.3 uses this class; the real one is built by P1B's get_chroma_embedding_function()
+    # the real one is built by P1B's get_chroma_embedding_function()
     assert hasattr(embedding_functions, "OpenAIEmbeddingFunction")

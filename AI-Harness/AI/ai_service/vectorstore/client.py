@@ -10,7 +10,7 @@ log = logging.getLogger("ai.vectorstore")
 
 
 def connect(path: Path | str | None = None, *, in_memory: bool = False) -> ClientAPI:
-    """Chroma §1.2. PersistentClient by default (D6); EphemeralClient only for throwaway experiments."""
+    """PersistentClient by default; EphemeralClient only for throwaway experiments."""
     if in_memory:
         log.info("event=chroma.connected mode=memory")
         return chromadb.EphemeralClient()
