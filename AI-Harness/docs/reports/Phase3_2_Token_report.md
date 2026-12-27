@@ -11,7 +11,7 @@ This report covers the strategy that cuts text into windows of a fixed number of
 **Key Implementation Details:**
 - Every chunk holds at most `chunk_size` tokens (default **100**). The next chunk starts `chunk_overlap` tokens (default **20**) before the previous one ended
 - The cut points are **blind to meaning**. A chunk can start or end in the middle of a sentence, and even in the middle of a word piece. That is the price of an exact size
-- The main tool is **`TokenTextSplitter`** from `langchain_text_splitters` (course source: *graph-rag-with-langchain.md §1.2*). It uses **`tiktoken`** to turn text into tokens (course source: *rag-with-langchain.md "By tokens … requires a tokenizer (e.g. tiktoken)"*)
+- The main tool is **`TokenTextSplitter`** from `langchain_text_splitters`. It uses **`tiktoken`** to turn text into tokens
 - The default tokenizer is **`gpt2`**, which is what `TokenTextSplitter()` uses when no encoding is given. A caller can switch to another encoding such as **`cl100k_base`** with `encoding_name=` (added by TASK-M1-P3-13)
 - Each chunk gets a `token_count` in metadata, counted with the **same** encoding as the splitter, so the number matches the window
 - The tiktoken vocabulary file is cached in a folder set in `ai_service/config.py`, so the strategy works offline after the first download
@@ -248,12 +248,11 @@ else:
 > **Main API call — `TokenTextSplitter(chunk_size, chunk_overlap, encoding_name=...)`**
 > - **Arguments:** `chunk_size` (max tokens), `chunk_overlap` (shared tokens), and optionally `encoding_name`. Without `encoding_name` it loads the `gpt2` encoding.
 > - **Returns:** a splitter object. Its `split_text(str)` returns a `list[str]`.
-> - **Course source:** *graph-rag-with-langchain.md §1.2* (`TokenTextSplitter(chunk_size=100, chunk_overlap=20)`). `encoding_name` is the one untaught argument, added by TASK-M1-P3-13 and used only when the caller asks for it.
+> - **Note:** `encoding_name` is an optional argument added by TASK-M1-P3-13 and used only when the caller asks for it.
 
 > **Main API call — `tiktoken.encoding_for_model("gpt2")` / `tiktoken.get_encoding(name)`**
 > - **Arguments:** a model name, or an encoding name.
 > - **Returns:** an `Encoding` object with `.encode(text) -> list[int]`.
-> - **Course source:** *curriculum-reference §2* (`tiktoken.encoding_for_model()`).
 
 Why two branches: the counter must use the **same** encoding as the splitter. For the default path, `encoding_for_model("gpt2")` is the same encoding `TokenTextSplitter()` loads. For a named encoding, `get_encoding(name)` is used for both. An unknown name makes the splitter raise `ValueError` here.
 
@@ -269,7 +268,6 @@ for doc in documents:
 > **Main API call — `splitter.split_text(doc.page_content)`**
 > - **Argument:** the text of one Document.
 > - **Returns:** a list of strings. Each is the decoded text of one token window. Windows advance by `chunk_size - chunk_overlap` tokens.
-> - **Course source:** *rag-with-langchain.md §1.3* (`split_text`).
 
 Inside, the splitter encodes the whole text once, slides the window over the token list, and decodes each window back to text. That is why a cut can fall in the middle of a word and why a chunk may start with a space.
 

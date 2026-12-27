@@ -9,7 +9,7 @@ This report covers the strategy that splits **source-code files** at class and f
 
 **Key Implementation Details:**
 - It takes the `Document` of a code file (`.py`, `.js`, …) and returns **code chunks**. Each chunk is a whole class, a whole function, or a few small definitions packed together. A definition is not cut in the middle while it fits `chunk_size`
-- The main tool is **`RecursiveCharacterTextSplitter.from_language(Language.PYTHON / Language.JS, …)`** from `langchain_text_splitters`. It uses a list of separators written for that language, such as `\nclass `, `\ndef ` and `\nfunction `. Course source: *rag-with-langchain.md, "By language type"*
+- The main tool is **`RecursiveCharacterTextSplitter.from_language(Language.PYTHON / Language.JS, …)`** from `langchain_text_splitters`. It uses a list of separators written for that language, such as `\nclass `, `\ndef ` and `\nfunction`
 - The language comes from the `source` file suffix, or from an explicit `language=` argument. `ALIASES` maps names such as `py`, `js`, `jsx`, `ts`, `c#` to a `Language` value
 - An unknown language raises `ValueError`. It never guesses
 - `split_code` is also used by the composite strategy, [Phase3_3_Composite_Code_Mixed_report.md](Phase3_3_Composite_Code_Mixed_report.md), for code inside markdown fences. There, an unknown language falls back to plain text splitting
@@ -258,7 +258,7 @@ return splitter.split_text(code)
 ```
 
 > **Main API call — `RecursiveCharacterTextSplitter.from_language(language, chunk_size=…, chunk_overlap=…)`**
-> - **Library:** `langchain_text_splitters`. **Course source:** *rag-with-langchain.md, "By language type — keeps class and function definitions together"*
+> - **Library:** `langchain_text_splitters`. Keeps class and function definitions together
 > - **Arguments:** a `Language` enum value (`Language.PYTHON`, `Language.JS`, …), `chunk_size`, `chunk_overlap`
 > - **Returns:** a `RecursiveCharacterTextSplitter` whose separator list is the one for that language. `splitter.split_text(code)` then returns `list[str]`
 > - **Separators it uses** (checked by running `get_separators_for_language`):

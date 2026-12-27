@@ -10,7 +10,7 @@ Phase 1B connects the AI service to the LLM provider and proves the connection w
 - `ChatSession` (full history resent each turn, trimmed with `tiktoken`) and `SessionStore` (one session per `session_id`, owner-checked)
 - `POST /ai/chat` on the AI service, requiring a user the backend has verified
 - Backend `AIClient` and `POST /api/chat` proxy that import no AI package
-- Opt-in live tests against the course gateway
+- Opt-in live tests against real endpoints
 
 ## Architecture Scope Overview
 
@@ -37,7 +37,7 @@ The request travels through three layers, one per subphase:
 
 ## Objectives Achieved
 
-✅ **M1-R05 (connect to the AI service):** clients for chat and embeddings are built from `AISettings`, reach the course gateway (verified live: chat and embeddings return 200), retry rate limits with 1 s, 2 s backoff, and report state through `check_connection()` / `check_embeddings()`  
+✅ **M1-R05 (connect to the AI service):** clients for chat and embeddings are built from `AISettings`, reach live endpoints (verified: chat and embeddings return 200), retry rate limits with 1 s, 2 s backoff, and report state through `check_connection()` / `check_embeddings()`  
 ✅ **M1-R06 (single prompt and continuous chat):** `ask_once()` sends one prompt; `ChatSession` keeps the history and resends it every turn; `POST /ai/chat` and `POST /api/chat` expose it  
 ✅ **Offline test foundation:** P3 to P6 can import fakes and factories without a key or a network  
 ✅ **Isolation kept:** the backend imports no AI package (`test_isolation.py`)  

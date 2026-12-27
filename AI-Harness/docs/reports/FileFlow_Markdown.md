@@ -59,7 +59,7 @@ The diagram has two lanes that share one vector store.
 | `EMBEDDING_API_KEY` | `text-embedding-3-small` | embedding the chunks (ingest), embedding the question (ask), and the `semantic` chunking strategy | writing the answer |
 | `LLM_API_KEY` | `gpt-4o-mini` | writing the answer, and `POST /ai/chat` | any embedding |
 
-The course gateway issues keys per model, so the chat key is refused on `/embeddings`. There is no fallback from one key to the other. Fetch, parse and chunk need no key.
+The endpoint issues keys per model, so the chat key is refused on `/embeddings`. There is no fallback from one key to the other. Fetch, parse and chunk need no key.
 
 ---
 
@@ -95,7 +95,7 @@ Details: [Phase1A3_Files_report.md](Phase1A3_Files_report.md). Nothing in Phase 
 
 Phase 1B gives the AI service its connection to the models and gives the backend a safe way to call the AI service.
 
-- `get_chat_model()` uses `LLM_API_KEY` and `CHAT_MODEL`; `get_embeddings()` and `get_chroma_embedding_function()` use `EMBEDDING_API_KEY` and `EMBEDDING_MODEL`. All use `LLM_BASE_URL`, the course gateway.
+- `get_chat_model()` uses `LLM_API_KEY` and `CHAT_MODEL`; `get_embeddings()` and `get_chroma_embedding_function()` use `EMBEDDING_API_KEY` and `EMBEDDING_MODEL`. All use `LLM_BASE_URL` for the endpoint.
 - The backend never imports AI code. `AIClient` posts to the AI service over HTTP, and `POST /api/chat` is the working example. Phase 4 added `embed_document` to the same client; Phase 6 will add `ask`.
 - Offline fakes (`FakeEmbeddings`, `FakeChatModel`) let every later test run without a key.
 

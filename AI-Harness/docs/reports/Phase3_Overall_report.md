@@ -64,18 +64,18 @@ Each chunk has a `content_type`, so later phases can treat an image, a table or 
 
 ## The Eight Strategies and the Tools They Use
 
-| Strategy name | What it does | Main tool (course source) | Other tools | Report |
-|---------------|--------------|---------------------------|-------------|--------|
-| `recursive_paragraph` | Cuts prose at blank lines first, then lines, then words | `RecursiveCharacterTextSplitter` (rag-with-langchain §Chunking strategy, §1.3) | none | [Paragraph](Phase3_2_Paragraph_report.md) |
-| `recursive_section` | Cuts markdown at headings; stores the heading in `section` | `RecursiveCharacterTextSplitter.from_language(Language.MARKDOWN)` (rag-with-langchain "By language type") | `HEADING_RE` (stdlib `re`) | [Section](Phase3_2_Section_report.md) |
+| Strategy name | What it does | Main tool | Other tools | Report |
+|---------------|--------------|-----------|-------------|--------|
+| `recursive_paragraph` | Cuts prose at blank lines first, then lines, then words | `RecursiveCharacterTextSplitter` | none | [Paragraph](Phase3_2_Paragraph_report.md) |
+| `recursive_section` | Cuts markdown at headings; stores the heading in `section` | `RecursiveCharacterTextSplitter.from_language(Language.MARKDOWN)` | `HEADING_RE` (stdlib `re`) | [Section](Phase3_2_Section_report.md) |
 | `text_image` | Each `![alt](src)` and inline `<svg>` becomes an `image` chunk; the rest becomes `text` chunks | stdlib `re` (`IMAGE_RE`, `SVG_TITLE_RE`) | `RecursiveCharacterTextSplitter` for the prose | [Text and Image](Phase3_2_Text_Image_report.md) |
 | `table_text` | Each pipe table or HTML `<table>` becomes one `table` chunk, with header columns in metadata | stdlib `re` (`TABLE_RE`, `HTML_CELL_RE`) and `json` | `RecursiveCharacterTextSplitter` for the prose | [Table and Text](Phase3_2_Table_Text_report.md) |
-| `token` | Fixed token windows with overlap; `token_count` in metadata | `TokenTextSplitter` (graph-rag-with-langchain §1.2) | `tiktoken.encoding_for_model` / `get_encoding` (curriculum-reference §2) | [Token](Phase3_2_Token_report.md) |
-| `code_language` | Source files cut at `class` / `def` / `function` boundaries | `RecursiveCharacterTextSplitter.from_language(Language.PYTHON / JS …)` (rag-with-langchain) | `PurePath` for the file suffix | [Code Language](Phase3_2_Code_Language_report.md) |
+| `token` | Fixed token windows with overlap; `token_count` in metadata | `TokenTextSplitter` | `tiktoken.encoding_for_model` / `get_encoding` | [Token](Phase3_2_Token_report.md) |
+| `code_language` | Source files cut at `class` / `def` / `function` boundaries | `RecursiveCharacterTextSplitter.from_language(Language.PYTHON / JS …)` | `PurePath` for the file suffix | [Code Language](Phase3_2_Code_Language_report.md) |
 | `code_mixed` | Fenced code becomes `code` chunks (by fence tag); images become `image` chunks; prose becomes `text` chunks | stdlib `re` (`FENCE_RE` + `IMAGE_RE` in one pattern) | `from_language` splitter, `image_fields` from `text_image`, `split_code` from `code_language` | [Composite: Code Mixed](Phase3_3_Composite_Code_Mixed_report.md) |
-| `semantic` | Cuts where the embedding of neighbouring sentences changes sharply | `langchain_experimental.text_splitter.SemanticChunker` (rag-with-langchain "Semantic splitting") | `get_embeddings()` live, `FakeEmbeddings` in tests | [Semantic](Phase3_2_Semantic_report.md) |
+| `semantic` | Cuts where the embedding of neighbouring sentences changes sharply | `langchain_experimental.text_splitter.SemanticChunker` | `get_embeddings()` live, `FakeEmbeddings` in tests | [Semantic](Phase3_2_Semantic_report.md) |
 
-**Scope rule.** Only splitters and arguments taught in the course notes are used: `split_text()`, `chunk_size`, `chunk_overlap`, and the `SemanticChunker` knobs. `MarkdownHeaderTextSplitter`, `HTMLHeaderTextSplitter` and `model_name=` are not used. The one added argument is the optional `encoding_name` on the `token` strategy (TASK-M1-P3-13); when it is not given the course default (`gpt2`) applies.
+**Scope rule.** Only standard splitters and arguments are used: `split_text()`, `chunk_size`, `chunk_overlap`, and the `SemanticChunker` knobs. `MarkdownHeaderTextSplitter`, `HTMLHeaderTextSplitter` and `model_name=` are not used. The one added argument is the optional `encoding_name` on the `token` strategy (TASK-M1-P3-13); when it is not given, the default `gpt2` encoding applies.
 
 ### Choosing a strategy
 

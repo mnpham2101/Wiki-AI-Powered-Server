@@ -242,7 +242,7 @@ Offline tests use the fake embedding function and a temporary Chroma. The plan l
 
 - **Phase 5.1 and 5.2:** `retrieve()` calls `scope_collections` and the two lane functions
 - **Phase 4 (vector store):** the default client is `connect()`; the route reuses `get_chroma_client`; the user-id rule and the collection names come from `store.py`
-- **Phase 1B (LLM client):** `get_chroma_embedding_function()` provides the real embedding function. It needs `EMBEDDING_API_KEY` and, for the course gateway, `LLM_BASE_URL`
+- **Phase 1B (LLM client):** `get_chroma_embedding_function()` provides the real embedding function. It needs `EMBEDDING_API_KEY` and `LLM_BASE_URL`
 - **Phase 0:** logger name `ai.retrieval`, the `live` marker in `pytest.ini`, the app factory `create_app()`
 - **Phase 6 (answers):** calls `retrieve()` in the same process and uses `content`, `metadata` and `score` for the prompt and the citations. The backend will pass the authenticated user id
 - **Backend:** no change. No backend route or `ai_client` method calls `/ai/retrieve`

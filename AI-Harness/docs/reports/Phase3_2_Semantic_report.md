@@ -9,7 +9,7 @@ This report covers the strategy that cuts text where the **topic changes**, foun
 
 **Key Implementation Details:**
 - The text is split into sentences. Each sentence is turned into an embedding vector. The strategy measures how far each sentence is from the next one, and cuts where the distance is unusually large
-- The main tool is **`SemanticChunker`** from `langchain_experimental.text_splitter` (course source: *rag-with-langchain.md "Semantic splitting — `SemanticChunker` … embeds sentences … splits where the embedding similarity drops sharply"*)
+- The main tool is **`SemanticChunker`** from `langchain_experimental.text_splitter`. It embeds sentences and splits where the embedding similarity drops sharply
 - It is the **only chunking strategy that needs an embedding model**. Online, the vectors come from `get_embeddings()` and need `EMBEDDING_API_KEY`. In tests, `FakeEmbeddings` replaces it, so the offline tests need no key and no network
 - Chunk sizes are **not fixed**. A chunk is as long as its topic
 - The knobs are `buffer_size` (default 1), `breakpoint_threshold_type` (default `"percentile"`) and `breakpoint_threshold_amount` (default `None`, which means the library default, 95 for percentile)
@@ -140,7 +140,7 @@ INFO ai.chunking event=chunk.done strategy=semantic input_docs=1 chunks=3
 
 ## Limitations
 
-- **The result depends on the embedding model.** `FakeEmbeddings` counts shared words, so it is not a real meaning model. Real embeddings from the course gateway can give 2 to 4 chunks for the same file, which is why the live test accepts a range
+- **The result depends on the embedding model.** `FakeEmbeddings` counts shared words, so it is not a real meaning model. Real embeddings can give 2 to 4 chunks for the same file, which is why the live test accepts a range
 - **Cuts happen between sentences only.** A very long sentence is never split
 - **Chunk sizes are uneven.** A chunk can be very long or one sentence. There is no `chunk_size`. If the embedding model has a token limit, check it afterwards (see the [token strategy](Phase3_2_Token_report.md))
 - **The defaults suit long texts.** The 95th percentile is built for a document with many sentences, where only the top few jumps are cuts. On a short text of 15 sentences it can cut at a small bump (Run B)
@@ -251,7 +251,6 @@ splitter = SemanticChunker(
 > **Main API call — `SemanticChunker(embeddings, buffer_size, breakpoint_threshold_type, breakpoint_threshold_amount)`**
 > - **Arguments:** an `Embeddings` object; `buffer_size` (neighbour sentences joined before embedding); the threshold type (`"percentile"` here); the threshold amount (`None` gives 95 for percentile).
 > - **Returns:** a splitter object. Its `split_text(str)` returns a `list[str]`.
-> - **Course source:** *rag-with-langchain.md "Semantic splitting"* and *curriculum-reference §4* ("advanced use of curriculum tools").
 
 **Step 3 — Split each document.**
 

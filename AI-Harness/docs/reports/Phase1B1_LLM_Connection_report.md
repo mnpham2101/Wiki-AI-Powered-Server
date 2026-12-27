@@ -45,7 +45,7 @@ The diagram shows three roles and one seam:
 - **Test code** (left): builds a `FakeOpenAIClient` scripted with errors and replies, calls production code, and asserts on the result, the recorded `fake.calls`, the injected sleep delays and the log lines
 - **Business code** (centre): `client.py` runs the same code path in tests and in production. `check_connection()` calls the factory, the factory returns the client, `chat_completion()` runs the retry and error rules
 - **Factory** (centre, orange): `get_openai_client(override, settings)` decides which object becomes the `client` argument. With `override` it returns the fake untouched; without it, it builds the real `OpenAI(...)`
-- **The seam** (centre bottom): `client.chat.completions.create(model, messages)` is the only line that reaches a provider. Behind it sits the fake in tests and the course gateway in production
+- **The seam** (centre bottom): `client.chat.completions.create(model, messages)` is the only line that reaches a provider. Behind it sits the fake in tests and the live endpoint in production
 
 The fake replaces the provider, which is the provider's job. Everything above the seam, the retry loop, backoff, fail-fast rules and error classification, is our logic and is tested for real.
 
@@ -294,7 +294,7 @@ python -m ai_service.llm.client
 **Phase 0 inputs used:**
 - `AISettings` / `get_settings()` (P0-02): keys, base URL and model names that every factory reads
 - `setup_logging()` (P0-05): used by the `__main__` block; logger name `ai.chat`
-- `.env` with the course gateway keys (P0-07): used by the manual check
+- `.env` with API keys (P0-07): used by the manual check
 
 **Later tasks in Phase 1B:**
 - P1B-05 `ChatSession` calls `chat_completion()` and is tested with `FakeOpenAIClient`
@@ -353,7 +353,7 @@ python -m ai_service.llm.client
 
 ## Objectives Achieved
 
-✅ **M1-R05 (connect to the AI service):** the AI service builds clients for chat and embeddings from `AISettings`, reaches the course gateway (verified live: chat 200, embeddings 200 with 1536 dims), retries rate limits with backoff, and reports connection state through `check_connection()` / `check_embeddings()`  
+✅ **M1-R05 (connect to the AI service):** the AI service builds clients for chat and embeddings from `AISettings`, reaches live endpoints (verified: chat 200, embeddings 200 with 1536 dims), retries rate limits with backoff, and reports connection state through `check_connection()` / `check_embeddings()`  
 ✅ **Offline test foundation:** `fakes.py` gives P3-P6 deterministic stand-ins for the OpenAI client, LangChain embeddings and chat models, and the Chroma embedding function  
 ⏳ **M1-R06 (single prompt and continuous chat):** not part of 1B.1; starts with P1B-05
 
