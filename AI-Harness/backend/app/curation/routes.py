@@ -2,7 +2,9 @@ import mimetypes
 
 from fastapi import APIRouter, Depends, Response
 
+from app.ai_client import AIClient, get_ai_client
 from app.curation import service
+from app.curation.core_embed import embed_accepted
 from app.curation.schemas import CurationOut, ReviewIn, ReviewRequestIn
 from app.deps import current_user, get_app_settings, get_db, require_roles
 
@@ -34,8 +36,11 @@ def get_content(doc_id: str, curator=Depends(curator_only), db=Depends(get_db), 
 
 
 @router.post("/api/curation/{doc_id}/accept", response_model=CurationOut)
-def accept(doc_id: str, body: ReviewIn, curator=Depends(curator_only), db=Depends(get_db), s=Depends(get_app_settings)):
-    return service.decide(db, s.knowledge_root, curator, doc_id, accept=True, reason=body.reason)
+def accept(doc_id: str, body: ReviewIn, curator=Depends(curator_only), db=Depends(get_db),
+           s=Depends(get_app_settings), ai: AIClient = Depends(get_ai_client)):
+    rec = service.decide(db, s.knowledge_root, curator, doc_id, accept=True, reason=body.reason)
+    embed_accepted(db, ai, rec)
+    return rec
 
 
 @router.post("/api/curation/{doc_id}/reject", response_model=CurationOut)
