@@ -46,15 +46,20 @@ class AIClient:
         log.info("event=ai.chat.proxied user=%s session=%s turns=%d", user_id, data["session_id"], data["turns"])
         return data
 
-    def embed_document(self, owner_id: str, doc_id: str, version: int, filename: str) -> dict:
-        payload = {"owner_type": "user", "owner_id": owner_id, "doc_id": doc_id,
+    def embed_document(self, owner_id: str, doc_id: str, version: int, filename: str, *,
+                       owner_type: str = "user", source_user_id: str | None = None) -> dict:
+        payload = {"owner_type": owner_type, "owner_id": owner_id, "doc_id": doc_id,
                    "version": version, "filename": filename}
-        log.info("event=embedding.requested user=%s doc_id=%s version=%d", owner_id, doc_id, version)
+        if source_user_id:
+            payload["source_user_id"] = source_user_id
+        acting = source_user_id or owner_id
+        log.info("event=embedding.requested user=%s doc_id=%s version=%d owner_type=%s",
+                 acting, doc_id, version, owner_type)
         try:
-            return self._post("/ai/documents/embed", owner_id, payload)
+            return self._post("/ai/documents/embed", acting, payload)
         except AIServiceError as exc:
             log.warning("event=embedding.failed user=%s doc_id=%s status=%d detail=%s",
-                        owner_id, doc_id, exc.status_code, exc.detail)
+                        acting, doc_id, exc.status_code, exc.detail)
             raise
 
     def rag_query(self, user_id: str, question: str, strategy: str = "dense", k: int = 4) -> dict:
