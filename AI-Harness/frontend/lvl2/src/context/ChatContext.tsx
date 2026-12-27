@@ -1,8 +1,7 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
 import { ChatMessage } from '@/types';
 import { mockApi } from '@/mocks/api';
-import { postChat } from '@/api/chat';
-import { ApiError, currentUserId } from '@/api/http';
+import { ask, toAssistantMessage } from '@/api/ask';
 
 interface ChatContextValue {
   messages: ChatMessage[];
@@ -16,12 +15,7 @@ interface ChatContextValue {
 }
 
 function chatErrorText(err: unknown): string {
-  if (!(err instanceof ApiError)) return 'Error: cannot reach the backend. Is the backend terminal running?';
-  if (err.status === 401) {
-    return `Error: the backend does not know user "${currentUserId()}". ` +
-      'Log out and log in again. If it keeps happening, the backend may be using a different database (check SQLITE_PATH).';
-  }
-  return `Error: ${err.message}`;
+  return `The AI service is unavailable. Please try again. (${err instanceof Error ? err.message : String(err)})`;
 }
 
 const ChatContext = createContext<ChatContextValue | undefined>(undefined);
@@ -55,17 +49,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setMessages((prev) => [...prev, userMsg]);
     setIsStreaming(true);
     try {
-      const data = await postChat({ message: prompt, session_id: currentSessionId });
-      setCurrentSessionId(data.session_id);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `msg_${Date.now()}`,
-          role: 'assistant',
-          content: data.reply,
-          timestamp: new Date().toISOString(),
-        },
-      ]);
+      const assistantMsg = toAssistantMessage(await ask(prompt));
+      setMessages((prev) => [...prev, assistantMsg]);
     } catch (err) {
       setMessages((prev) => [
         ...prev,
@@ -79,7 +64,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsStreaming(false);
     }
-  }, [currentSessionId]);
+  }, []);
 
   const cancelStream = useCallback(() => {
     // Stub
