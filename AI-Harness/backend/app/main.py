@@ -8,6 +8,7 @@ from app.files.routes import router as files_router
 from app.curation.routes import router as curation_router
 from app.users.routes import router as users_router
 from app.ai_proxy.routes_chat import router as chat_proxy_router
+from app.ai_proxy.routes_ask import router as ask_router
 from app.ai_proxy.routes_embedding import router as embedding_proxy_router
 from app.users.seed import seed_default_users
 
@@ -32,6 +33,7 @@ def create_app() -> FastAPI:
     app.include_router(files_router)
     app.include_router(curation_router)
     app.include_router(chat_proxy_router)
+    app.include_router(ask_router)
     app.include_router(embedding_proxy_router)
 
     @app.get("/api/health")
