@@ -9,12 +9,12 @@ Milestone: 1 · Prompt: `.claude/prompts/milestone-1-planning.md` · Contracts: 
 
 ### What this phase does
 
-Phase 5 adds the package `AI/ai/retrieval/`. It finds the chunks that best match a question, using one of two strategies from the course:
+Phase 5 adds the package `AI/ai/retrieval/`. It finds the chunks that best match a question, using one of two retrieval strategies:
 
-| Strategy | How it ranks | Good at | Course note |
-|---|---|---|---|
-| **dense** | Chroma `collection.query(query_texts=…, n_results=k, where=…)`; score = `1 − cosine distance` | Paraphrases: same meaning, different words | `rag-with-langchain.md` "Retrieval strategy › Dense retrieval"; `working-with-chroma-vector-database.md` §1.3 (cosine space), §1.8, §1.9; `working-with-openai-embeddings.md` §3 (cosine distance) |
-| **sparse** | `BM25Retriever` (`langchain_community.retrievers`) built from `collection.get()` | Exact codes, rare words, proper nouns | `rag-with-langchain.md` "Retrieval strategy › Sparse retrieval" and "Choosing a strategy"; `curriculum-reference.md` §8 |
+| Strategy | How it ranks | Good at |
+|---|---|---|
+| **dense** | Chroma `collection.query(query_texts=…, n_results=k, where=…)`; score = `1 − cosine distance` | Paraphrases: same meaning, different words |
+| **sparse** | `BM25Retriever` (`langchain_community.retrievers`) built from `collection.get()` | Exact codes, rare words, proper nouns |
 
 Every search runs over exactly two collections: the requesting user's `user_<user_id>` and the shared `core_kb` (Phase 0 D6). The two result lists are merged, sorted by score, cut to `k`, and each result is tagged with `owner_type` (`user` or `core`). Another user's collection is never opened. This puts the [Knowledge Isolation Principle](../../../requirements/1.%20requirements_overall_lvl2.md) and AI-23.6 into code for Milestone 1.
 

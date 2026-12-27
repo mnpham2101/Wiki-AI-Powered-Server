@@ -11,14 +11,14 @@ Milestone: 1 · Prompt: `.claude/prompts/milestone-1-planning.md` · Contracts: 
 
 Phase 2 covers **M1-R07**. It adds the package `AI/ai/parsers/`. The package turns a local file or a web URL into a list of LangChain `Document` objects. Each `Document` carries the Phase 0 metadata `source`, `file_type` and `page`.
 
-| Input | Parser | API used | Course note |
-|---|---|---|---|
-| Markdown with `![alt](path)` images and inline `<svg>` | `parse_markdown` | `pathlib`, `re`, `xml.etree.ElementTree` (stdlib) | none: **no markdown loader is taught**, so it uses stdlib |
-| `.svg` diagram | `parse_svg` | `xml.etree.ElementTree` (stdlib) | none: **no SVG loader is taught**, so it uses stdlib |
-| `.pdf` | `parse_pdf` | `PyPDFLoader(path).load()` | `rag-with-langchain.md` §1.2 |
-| `.html` / `.htm` file | `parse_html` | `UnstructuredHTMLLoader(file_path=…).load()` | `rag-with-langchain.md` §1.2 |
-| `http(s)://` URL | `parse_website` | `requests.request("GET", url, …)` + `raise_for_status()` + timeout, then `tempfile` + `UnstructuredHTMLLoader` | `develop-ai-systems-with-openai.md` §3.4 and `rag-with-langchain.md` §1.2 |
-| any of the above | `parse(path_or_url)` | dict registry keyed by file extension | `python-basics.md` §2 (dict) |
+| Input | Parser | API used |
+|---|---|---|
+| Markdown with `![alt](path)` images and inline `<svg>` | `parse_markdown` | `pathlib`, `re`, `xml.etree.ElementTree` (stdlib) |
+| `.svg` diagram | `parse_svg` | `xml.etree.ElementTree` (stdlib) |
+| `.pdf` | `parse_pdf` | `PyPDFLoader(path).load()` |
+| `.html` / `.htm` file | `parse_html` | `UnstructuredHTMLLoader(file_path=…).load()` |
+| `http(s)://` URL | `parse_website` | `requests.request("GET", url, …)` + `raise_for_status()` + timeout, then `tempfile` + `UnstructuredHTMLLoader` |
+| any of the above | `parse(path_or_url)` | dict registry keyed by file extension |
 
 There is **no OCR and no vision model**. A raster image (`.png`, `.jpg`) is not parsed. Its markdown reference is recorded as metadata only. A scanned PDF page gives empty text, and the parser logs `event=parse.empty`.
 
@@ -87,14 +87,14 @@ Phase 2 depends only on Phase 0. It can run in parallel with Phase 1A and Phase 
 | E9 | Log lines `event=parse.done …` (INFO), `event=parse.empty …` (WARNING), `event=web.fetched url=… status=… html_chars=…` (INFO) on logger `ai.parsers` | §3.6 convention |
 | E10 | Exceptions `ParseError` ⊃ `UnsupportedFormatError`, `FetchError` in `ai.parsers.base` | Callers (P4) map them to HTTP codes |
 
-### Course-scope notes
+### Implementation notes
 
-- **`requests`**: the course teaches `requests.request("GET", url, params=…)` (`develop-ai-systems-with-openai.md` §3.4). The same section says to handle `raise_for_status()` and timeouts. This plan uses exactly `requests.request("GET", …)` and does **not** use `requests.get`, which is the same call under a different name. The `headers={"User-Agent": …}` and `timeout=` arguments, and catching `requests.RequestException`, are the smallest additions needed for a safe fetch. They are listed here as slightly beyond the notes.
-- **`Document(page_content=…, metadata=…)`**: the notes show `Document` objects only as loader output (`rag-with-langchain.md` §1.2). Building them directly is required by Phase 0 §3.7, because markdown and SVG have no taught loader.
-- **`WikipediaLoader`** (`graph-rag-with-langchain.md`) is **not used**. It only loads Wikipedia articles and needs the extra `wikipedia` package. The generic website fetch covers AI-18.
-- **No boilerplate stripping** (AI-17 asks for a "readability algorithm"): no such API is taught. `UnstructuredHTMLLoader` output is used as-is. The mock pages contain `<nav>` and `<footer>`, so the printed test output shows what the loader keeps. Better cleaning belongs to a later milestone.
+- **`requests`**: uses `requests.request("GET", url, params=…)` with `raise_for_status()` and timeout handling. The `headers={"User-Agent": …}` and `timeout=` arguments, and catching `requests.RequestException`, are needed for safe and reliable fetching.
+- **`Document(page_content=…, metadata=…)`**: building them directly is required by Phase 0 §3.7, because markdown and SVG use stdlib parsers.
+- **`WikipediaLoader`** is **not used**. It only loads Wikipedia articles and needs the extra `wikipedia` package. The generic website fetch covers AI-18.
+- **No boilerplate stripping** (AI-17 asks for a "readability algorithm"): `UnstructuredHTMLLoader` output is used as-is. The mock pages contain `<nav>` and `<footer>`, so the printed test output shows what the loader keeps. Better cleaning belongs to a later milestone.
 - **Deferred from AI-18**: robots.txt, rate limiting, re-fetch schedule, PDF or YouTube links, and domain trust classes. M1 fetches HTML pages only.
-- **Route is a plain `def`**, not `async def`. `requests` and the loaders block, and `python-basics.md` §4 warns that a blocking call inside `async def` freezes all tasks. FastAPI runs a `def` route in its thread pool.
+- **Route is a plain `def`**, not `async def`. `requests` and the loaders block; a blocking call inside `async def` freezes all tasks. FastAPI runs a `def` route in its thread pool.
 
 ---
 
@@ -533,11 +533,11 @@ metadata={'source': 'drone-maintenance-guide.md', 'file_type': 'md', 'page': 0, 
 
 - **Objective:** turn a `.pdf` into one Document per page with `page` metadata.
 - **Files:** create `AI/ai/parsers/pdf_parser.py`, test `AI/tests/test-scripts/test_p2_pdf_parser.py`.
-- **API:** `PyPDFLoader(path).load()` (`rag-with-langchain.md` §1.2; backend `pypdf`). Text-based PDFs only, no OCR. The loader's extra metadata keys (`producer`, `total_pages`, the full-path `source`, …) are replaced with the contract keys, which also keeps every value Chroma-safe.
+- **API:** `PyPDFLoader(path).load()` via `pypdf` backend. Text-based PDFs only, no OCR. The loader's extra metadata keys (`producer`, `total_pages`, the full-path `source`, …) are replaced with the contract keys, which also keeps every value Chroma-safe.
 
 ```python
 # AI/ai/parsers/pdf_parser.py
-"""PDF file -> one Document per page (PyPDFLoader, rag-with-langchain §1.2)."""
+"""PDF file -> one Document per page (PyPDFLoader)."""
 from pathlib import Path
 
 from langchain_community.document_loaders import PyPDFLoader
@@ -610,13 +610,13 @@ Section 2 - Battery Findings
 
 ### TASK-M1-P2-06 — HTML file parser
 
-- **Objective:** turn a saved `.html` / `.htm` file into Documents using the taught loader, and add the page title.
+- **Objective:** turn a saved `.html` / `.htm` file into Documents using `UnstructuredHTMLLoader`, and add the page title.
 - **Files:** create `AI/ai/parsers/html_parser.py`, test `AI/tests/test-scripts/test_p2_html_parser.py`.
-- **API:** `UnstructuredHTMLLoader(file_path=…).load()` (`rag-with-langchain.md` §1.2; backend `unstructured`). The title comes from stdlib `re` + `html.unescape`, because the loader's metadata holds only `source`. `load_html_file` and `html_title` are reused by P2-07.
+- **API:** `UnstructuredHTMLLoader(file_path=…).load()` via `unstructured` backend. The title comes from stdlib `re` + `html.unescape`, because the loader's metadata holds only `source`. `load_html_file` and `html_title` are reused by P2-07.
 
 ```python
 # AI/ai/parsers/html_parser.py
-"""Saved HTML file -> Documents (UnstructuredHTMLLoader, rag-with-langchain §1.2) + page title."""
+"""Saved HTML file -> Documents (UnstructuredHTMLLoader) + page title."""
 import html
 import re
 from pathlib import Path
@@ -688,7 +688,7 @@ def test_html_title_helper():
 
 - **Objective:** download an `http(s)` page, parse it like a saved HTML file, and add the AI-18 metadata (url, domain, fetch date, title).
 - **Files:** create `AI/ai/parsers/web_parser.py`, test `AI/tests/test-scripts/test_p2_web_parser.py`.
-- **API:** `requests.request("GET", url, …)`, `response.raise_for_status()`, timeout (`develop-ai-systems-with-openai.md` §3.4). Then `tempfile.TemporaryDirectory` (stdlib) and `load_html_file` from P2-06. A temporary *directory* is used, not `NamedTemporaryFile`, because on Windows an open temp file cannot be reopened by the loader.
+- **API:** `requests.request("GET", url, …)`, `response.raise_for_status()`, and timeout handling. Then `tempfile.TemporaryDirectory` (stdlib) and `load_html_file` from P2-06. A temporary *directory* is used, not `NamedTemporaryFile`, because on Windows an open temp file cannot be reopened by the loader.
 
 ```python
 # AI/ai/parsers/web_parser.py

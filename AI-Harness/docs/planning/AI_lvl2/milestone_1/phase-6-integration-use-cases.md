@@ -22,20 +22,20 @@ Phase 6 adds five pieces:
 4. Cross-service integration tests in `AI-Harness/integration_tests/`. Both FastAPI apps run in the same process and call each other through TestClients. Offline variants use fakes; `@pytest.mark.live` variants use the real LLM. There is also a demo script that runs against the live services.
 5. Two small frontend tasks: the prompt panel calls `POST /api/ask`, and MaterialsTab gets an **Approve for embedding** button.
 
-### Course scope used (hard limit)
+### Core RAG concepts used
 
-| Concept | Where it is taught | How Phase 6 uses it |
-|---|---|---|
-| LCEL chain `prompt \| llm \| StrOutputParser()` | `rag-with-langchain.md` §1.5 | `build_rag_chain(llm)` |
-| `ChatPromptTemplate`, `{context}` / `{question}` placeholders, "if you don't know, say you don't know" | `rag-with-langchain.md` §1.5 | `RAG_PROMPT` |
-| `ChatPromptTemplate.from_messages([("system", …), ("human", …)])` | `working-with-langchain.md` (Roles) | rules go in the system message, data goes in the human message |
-| `RunnablePassthrough` carries the question beside the context | `rag-with-langchain.md` §1.5 | see the note below |
-| Full RAG: `ChatOpenAI`, `ChatPromptTemplate`, `StrOutputParser` | `curriculum-reference.md` §11 | — |
-| Put important instructions at the start and the end; ask for citations; allow "I don't know" | `claude-architecture-prop/context-engineering.md` §2–3 | rules in the system message, plus a short reminder after the question |
+| Concept | How Phase 6 uses it |
+|---|---|
+| LCEL chain `prompt \| llm \| StrOutputParser()` | `build_rag_chain(llm)` |
+| `ChatPromptTemplate`, `{context}` / `{question}` placeholders, "if you don't know, say you don't know" | `RAG_PROMPT` |
+| `ChatPromptTemplate.from_messages([("system", …), ("human", …)])` | rules go in the system message, data goes in the human message |
+| `RunnablePassthrough` carries the question beside the context | see the note below |
+| Full RAG: `ChatOpenAI`, `ChatPromptTemplate`, `StrOutputParser` | — |
+| Put important instructions at the start and the end; ask for citations; allow "I don't know" | rules in the system message, plus a short reminder after the question |
 
-> **Why retrieval runs before the chain.** The §1.5 chain puts the retriever inside the dict `{"context": retriever, "question": RunnablePassthrough()}`. With that shape the retrieved `Document`s never come back out, so we could not return `sources` (AI-08). Phase 6 therefore calls Phase 5 `retrieve()` once, formats the context, and invokes the chain with the dict that §1.5's first step would produce: `{"context": str, "question": str}`. Steps 2–4 of the §1.5 table (`prompt`, `llm`, `StrOutputParser`) are used unchanged. No untaught API (`RunnableLambda`, `with_structured_output`, `create_retrieval_chain`) is needed.
+> **Why retrieval runs before the chain.** Embedding a retriever inside the LCEL chain dict `{"context": retriever, "question": RunnablePassthrough()}` would prevent returning the retrieved `Document`s separately for `sources` (AI-08). Phase 6 therefore calls Phase 5 `retrieve()` once, formats the context, and invokes the chain with `{"context": str, "question": str}`. The chain then applies `prompt`, `llm`, and `StrOutputParser` as normal. No advanced APIs like `RunnableLambda` or `with_structured_output` are needed.
 >
-> **AI-06 is kept basic for M1.** The answer is plain text with inline `[Dn]`/`[Kn]` tags plus a structured `sources[]` list. The Pydantic `AnswerModel` with `.with_structured_output` is deferred, because the course notes do not teach it.
+> **AI-06 is kept basic for M1.** The answer is plain text with inline `[Dn]`/`[Kn]` tags plus a structured `sources[]` list. The Pydantic `AnswerModel` with `.with_structured_output` is deferred to a later milestone.
 
 ### Inputs from other phases
 
@@ -292,7 +292,7 @@ log = logging.getLogger("ai.rag")
 
 
 def build_rag_chain(llm):
-    """Steps 2-4 of rag-with-langchain §1.5: prompt | llm | StrOutputParser()."""
+    """Steps 2-4 of RAG: prompt | llm | StrOutputParser()."""
     return RAG_PROMPT | llm | StrOutputParser()
 
 

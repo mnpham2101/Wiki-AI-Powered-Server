@@ -13,7 +13,7 @@ Phase 0 fixes the architecture every later phase builds on, and makes a fresh cl
 
 - folder layout that separates **controller/UI logic** (backend), **AI logic** (AI service) and **user workspaces** (Knowledge folders);
 - the HTTP contracts between frontend, backend and AI service;
-- the Python environment and dependencies (course libraries only for AI code);
+- the Python environment and dependencies (AI code only, no unrelated libraries);
 - the SQL database (**SQLite**, a plain file — no server process to install);
 - API keys in `AI-Harness/.env` (git-ignored) and a smoke test that proves which key works;
 - logging conventions, shared data shapes (chunk metadata, collection names) and test fakes.
@@ -79,10 +79,10 @@ None. Phase 0 is the root.
 | D1 | Three processes: React frontend (:5174), backend FastAPI (:8001), AI service FastAPI (:8002) | Hard isolation: controller logic and AI logic can only meet through HTTP | — |
 | D2 | Frontend calls **only** the backend (`/api/*`, Vite proxy already configured) | One entry point; AI service is internal | — |
 | D3 | Backend → AI via `backend/app/ai_client.py` (uses `requests`); AI → backend via `AI/ai/backend_client.py` (reads file content) | Each side has exactly one outbound client, easy to mock | — |
-| D4 | **SQLite** (`sqlite3`, stdlib) at `backend/data/harness.db` | The only SQL code in the course is `sqlite3.connect(...)` (Lvl2 PDF *03-agent-cost-monitoring-optimization*); PostgreSQL appears only as a named example in the Chroma note. Nothing to install; a transparent file. Confirmed by the user 2026-12-11 | BE-04 asks PostgreSQL + RLS → later milestone |
-| D5 | Identity = `X-User-Id` header; role looked up in SQLite; seeded `system_admin` from `SEED_ADMIN_ID` | No auth library in course scope | BE-05 §5.6 JWT/OAuth → later milestone |
-| D6 | **Chroma** `PersistentClient` at `AI/data/chroma`; one collection per user `user_<user_id>` + one `core_kb` | Taught in the course (Chroma note §1.1–1.9: multiple collections, persist/manage/delete, metadata filters); M1 stays identical to the course materials | Overall doc asks single Qdrant collection → deviation accepted for M1 |
-| D7 | LLM via **OpenAI-compatible** endpoint: `openai.OpenAI(api_key, base_url)`, `ChatOpenAI`, `OpenAIEmbeddings`, chromadb `OpenAIEmbeddingFunction` | Course teaches the OpenAI stack; Gemini and course gateways expose OpenAI-compatible endpoints | `base_url`/`api_base` params are the one addition beyond the notes, needed to reach a non-OpenAI provider |
+| D4 | **SQLite** (`sqlite3`, stdlib) at `backend/data/harness.db` | Standard library usage; nothing to install; a transparent file. Confirmed by the user 2026-12-11 | BE-04 asks PostgreSQL + RLS → later milestone |
+| D5 | Identity = `X-User-Id` header; role looked up in SQLite; seeded `system_admin` from `SEED_ADMIN_ID` | Simple header-based identification; auth library deferred | BE-05 §5.6 JWT/OAuth → later milestone |
+| D6 | **Chroma** `PersistentClient` at `AI/data/chroma`; one collection per user `user_<user_id>` + one `core_kb` | Multiple collections with persist/manage/delete, metadata filters; M1 uses standard Chroma patterns | Overall doc asks single Qdrant collection → deviation accepted for M1 |
+| D7 | LLM via **OpenAI-compatible** endpoint: `openai.OpenAI(api_key, base_url)`, `ChatOpenAI`, `OpenAIEmbeddings`, chromadb `OpenAIEmbeddingFunction` | Standard OpenAI stack; Gemini and other providers expose OpenAI-compatible endpoints | `base_url`/`api_base` params enable reaching non-OpenAI providers |
 | D8 | On re-embedding a replaced document, delete chunks `where={"doc_id": …}` then add the new version | Simplest way to make UC-2 return updated answers | AI-16.3 (keep old versions in index) → later milestone; old **files** are still archived on disk |
 | D9 | Tests offline by default with fakes (§3.8); real-LLM tests marked `@pytest.mark.live` | Deterministic CI, no key needed | — |
 | D10 | Plain folders, readable JSON records next to files, no hidden/locked/encrypted folders | Requested transparency | BE-05 §5.2 "encrypted at rest" → later milestone |
@@ -150,9 +150,9 @@ Wiki-AI-Power-Server/
 | `KNOWLEDGE_ROOT` | `../Knowledge` (relative to `AI-Harness/`) | backend |
 | `SQLITE_PATH` | `backend/data/harness.db` | backend |
 | `CHROMA_PATH` | `AI/data/chroma` | AI |
-| `LLM_API_KEY` | secret — course key for the **chat** model (`gpt-4o-mini`) | AI (chat client, `ChatOpenAI`) |
-| `EMBEDDING_API_KEY` | secret — course key for the **embedding** model (`text-embedding-3-small`). **Required, no fallback:** gateway keys are model-scoped (the chat key gets HTTP 403 on `/embeddings`) | AI (`OpenAIEmbeddings`, `OpenAIEmbeddingFunction`) |
-| `LLM_BASE_URL` | `https://aiportalapi.stu-platform.live/jpe` — course LiteLLM gateway (OpenAI-compatible; the SDK appends `/chat/completions`, `/embeddings`). Verified 2026-12-11 | AI |
+| `LLM_API_KEY` | secret — API key for the **chat** model (`gpt-4o-mini`) | AI (chat client, `ChatOpenAI`) |
+| `EMBEDDING_API_KEY` | secret — API key for the **embedding** model (`text-embedding-3-small`). **Required, no fallback:** keys are model-scoped (the chat key gets HTTP 403 on `/embeddings`) | AI (`OpenAIEmbeddings`, `OpenAIEmbeddingFunction`) |
+| `LLM_BASE_URL` | `https://aiportalapi.stu-platform.live/jpe` — OpenAI-compatible endpoint (the SDK appends `/chat/completions`, `/embeddings`). Verified 2026-12-11 | AI |
 | `CHAT_MODEL` | `gpt-4o-mini` | AI |
 | `EMBEDDING_MODEL` | `text-embedding-3-small` | AI |
 | `GEMINI_API_KEY`, `AI_CLASS_API_KEY` | candidate keys (kept for the smoke test) | P0-07 only |
@@ -303,12 +303,12 @@ Factories in `AI/ai/llm/client.py` (exact signatures: [Phase 1B](phase-1b-ai-con
 | # | Question | Decision |
 |---|---|---|
 | X1 | Who embeds a curator-accepted document into `core_kb`? | The backend accept route calls `ai_client.embed_document(owner_type="core", owner_id="", …, source_user_id=<uploader>)`. Task added in [Phase 6](phase-6-integration-use-cases.md). |
-| X2 | Default retrieval strategy for `/api/ask` | `dense` (course default `search_type="similarity"`). |
+| X2 | Default retrieval strategy for `/api/ask` | `dense` with `search_type="similarity"`. |
 | X3 | Default chunking strategy when embedding | `recursive_section` for every file type (P4); no model calls, keeps facts with their heading. |
 | X4 | Which paths `POST /ai/parse` may read | Only under `Knowledge/` and `AI/tests/test-assets/`; anything else → 403. |
-| X5 | Web fetch call | `requests.request("GET", …)` as taught (course note §3.4); tests mock `requests.request`. |
-| X6 | HTML boilerplate (nav/footer) | Kept in M1; no boilerplate-stripping tool is taught. |
-| X7 | `TokenTextSplitter` encoding | Course default (`gpt2`); `encoding_name=` only as the optional argument of `chunk_by_tokens` (TASK-M1-P3-13). History trimming in P1B uses `tiktoken.encoding_for_model` as taught. |
+| X5 | Web fetch call | `requests.request("GET", …)` via standard library; tests mock `requests.request`. |
+| X6 | HTML boilerplate (nav/footer) | Kept in M1; no boilerplate-stripping implemented. |
+| X7 | `TokenTextSplitter` encoding | Default `gpt2`; `encoding_name=` only as the optional argument of `chunk_by_tokens` (TASK-M1-P3-13). History trimming in P1B uses `tiktoken.encoding_for_model`. |
 | X8 | Asking after Replace but before Approve | Still answers from v1. Intended: the approval is the gate (P6 asserts it). |
 | X9 | Curator review | Curator sees metadata only (AI-23.7); one curator decides; the uploader cannot accept their own document. Second approver (BE-05 §5.5) → later milestone. |
 | X10 | Accepting the same filename again | Overwrites the `Core-KB` copy and updates `registry.json` version; no version history in M1. |
@@ -445,7 +445,7 @@ httpx>=0.27          # FastAPI TestClient
 ```
 
 ```text
-# AI/requirements.txt  (course libraries only)
+# AI/requirements.txt  (AI service dependencies)
 openai>=1.40
 langchain>=0.3
 langchain-core>=0.3
@@ -453,7 +453,7 @@ langchain-openai>=0.2
 langchain-community>=0.3      # PyPDFLoader, UnstructuredHTMLLoader, BM25Retriever
 langchain-text-splitters>=0.3
 langchain-experimental>=0.3   # SemanticChunker
-chromadb>=1.0,<2              # cosine `configuration=` from the course note needs 1.x
+chromadb>=1.0,<2              # supports cosine distance configuration
 tiktoken>=0.7
 pypdf>=4.0
 unstructured>=0.15            # backend of UnstructuredHTMLLoader
@@ -678,8 +678,8 @@ INFO:     Uvicorn running on http://127.0.0.1:8001
 - **Objective:** prove the chat key and the embedding key both work against `LLM_BASE_URL`.
 - **Status found during planning (2026-12-11):**
   - Older candidates (`GEMINI_API_KEY`, `AI_CLASS_API_KEY` = a UUID key ID) were rejected by all Gemini endpoints → superseded.
-  - Two course keys are stored in `.env`: `LLM_API_KEY` (chat, `gpt-4o-mini`) and `EMBEDDING_API_KEY` (`text-embedding-3-small`). They are LiteLLM virtual keys for the course gateway `LLM_BASE_URL=https://aiportalapi.stu-platform.live/jpe` (401 at api.openai.com).
-  - **Verified on the gateway:** chat → HTTP 200 (`GPT-4o-mini` and `gpt-4o-mini` both accepted, response `model=gpt-4o-mini`); a 2-turn conversation recalled a turn-1 fact; embeddings → HTTP 200, 1536 dims. The chat key on `/embeddings` → **403**, so each key is scoped to its model. A key prefixed `ssk-` → 401 ("expected to start with 'sk-'").
+  - Two keys are stored in `.env`: `LLM_API_KEY` (chat, `gpt-4o-mini`) and `EMBEDDING_API_KEY` (`text-embedding-3-small`). They are LiteLLM virtual keys for `LLM_BASE_URL=https://aiportalapi.stu-platform.live/jpe` (401 at api.openai.com).
+  - **Verified in testing:** chat → HTTP 200 (`GPT-4o-mini` and `gpt-4o-mini` both accepted, response `model=gpt-4o-mini`); a 2-turn conversation recalled a turn-1 fact; embeddings → HTTP 200, 1536 dims. The chat key on `/embeddings` → **403**, so each key is scoped to its model. A key prefixed `ssk-` → 401 ("expected to start with 'sk-'").
   - Live tests are unblocked.
 - **Files:** create `AI/scripts/check_llm_key.py`.
 

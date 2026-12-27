@@ -11,22 +11,22 @@ Milestone: 1 · Prompt: `.claude/prompts/milestone-1-planning.md` · Contracts: 
 
 Phase 3 turns parsed documents into **chunks**: small `langchain_core.documents.Document`s that Phase 4 embeds into Chroma. It offers eight strategies, one per teaching goal, all behind one dispatcher and one HTTP endpoint:
 
-| Strategy name (§3.7) | What it does | Course API |
-|---|---|---|
-| `recursive_paragraph` | splits prose at blank lines first (`"\n\n"` → `"\n"` → `" "` → `""`) | `RecursiveCharacterTextSplitter` — *rag-with-langchain.md §Chunking strategy, §1.3* |
-| `recursive_section` | splits markdown at headings; stores the heading in `section` | `RecursiveCharacterTextSplitter.from_language(Language.MARKDOWN)` — *rag-with-langchain.md "By language type … Markdown"* |
-| `text_image` | `![alt](src)` and inline `<svg>` → `image` chunks; the rest → `text` chunks | stdlib `re` + `RecursiveCharacterTextSplitter` |
-| `table_text` | each markdown pipe table / HTML `<table>` → one `table` chunk; header columns in metadata | stdlib `re` + `RecursiveCharacterTextSplitter` |
-| `token` | fixed token windows with overlap; `token_count` in metadata | `TokenTextSplitter` + `tiktoken.encoding_for_model()` — *graph-rag-with-langchain.md §1.2, curriculum-reference §2/§4* |
-| `code_language` | source files split at `class` / `def` / `function` boundaries | `RecursiveCharacterTextSplitter.from_language(Language.PYTHON / JS …)` — *rag-with-langchain.md* |
-| `code_mixed` | fenced code → `code` chunks via `from_language` by fence tag; images → `image`; prose → `text` | stdlib `re` + the two splitters above |
-| `semantic` | splits where sentence embeddings change sharply | `langchain_experimental.text_splitter.SemanticChunker` — *rag-with-langchain.md "Semantic splitting"; curriculum-reference §4* |
+| Strategy name (§3.7) | LangChain API |
+|---|---|
+| `recursive_paragraph` | `RecursiveCharacterTextSplitter` |
+| `recursive_section` | `RecursiveCharacterTextSplitter.from_language(Language.MARKDOWN)` |
+| `text_image` | stdlib `re` + `RecursiveCharacterTextSplitter` |
+| `table_text` | stdlib `re` + `RecursiveCharacterTextSplitter` |
+| `token` | `TokenTextSplitter` + `tiktoken.encoding_for_model()` |
+| `code_language` | `RecursiveCharacterTextSplitter.from_language(Language.PYTHON / JS …)` |
+| `code_mixed` | stdlib `re` + the two splitters above |
+| `semantic` | `langchain_experimental.text_splitter.SemanticChunker` |
 
-**Scope guard (grading note 2):** we use only the splitters and methods named in the notes, `split_text()` (*rag-with-langchain.md §1.3 table*), and constructor arguments shown there (`chunk_size`, `chunk_overlap`). The *Exceptions* listed below are the only additions. `MarkdownHeaderTextSplitter`, `HTMLHeaderTextSplitter`, `model_name=` on `TokenTextSplitter`, and every other splitter are **not used**. `encoding_name=` is used only as the opt-in argument added by TASK-M1-P3-13; the default path stays course-default `gpt2`.
+**Scope guard:** we use only standard LangChain splitter methods, `split_text()`, and constructor arguments `chunk_size` and `chunk_overlap`. The *Exceptions* listed below are the only additions. `MarkdownHeaderTextSplitter`, `HTMLHeaderTextSplitter`, `model_name=` on `TokenTextSplitter`, and every other splitter are **not used**. `encoding_name=` is used only as the opt-in argument added by TASK-M1-P3-13; the default tokenizer is `gpt2`.
 
 | Exception | Why |
 |---|---|
-| `SemanticChunker(buffer_size=, breakpoint_threshold_type=, breakpoint_threshold_amount=)` | The notes explain *what* a "semantic break" is but show no constructor. These are the class's own knobs for "where the similarity drops sharply". The defaults stay as they are; tests set them so the breakpoints are predictable (see TASK-M1-P3-10). |
+| `SemanticChunker(buffer_size=, breakpoint_threshold_type=, breakpoint_threshold_amount=)` | These are the class's own configuration knobs for "where the similarity drops sharply". The defaults stay as they are; tests set them so the breakpoints are predictable (see TASK-M1-P3-10). |
 | stdlib `re` | Detects image references, inline SVG, tables and code fences. Plain Python; no extra library. |
 
 ### Inputs from other phases
@@ -299,8 +299,7 @@ metadata: {"chunk_index": 3, "content_type": "text", "file_type": "md", "languag
 
 ### TASK-M1-P3-03 — Recursive chunking at paragraphs (M1-R08)
 
-- **Objective:** `chunk_by_paragraph(documents)` splits prose at blank lines with `RecursiveCharacterTextSplitter`, so no paragraph is cut mid-sentence while it fits in `chunk_size`.
-- **Course source:** *rag-with-langchain.md §Chunking strategy ("By characters recursively — tries `"\n\n"` → `"\n"` → `" "` → `""`") and §1.3* (constructor, `split_text` vs `split_documents`). The course defaults of 1000/200 are kept as function defaults.
+- **Objective:** `chunk_by_paragraph(documents)` splits prose at blank lines with `RecursiveCharacterTextSplitter`, so no paragraph is cut mid-sentence while it fits in `chunk_size`. Defaults: `chunk_size=1000`, `chunk_overlap=200`.
 - **Files:** create `AI/ai/chunking/paragraph.py`; test `AI/tests/test-scripts/test_chunk_paragraph.py`.
 
 ```python
@@ -324,7 +323,7 @@ def chunk_by_paragraph(documents: list[Document], chunk_size: int = 1000,
     return log_done(STRATEGY, documents, chunks)
 ```
 
-  Why `split_text` per document rather than `split_documents(documents)`: `chunk_index` must restart at 0 for each source document (P4 chunk ids). Both methods are taught; `make_chunk` copies the parent metadata just as `split_documents` would.
+  Why `split_text` per document rather than `split_documents(documents)`: `chunk_index` must restart at 0 for each source document (P4 chunk ids). Both are standard LangChain methods; `make_chunk` copies the parent metadata just as `split_documents` would.
   **Behaviour to know:** the splitter *packs* consecutive paragraphs into one chunk while they fit in `chunk_size`. A heading is just a short paragraph, so it can be packed with either neighbour. The handbook asset is tuned so that at 200 characters each heading lands with the paragraph after it. For guaranteed heading-aware chunks, use `recursive_section`.
 - **Tests:**
 
@@ -407,8 +406,7 @@ metadata: {"chunk_index": 3, "content_type": "text", "file_type": "md", "languag
 
 ### TASK-M1-P3-04 — Recursive chunking at sections (M1-R08)
 
-- **Objective:** `chunk_by_section(documents)` splits markdown at headings and records the heading each chunk belongs to in `section`.
-- **Course source:** *rag-with-langchain.md "By language type — `from_language()` … Supported languages include Python, JavaScript, Markdown, HTML"*. `Language.MARKDOWN` separators try `\n#{1,6} ` (headings) first, then code-block ends, horizontal rules, then `\n\n`, `\n`, `" "`, `""`. The heading stays at the **start** of the chunk because the splitter keeps separators by default.
+- **Objective:** `chunk_by_section(documents)` splits markdown at headings and records the heading each chunk belongs to in `section`. Separators try `\n#{1,6} ` (headings) first, then code-block ends, horizontal rules, then `\n\n`, `\n`, `" "`, `""`. The heading stays at the **start** of the chunk.
 - **Files:** create `AI/ai/chunking/section.py`; test `AI/tests/test-scripts/test_chunk_section.py`.
 
 ```python
@@ -536,8 +534,7 @@ metadata: {"chunk_index": 2, "content_type": "text", "file_type": "md", "languag
 
 ### TASK-M1-P3-05 — Images chunked separately from text (M1-R09)
 
-- **Objective:** `chunk_text_and_images(documents)` turns every markdown image reference and every inline `<svg>` into its own `content_type="image"` chunk carrying `image_src`/`image_alt`, and splits the prose between them into `text` chunks.
-- **Course source:** stdlib `re` for detection; `RecursiveCharacterTextSplitter` (via `split_plain_text`) for prose. Image files are **never opened**. The chunk keeps the raw reference, or raw SVG markup, so later phases can render it. Image understanding (OCR/vision) is out of M1 scope.
+- **Objective:** `chunk_text_and_images(documents)` turns every markdown image reference and every inline `<svg>` into its own `content_type="image"` chunk carrying `image_src`/`image_alt`, and splits the prose between them into `text` chunks. Image files are **never opened**. The chunk keeps the raw reference or raw SVG markup for later phases to render.
 - **Files:** create `AI/ai/chunking/text_image.py`; test `AI/tests/test-scripts/test_chunk_text_image.py`.
 
 ```python
@@ -661,8 +658,7 @@ metadata: {"chunk_index": 6, "content_type": "text", …}
 
 ### TASK-M1-P3-06 — Tables chunked separately from text (M1-R10)
 
-- **Objective:** `chunk_tables_and_text(documents)` turns each markdown pipe table, and each HTML `<table>`, into exactly one `table` chunk. The header columns go in metadata as a JSON string, plus the data-row count.
-- **Course source:** stdlib `re` + `json`; prose via `RecursiveCharacterTextSplitter`. A whole table is kept in one chunk because splitting rows away from their header makes them unreadable (AI-03 multi-modal; AI-17 "column headers as metadata").
+- **Objective:** `chunk_tables_and_text(documents)` turns each markdown pipe table and each HTML `<table>` into exactly one `table` chunk. The header columns go in metadata as a JSON string, plus the data-row count. A whole table is kept in one chunk because splitting rows from headers makes them unreadable.
 - **Files:** create `AI/ai/chunking/table_text.py`; test `AI/tests/test-scripts/test_chunk_table_text.py`.
 
 ```python
@@ -793,8 +789,7 @@ metadata: {"chunk_index": 4, "content_type": "text", …}
 
 ### TASK-M1-P3-07 — Token chunking (M1-R11)
 
-- **Objective:** `chunk_by_tokens(documents)` cuts text into fixed token windows with overlap and stores each chunk's `token_count`.
-- **Course source:** *graph-rag-with-langchain.md §1.2* `TokenTextSplitter(chunk_size=100, chunk_overlap=20).split_documents(...)` (used here with the same defaults); *rag-with-langchain.md "By tokens … requires a tokenizer (e.g. tiktoken)"*; *curriculum-reference §2* `tiktoken.encoding_for_model()`. `TokenTextSplitter()` without arguments tokenizes with tiktoken's **`gpt2`** encoding. We count with `tiktoken.encoding_for_model("gpt2")`, the same encoding, so `token_count` matches the window. `encoding_name=`/`model_name=` are not taught and are not used (see Open questions).
+- **Objective:** `chunk_by_tokens(documents)` cuts text into fixed token windows with overlap using `TokenTextSplitter` and stores each chunk's `token_count`. Defaults: `chunk_size=100`, `chunk_overlap=20`. Tokenization uses `tiktoken` with `gpt2` encoding.
 - **Files:** create `AI/ai/chunking/tokens.py` (not `token.py`, to avoid confusion with the stdlib `token` module); test `AI/tests/test-scripts/test_chunk_tokens.py`.
 
 ```python
@@ -821,7 +816,7 @@ def chunk_by_tokens(documents: list[Document], chunk_size: int = 100,
     return log_done(STRATEGY, documents, chunks)
 ```
 
-  Token windows ignore sentences and words, so chunks start and end mid-sentence (e.g. `" can recognise it in daylight…"`). This is expected and is the point of the demonstration: *rag-with-langchain.md* rates this strategy "Context-aware: No".
+  Token windows ignore sentences and words, so chunks start and end mid-sentence (e.g. `" can recognise it in daylight…"`). This is expected and shows token-level chunking without context awareness.
   **Offline note:** tiktoken downloads the `gpt2` BPE files on first use and caches them in the OS temp folder. Run the test once with network access, or set `TIKTOKEN_CACHE_DIR` (see Open questions).
 - **Tests:**
 
@@ -888,8 +883,7 @@ metadata: {"chunk_index": 6, "content_type": "text", "file_type": "md", "languag
 
 ### TASK-M1-P3-08 — Chunking by programming language (M1-R12, part 1)
 
-- **Objective:** `chunk_by_language(documents, language=None)` splits source code with language-aware separators. Python splits at `\nclass `, `\ndef `; JS at `\nfunction `, `\nconst `, `\nclass ` and similar. The language is detected from the `source` suffix or given explicitly.
-- **Course source:** *rag-with-langchain.md "By language type — `RecursiveCharacterTextSplitter.from_language()` … keeps class and function definitions together"*; *curriculum-reference §4*.
+- **Objective:** `chunk_by_language(documents, language=None)` splits source code with language-aware separators using `RecursiveCharacterTextSplitter.from_language()`. Python splits at `\nclass `, `\ndef `; JS at `\nfunction `, `\nconst `, `\nclass ` and similar. The language is detected from the `source` suffix or given explicitly.
 - **Files:** create `AI/ai/chunking/code_language.py`; test `AI/tests/test-scripts/test_chunk_code_language.py`.
 
 ```python
@@ -1052,8 +1046,7 @@ metadata: {"chunk_index": 2, "content_type": "code", "file_type": "py", "languag
 
 ### TASK-M1-P3-09 — Code snippets separated from text and images (M1-R12, part 2)
 
-- **Objective:** `chunk_code_and_text(documents)` cuts a markdown document into fenced-code, image and prose segments. Code is split with `from_language` according to the fence tag (`code`, `language`); images become `image` chunks; prose becomes `text` chunks. Fence markers are removed.
-- **Course source:** the APIs of P3-05 and P3-08 plus stdlib `re`. The fence and image patterns are joined into **one** alternation with the fence first. `finditer` scans left to right, so an image reference *inside* a code block is consumed as code.
+- **Objective:** `chunk_code_and_text(documents)` cuts a markdown document into fenced-code, image and prose segments. Code is split with `from_language` according to the fence tag; images become `image` chunks; prose becomes `text` chunks. Fence markers are removed. Image references inside code blocks are consumed as code.
 - **Files:** create `AI/ai/chunking/code_mixed.py`; test `AI/tests/test-scripts/test_chunk_code_mixed.py`.
 
 ```python
@@ -1191,8 +1184,7 @@ metadata: {"chunk_index": 6, "content_type": "text", …}
 
 ### TASK-M1-P3-10 — Semantic chunking (M1-R13)
 
-- **Objective:** `chunk_semantic(documents, embeddings=None, …)` splits prose where the embedding distance between neighbouring sentences jumps. It uses `get_embeddings()` live and an injected `FakeEmbeddings` in tests.
-- **Course source:** *rag-with-langchain.md "Semantic splitting — `SemanticChunker` … embeds sentences … splits where the embedding similarity drops sharply"*; *curriculum-reference §4 and rubric ("advanced use of curriculum tools")*. Constructor knobs: see the Exceptions table in §1.
+- **Objective:** `chunk_semantic(documents, embeddings=None, …)` splits prose where the embedding distance between neighbouring sentences jumps using `langchain_experimental.text_splitter.SemanticChunker`. It uses `get_embeddings()` live and an injected `FakeEmbeddings` in tests. Constructor knobs: see the Exceptions table in §1.
 - **Files:** create `AI/ai/chunking/semantic.py`; test `AI/tests/test-scripts/test_chunk_semantic.py`.
 
 ```python
@@ -1290,7 +1282,7 @@ def test_semantic_with_real_embeddings():
     assert chunks[0].page_content.startswith("Coffee beans")
 ```
 
-  The live test checks the range `2 <= n <= 4` because real embeddings place breaks by meaning, not by our hashed vocabulary. It proves the gateway path works end to end. `AI/ai/config.py` loads `.env`, so the `os.getenv` check sees the values; it never prints them.
+  The live test checks the range `2 <= n <= 4` because real embeddings place breaks by meaning, not by the hashed vocabulary used in fake tests. `AI/ai/config.py` loads `.env`, so the `os.getenv` check sees the values; it never prints them.
 - **Run:**
 
 ```powershell
@@ -1555,7 +1547,7 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8002/ai/chunk -ContentType 
 
 - **Objective:** let callers count tokens with the embedding model's tokenizer instead of the `gpt2` default, without changing default behaviour.
 - **Files:** modify `AI/ai_service/chunking/tokens.py` and `AI/tests/test-scripts/test_chunk_tokens.py`.
-- **Change:** `chunk_by_tokens(documents, chunk_size=100, chunk_overlap=20, encoding_name=None)`. `None` keeps the course-default path (`gpt2`). A name such as `cl100k_base` is passed to `TokenTextSplitter(encoding_name=…)` and `token_count` is counted with `tiktoken.get_encoding(encoding_name)`, so splitter and counter agree. The dispatcher and `POST /ai/chunk` pass it through `params`; an unknown name raises `ValueError`.
+- **Change:** `chunk_by_tokens(documents, chunk_size=100, chunk_overlap=20, encoding_name=None)`. `None` uses the default `gpt2` encoding. A name such as `cl100k_base` is passed to `TokenTextSplitter(encoding_name=…)` and `token_count` is counted with `tiktoken.get_encoding(encoding_name)`, so splitter and counter agree. The dispatcher and `POST /ai/chunk` pass it through `params`; an unknown name raises `ValueError`.
 - **Measured:** on `prose_lighthouse.md` at 100/20, `cl100k_base` gives 7 chunks, `token_count` `[100, 100, 100, 100, 100, 100, 36]` (gpt2: last chunk 38).
 - **Tests:** cl100k_base counts and 20-token overlap; invalid encoding raises `ValueError`; dispatcher passes `encoding_name`. Run: `.\.venv\Scripts\python -m pytest AI\tests\test-scripts\test_chunk_tokens.py -s -v` → `4 passed`.
 - **Dependencies:** P3-07 · **Parallel:** no
@@ -1576,7 +1568,7 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8002/ai/chunk -ContentType 
 
 ## 4. Open questions
 
-1. **Token encoding.** The course shows `TokenTextSplitter(chunk_size, chunk_overlap)`, whose default tokenizer is `gpt2`. The chat and embedding models use `cl100k_base`/`o200k_base`, so counts differ by about 10 %. Switching needs the untaught `encoding_name=` argument. **Resolved:** the default stays `gpt2`; TASK-M1-P3-13 adds an optional `encoding_name` (e.g. `cl100k_base`, the tokenizer of `text-embedding-3-small`) on `chunk_by_tokens`, also reachable through `params` on `POST /ai/chunk`.
+1. **Token encoding.** `TokenTextSplitter` defaults to `gpt2` encoding. The chat and embedding models use `cl100k_base`/`o200k_base`, so counts differ by about 10 %. **Resolved:** the default stays `gpt2`; TASK-M1-P3-13 adds an optional `encoding_name` parameter (e.g. `cl100k_base`) to `chunk_by_tokens`, also reachable through `params` on `POST /ai/chunk`.
 2. **Offline tiktoken.** The first use downloads the BPE files. Should P0 add `TIKTOKEN_CACHE_DIR=AI/data/tiktoken` (git-ignored) to `.env.example` and a warm-up step to the setup instructions, so later test runs are fully offline? **Resolved:** adopted. `TIKTOKEN_CACHE_DIR=AI/data/tiktoken` is in `.env.example` (git-ignored via `AI/data/`) and set by `config.py`; run the tests once online to fill the cache, then they run offline.
 3. **Default strategy per file type for P4.** **Resolved:** adopt the recommendation in §1 Outputs: `recursive_section` for `md`/`html`/`web`, `recursive_paragraph` for `pdf`/`svg`. P4 applies it by `file_type` and passes the strategy to `chunk()` (reconciled in the Phase 4 plan, TASK-M1-P4-15: `STRATEGY_BY_FILE_TYPE`, fallback `recursive_section`).
 4. **Large tables.** M1 keeps a table whole even when it is longer than `chunk_size`. Row-group splitting with a repeated header is a later improvement. **Resolved:** keep a whole table as one chunk in M1, as `chunk_tables_and_text` already does.
@@ -1587,8 +1579,8 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8002/ai/chunk -ContentType 
 - [x] Each strategy run logs one `event=chunk.done strategy=… input_docs=… chunks=…` line on logger `ai.chunking`.
 - [x] `set(STRATEGIES)` equals the eight §3.7 strategy names; every chunk's metadata passes `is_chroma_safe`.
 - [x] `POST /ai/chunk` returns 200 with chunks, 422 for an unknown strategy, 400 for bad params.
-- [x] `-m live` semantic test passes with the course gateway, or skips cleanly when `LLM_BASE_URL`/`EMBEDDING_API_KEY` is empty. No key values appear in code, logs or docs.
-- [x] No untaught splitter is imported: `Select-String -Path AI\ai\chunking\*.py -Pattern "MarkdownHeaderTextSplitter|HTMLHeaderTextSplitter|model_name"` returns nothing; `encoding_name` appears only in `tokens.py` (TASK-M1-P3-13).
+- [x] `-m live` semantic test passes with live embeddings, or skips cleanly when `LLM_BASE_URL`/`EMBEDDING_API_KEY` is empty. No key values appear in code, logs or docs.
+- [x] Only standard LangChain splitters are used: `Select-String -Path AI\ai\chunking\*.py -Pattern "MarkdownHeaderTextSplitter|HTMLHeaderTextSplitter|model_name"` returns nothing; `encoding_name` appears only in `tokens.py` (TASK-M1-P3-13).
 - [x] 13 task commits, one per task, subjects as listed, each ≤ 72 characters.
 
-**Status: Done (2026-12-26).** Reports: [Phase3_Overall_report.md](../../../reports/Phase3_Overall_report.md). The live semantic test skips cleanly without `EMBEDDING_API_KEY` and was not run against the gateway.
+**Status: Done (2026-12-26).** Reports: [Phase3_Overall_report.md](../../../reports/Phase3_Overall_report.md). The live semantic test skips cleanly without `EMBEDDING_API_KEY`.

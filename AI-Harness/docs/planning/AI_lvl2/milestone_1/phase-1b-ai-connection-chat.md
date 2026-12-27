@@ -132,22 +132,22 @@ Notes folder: `AI_Study_Notes/document/study-notes/markdowns/`.
 | API | Where | Note |
 |---|---|---|
 | `OpenAI(api_key=…)`, `OpenAI(max_retries=…, timeout=…)` | client.py | develop-ai-systems-with-openai §1.2, §2.4 |
-| `client.chat.completions.create(model, messages)`, `response.choices[0].message.content` | client.py | develop-ai-systems-with-openai §2.1 |
-| `system` / `user` / `assistant` roles | chat.py | develop-ai-systems-with-openai §2.2 |
-| `openai.AuthenticationError`, `RateLimitError`, `APIConnectionError`, `APIStatusError` (`.status_code`), `openai.OpenAIError` base; backoff `time.sleep(2 ** attempt)` | client.py, routes | develop-ai-systems-with-openai §2.4 |
-| `tiktoken.encoding_for_model()`, `enc.encode()`; per-message overhead; keep the system message and the most recent turns | chat.py | develop-ai-systems-with-openai §2.5 |
-| append the `assistant` reply and resend the full `messages` list | chat.py | develop-ai-systems-with-openai §2.6; curriculum-reference §10 |
-| `client.embeddings.create(model, input)`, `.data[0].embedding` | client.py, fakes | working-with-openai-embeddings §1.3 |
-| `ChatOpenAI(model, api_key, temperature)`, `.invoke()` | client.py | working-with-langchain §1.2; rag-with-langchain §1.1 |
-| `OpenAIEmbeddings(model=…)` | client.py | rag-with-langchain §1.1 |
-| `ChatPromptTemplate.from_messages`, `prompt \| llm \| StrOutputParser()` | fake tests | working-with-langchain §1.3, §2.2 |
-| `embedding_functions.OpenAIEmbeddingFunction(api_key_env_var, model_name)` | client.py | working-with-chroma-vector-database §1.3 |
-| `chromadb.EphemeralClient()`, `get_or_create_collection(…, configuration={"hnsw": {"space": "cosine"}})`, `add`, `query` | fake tests | working-with-chroma-vector-database §1 |
-| `requests` HTTP call, `raise_for_status`/timeouts | backend ai_client.py | develop-ai-systems-with-openai §3.4 (backend is not AI code; the course limit applies to AI code) |
+| `client.chat.completions.create(model, messages)`, `response.choices[0].message.content` | client.py |
+| `system` / `user` / `assistant` roles | chat.py |
+| `openai.AuthenticationError`, `RateLimitError`, `APIConnectionError`, `APIStatusError` (`.status_code`), `openai.OpenAIError` base; backoff `time.sleep(2 ** attempt)` | client.py, routes |
+| `tiktoken.encoding_for_model()`, `enc.encode()`; per-message overhead; keep the system message and the most recent turns | chat.py |
+| append the `assistant` reply and resend the full `messages` list | chat.py |
+| `client.embeddings.create(model, input)`, `.data[0].embedding` | client.py, fakes |
+| `ChatOpenAI(model, api_key, temperature)`, `.invoke()` | client.py |
+| `OpenAIEmbeddings(model=…)` | client.py |
+| `ChatPromptTemplate.from_messages`, `prompt \| llm \| StrOutputParser()` | fake tests |
+| `embedding_functions.OpenAIEmbeddingFunction(api_key_env_var, model_name)` | client.py |
+| `chromadb.EphemeralClient()`, `get_or_create_collection(…, configuration={"hnsw": {"space": "cosine"}})`, `add`, `query` | fake tests |
+| `requests` HTTP call, `raise_for_status`/timeouts | backend ai_client.py |
 
 **Outside the notes, and why it is allowed:**
 
-- `base_url` (`OpenAI`, `ChatOpenAI`, `OpenAIEmbeddings`) and `api_base` (`OpenAIEmbeddingFunction`) are the one addition the brief allows. They are needed to reach the OpenAI-compatible course gateway (Phase 0 D7).
+- `base_url` (`OpenAI`, `ChatOpenAI`, `OpenAIEmbeddings`) and `api_base` (`OpenAIEmbeddingFunction`) enable reaching OpenAI-compatible endpoints (Phase 0 D7).
 - **Test doubles only**, never on a production path: `langchain_core.embeddings.Embeddings` (base class), `FakeListChatModel`, `RunnableLambda`, `AIMessage`, `chromadb.EmbeddingFunction` (base class), and `httpx.Request/Response` (needed to build `openai` error objects). Phase 0 §3.8 requires these interfaces. Standard library: `types.SimpleNamespace`, `hashlib`, `copy`, `threading`, `uuid`.
 - `fastapi`/`pydantic` is the service framework chosen in Phase 0 (D1). It is not AI logic.
 
@@ -862,7 +862,7 @@ log = logging.getLogger("ai.chat")
 
 DEFAULT_SYSTEM_PROMPT = "You are a helpful assistant for the AI Harness. Answer concisely."
 DEFAULT_MAX_HISTORY_TOKENS = 3000
-TOKENS_PER_MESSAGE = 4      # role + formatting overhead (course note §2.5: "roughly 3–4 per message")
+TOKENS_PER_MESSAGE = 4      # role + formatting overhead (roughly 3–4 per message)
 REPLY_PRIMER_TOKENS = 3
 
 
@@ -1887,7 +1887,7 @@ $r2.reply   # → contains VELVET-ANCHOR-417
 - [ ] `fakes.py` and `client.py` export exactly the signatures in §1 "Contract". P3–P6 plans import nothing else from `ai_service.llm`.
 - [ ] `test_routes_chat.py` log shows `event=chat.turn session=… turn=2 messages=5`, and a request without a verified `X-User-Id` gets 401 without reaching the LLM.
 - [ ] No `"anonymous"` default remains in `ai_service/` or `backend/app/ai_proxy/`; `require_known_user` does not exist (P1A `current_user` is used).
-- [ ] `pytest -m live` passes 5/5 against the course gateway. On a machine without keys it skips 5/5 with a reason naming the empty variable; it never fails because a key or URL is missing.
+- [ ] `pytest -m live` passes 5/5 against live endpoints. On a machine without keys it skips 5/5 with a reason naming the empty variable; it never fails because a key or URL is missing.
 - [ ] No key value appears in any log line, test output, commit or plan. `.env` is untouched by this phase.
 - [ ] Ten commits, one per task, each subject ending in `[TASK-M1-P1B-nn]` and ≤ 72 characters.
 
@@ -1930,13 +1930,13 @@ Phase 0 §3.4 still lists the header as optional. Phase 0 is done and is not edi
 ### 4. `OpenAIEmbeddings` through LiteLLM
 
 **The Issue**  
-The OpenAI embeddings API can return responses in two formats: raw embeddings or token-id arrays. The basic `client.embeddings.create` worked during planning, but the token-array variant wasn't tested against the LiteLLM gateway.
+The OpenAI embeddings API can return responses in two formats: raw embeddings or token-id arrays. The basic `client.embeddings.create` worked during planning, but the token-array variant wasn't tested against all endpoints.
 
 **Why This Matters**  
-If the gateway rejects the token-array path, embeddings will fail silently or with unclear errors. P4 would need to disable it via `check_embedding_ctx_length=False`, a parameter not covered in the course notes.
+If the endpoint rejects the token-array path, embeddings will fail silently or with unclear errors. P4 would need to disable it via `check_embedding_ctx_length=False`.
 
 **The Unknown Parts (The Questions)**
-- Will the LiteLLM gateway accept the token-id array format, or only raw embeddings?
+- Will the endpoint accept the token-id array format, or only raw embeddings?
 - If it rejects it, is `check_embedding_ctx_length=False` the right solution?
 - Should P4 have a fallback strategy if embeddings fail on the first try?
 

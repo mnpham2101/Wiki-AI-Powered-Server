@@ -14,7 +14,7 @@ Course scope: `AI_Study_Notes/.../working-with-chroma-vector-database.md` (cited
 
 Phase 4 turns parsed, chunked documents into embeddings stored in **Chroma**, and gives the backend a single call to trigger it.
 
-1. **M1-R14:** learns and wraps Chroma one step at a time, in the order of the course note: install → connect → create a collection → persist, manage and delete collections → inspect and retrieve → add → update and delete → query → filter with metadata. Each step is one task with its own test.
+1. **M1-R14:** learns and wraps Chroma one step at a time: install → connect → create a collection → persist, manage and delete collections → inspect and retrieve → add → update and delete → query → filter with metadata. Each step is one task with its own test.
 2. **M1-R15:** builds the multi-collection model from decision D6: one collection `user_<user_id>` per user, plus one `core_kb` collection every user can read. `class UserDocumentStore` (and its subclass `CoreKBStore`) wraps create, inspect, retrieve, add, update, delete and query for one collection. An isolation test proves that Alice's stores never return Bob's chunks.
 3. **M1-R16:** adds the backend-facing wrappers for two use cases:
    - **UC-1:** the user uploads a document, then approves it for embedding. Version 1 chunks are stored.
@@ -37,7 +37,7 @@ Phase 4 turns parsed, chunked documents into embeddings stored in **Chroma**, an
 | Output | Used by |
 |---|---|
 | `AI/ai/vectorstore/client.py::connect()` | P5, P6 |
-| `AI/ai/vectorstore/chroma_ops.py`: thin, logged helpers for every taught Chroma call | P4 stores, P5 |
+| `AI/ai/vectorstore/chroma_ops.py`: thin, logged helpers for Chroma API calls | P4 stores, P5 |
 | `AI/ai/vectorstore/store.py`: `UserDocumentStore`, `CoreKBStore`, helper `readable_stores(client, user_id)` | P6; P5 reads the same collections with plain chromadb calls (its own `get_chroma_client` / `get_embedding_function`) |
 | `AI/ai/vectorstore/service.py::EmbeddingService` (fetch → parse → chunk → replace → verify) | AI routes, P6 |
 | `AI/ai/backend_client.py::BackendClient(base_url=None, http=requests, timeout=30).get_file_content()` | P4, P6 (injects a `TestClient` as `http`) |
@@ -232,11 +232,11 @@ cd AI
 
 ## 3. Tasks — Subphase 4.1: Chroma step by step (M1-R14)
 
-All helpers go into `AI/ai/vectorstore/chroma_ops.py`, one group per task. Each helper does one taught Chroma call, logs one `event=` line on logger `ai.vectorstore`, and returns plain Python data. No other Chroma API is used.
+All helpers go into `AI/ai/vectorstore/chroma_ops.py`, one group per task. Each helper does one Chroma API call, logs one `event=` line on logger `ai.vectorstore`, and returns plain Python data. Only standard Chroma APIs are used.
 
 ### TASK-M1-P4-01 — Install Chroma
 
-- **Objective:** make sure `chromadb` 1.x and its OpenAI embedding function are installed in `.venv` (Chroma §1.1).
+- **Objective:** make sure `chromadb` 1.x and its OpenAI embedding function are installed in `.venv`.
 - **Files:** modify `AI/requirements.txt`: replace `chromadb>=0.5` with `chromadb>=1.0,<2`. Create `AI/tests/test-scripts/test_p4_01_install.py`.
 
 ```text
@@ -2192,7 +2192,7 @@ Resolved by the final upstream plans: P2 `parse(path_or_url)`; P3 `chunk(documen
 All open questions are resolved by accepting the recommendations:
 
 1. **P1A user-id validation: resolved.** P1A adopts E6 (`^[a-z0-9][a-z0-9_-]{1,38}[a-z0-9]$`), so a valid user can never produce an invalid collection name (`user_bob_`).
-2. **Gateway: resolved.** `LLM_BASE_URL` is set to the course gateway and both keys were verified (Phase 0 P0-07), so P4-20 can run with `-m live`. All other P4 tests are offline.
+2. **Live endpoints: resolved.** `LLM_BASE_URL` is set and both keys were verified (Phase 0 P0-07), so P4-20 can run with `-m live`. All other P4 tests are offline.
 3. **Switching `EMBEDDING_MODEL`: resolved.** It changes the vector size, so existing collections are deleted (`AI/data/chroma`) and re-embedded. AI-21's migration script is a later milestone.
 4. **Embed timeout: resolved.** `AIClient._post` keeps one default timeout (60 s). P1B accepts an optional per-call timeout, which the embed call raises for large PDFs with the real model.
 
@@ -2204,7 +2204,7 @@ All open questions are resolved by accepting the recommendations:
 - [x] With `LLM_BASE_URL` and `EMBEDDING_API_KEY` set: `pytest -m live tests\test-scripts\test_p4_20_live_embedding.py -s` returns the 06:30 chunk before the replace and the 05:15 chunk after it.
 - [x] Chunk-size tests P4-21…23 pass: default = 1 chunk for the greenhouse files, `chunk_size=200` = 4, `chunk_size=100` = 11 (§1 "Chunk counts").
 - [x] Isolation test P4-13 passes: Alice's readable stores return only `user_alice` and `core_kb` chunks.
-- [x] Only the Chroma APIs taught in Chroma §1.1–1.9 are used: `PersistentClient`, `EphemeralClient`, `heartbeat`, `get_or_create_collection`, `create_collection`, `get_collection`, `list_collections`, `delete_collection`, `count`, `peek`, `get`, `add`, `update`, `upsert`, `delete`, `query`, `where`, `where_document`, `OpenAIEmbeddingFunction`.
+- [x] Only standard Chroma APIs are used: `PersistentClient`, `EphemeralClient`, `heartbeat`, `get_or_create_collection`, `create_collection`, `get_collection`, `list_collections`, `delete_collection`, `count`, `peek`, `get`, `add`, `update`, `upsert`, `delete`, `query`, `where`, `where_document`, `OpenAIEmbeddingFunction`.
 - [ ] `AI/data/chroma/` exists after a manual run and is git-ignored; `GET /ai/collections` lists `user_<id>` collections with counts.
 - [x] 24 commits, one per task, each subject ending in `[TASK-M1-P4-nn]`.
 
