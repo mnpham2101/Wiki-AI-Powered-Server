@@ -16,7 +16,7 @@ Phase 6 connects all the earlier phases into the two Milestone 1 use cases:
 
 Phase 6 adds five pieces:
 
-1. A basic RAG chain in the AI service (`AI/ai/rag/`). It retrieves with Phase 5, tags each chunk `[D1]` (user document) or `[K1]` (core knowledge), runs the course LCEL chain `prompt | llm | StrOutputParser()`, and returns `{answer, sources}`.
+1. A basic RAG chain in the AI service (`AI/ai_service/rag/`). It retrieves with Phase 5, tags each chunk `[D1]` (user document) or `[K1]` (core knowledge), runs the course LCEL chain `prompt | llm | StrOutputParser()`, and returns `{answer, sources}`.
 2. `POST /ai/rag/query` (AI service) and `POST /api/ask` (backend proxy through `ai_client`).
 3. **Core-KB embedding on curator accept.** When a knowledge curator accepts a document (P1A curation), the backend embeds it into `core_kb`, so every user can retrieve it (P6-16, P6-17).
 4. Cross-service integration tests in `AI-Harness/integration_tests/`. Both FastAPI apps run in the same process and call each other through TestClients. Offline variants use fakes; `@pytest.mark.live` variants use the real LLM. There is also a demo script that runs against the live services.
@@ -43,23 +43,23 @@ Phase 6 adds five pieces:
 |---|---|
 | P0 | §3.1 folder layout, including `integration_tests/` with `pytest.ini`; §3.3 / §3.4 endpoints; §3.6 log format; §3.7 metadata keys; §3.8 fakes; `create_app()` in both services |
 | P1A | `POST /api/users`, `POST /api/files`, `PUT /api/files/{doc_id}` (archives the old file to `archive/v<N>/` and keeps the original filename, E11), `GET /api/files/{doc_id}`, `GET /api/files/{doc_id}/content`, the curation routes (`POST /api/files/{doc_id}/curation`, `POST /api/curation/{doc_id}/accept`), the `current_user` / `get_db` / `get_app_settings` dependencies (`app/deps.py`), and the frontend `src/api/http.ts` (`request`, `requestRaw`), `src/api/files.ts` and MaterialsTab with its Replace button |
-| P1B | `get_chat_model(override=None, settings=None)` (chat model, `LLM_API_KEY`), `get_chroma_embedding_function()` (`EMBEDDING_API_KEY`; keys are model-scoped with **no fallback**; both use `LLM_BASE_URL`), `FakeEmbeddingFunction` and `make_echo_chat_model()` in `ai/llm/fakes.py`, and backend `app/ai_client.py` (`AIClient(base_url, http=requests, timeout=60.0)`, `_post`, `AIServiceError(status_code, detail)`, `get_ai_client()`) |
+| P1B | `get_chat_model(override=None, settings=None)` (chat model, `LLM_API_KEY`), `get_chroma_embedding_function()` (`EMBEDDING_API_KEY`; keys are model-scoped with **no fallback**; both use `LLM_BASE_URL`), `FakeEmbeddingFunction` and `make_echo_chat_model()` in `ai_service/llm/fakes.py`, and backend `app/ai_client.py` (`AIClient(base_url, http=requests, timeout=60.0)`, `_post`, `AIServiceError(status_code, detail)`, `get_ai_client()`) |
 | P2 / P3 | `parse()` / `chunk()`, called inside P4's `EmbeddingService` (P6 does not call them directly) |
-| P4 | `EmbeddingService` (A3) and the dependencies `get_chroma_client`, `get_backend_client` and `get_embedding_service` in `ai/api/deps.py`. Also `ai.vectorstore.client.connect(path)`, `BackendClient(base_url=None, http=requests, timeout=30)`, the in-process wiring pattern of P4-19, `POST /api/files/{doc_id}/approve-embedding` (P4-18), `AIClient.embed_document` (P4-17), `POST /ai/documents/embed` and `GET /ai/collections/{name}/items` |
-| P5 | `from ai.retrieval import retrieve, RetrievedChunk`; `retrieve(user_id, query, strategy="dense", k=4, *, where=None, client=None, embedding_function=None) -> list[RetrievedChunk]` searches `user_<id>` plus `core_kb`; the dependencies `get_chroma_client` and `get_embedding_function` in `ai/api/routes_retrieve.py` |
+| P4 | `EmbeddingService` (A3) and the dependencies `get_chroma_client`, `get_backend_client` and `get_embedding_service` in `ai_service/api/deps.py`. Also `ai_service.vectorstore.client.connect(path)`, `BackendClient(base_url=None, http=requests, timeout=30)`, the in-process wiring pattern of P4-19, `POST /api/files/{doc_id}/approve-embedding` (P4-18), `AIClient.embed_document` (P4-17), `POST /ai/documents/embed` and `GET /ai/collections/{name}/items` |
+| P5 | `from ai_service.retrieval import retrieve, RetrievedChunk`; `retrieve(user_id, query, strategy="dense", k=4, *, where=None, client=None, embedding_function=None) -> list[RetrievedChunk]` searches `user_<id>` plus `core_kb`; the dependency `get_embedding_function` in `ai_service/api/routes_retrieve.py` (the Chroma client dependency is P4's `get_chroma_client`, reused) |
 
 ### Contracts used (reconciled with the final upstream plans)
 
 | # | Name / behaviour | Owner | Where P6 relies on it |
 |---|---|---|---|
-| A1 | `retrieve(user_id, query, strategy="dense", k=4, *, where=None, client=None, embedding_function=None) -> list[RetrievedChunk]`. `RetrievedChunk(content: str, metadata: dict, score: float)` is a frozen dataclass with `.to_dict()`. Its metadata holds the §3.7 keys plus `chunk_id`, `owner_type` and `owner_id`. Raises `ValueError` on bad input. Logs `event=retrieve.done` | P5 (P5-02, P5-05) | `ai/rag/chain.py`, `ai/rag/prompt.py` |
-| A2 | `get_chroma_client()` and `get_embedding_function()` in `ai/api/routes_retrieve.py` are the FastAPI dependencies for Chroma access. `/ai/rag/query` reuses **the same two functions**, so one override serves both routes | P5 (P5-06) | `routes_rag.py`, harness |
-| A3 | `AI/ai/api/deps.py` (P4-16) defines `get_chroma_client()` (`lru_cache`, `connect()`), `get_backend_client()` → `BackendClient()`, and `get_embedding_service(client=Depends(get_chroma_client), backend=Depends(get_backend_client))` → `EmbeddingService(client, backend=backend)`. `routes_documents.py` uses `get_embedding_service`. `EmbeddingService(client, embedding_function=None, backend=None, parse_fn=default_parse, chunk_fn=default_chunk, strategy=DEFAULT_STRATEGY)` (`recursive_section`); its `embed_document(owner_type, owner_id, doc_id, version, filename, source_user_id=None)` replaces chunks (delete `where doc_id`, then add, D8) and verifies them. `owner_type="core"` writes to `core_kb`; `source_user_id` is the `X-User-Id` used to fetch the file. Stores (P4-10/12): `UserDocumentStore(client: ClientAPI, user_id: str, embedding_function=None)` and `CoreKBStore(client: ClientAPI, embedding_function=None)`. P6 reads them only through `GET /ai/collections/{name}/items` | P4 (P4-10, P4-12, P4-15, P4-16) | harness, P6-11, P6-17 |
-| A4 | `ai.backend_client.BackendClient(base_url: str \| None = None, http=requests, timeout: float = 30)` calls `self.http.request("GET", url, headers={"X-User-Id": …}, timeout=…)`. A TestClient can be passed as `http=` (P4-19) | P4 (P4-14) | harness |
+| A1 | `retrieve(user_id, query, strategy="dense", k=4, *, where=None, client=None, embedding_function=None) -> list[RetrievedChunk]`. `RetrievedChunk(content: str, metadata: dict, score: float)` is a frozen dataclass with `.to_dict()`. Its metadata holds the §3.7 keys plus `chunk_id`, `owner_type` and `owner_id`. Raises `ValueError` on bad input. Logs `event=retrieve.done` | P5 (P5-02, P5-05) | `ai_service/rag/chain.py`, `ai_service/rag/prompt.py` |
+| A2 | The FastAPI dependency for the Chroma client is `get_chroma_client()` in `ai_service/api/deps.py` (A3). P5-06 **reuses it** and does not define a second one; `routes_retrieve.py` only re-exports the same object (`deps.get_chroma_client is routes_retrieve.get_chroma_client` is `True`). `get_embedding_function()` is defined in `ai_service/api/routes_retrieve.py`. `/ai/rag/query` reuses **the same two functions**, so one override each serves the P4, P5 and P6 routes | P5 (P5-06) | `routes_rag.py`, harness |
+| A3 | `AI/ai_service/api/deps.py` (P4-16) defines `get_chroma_client()` (`lru_cache`, `connect()`), `get_backend_client()` → `BackendClient()`, and `get_embedding_service(client=Depends(get_chroma_client), backend=Depends(get_backend_client))` → `EmbeddingService(client, backend=backend)`. `routes_documents.py` uses `get_embedding_service`. `EmbeddingService(client, embedding_function=None, backend=None, parse_fn=default_parse, chunk_fn=default_chunk, strategy=DEFAULT_STRATEGY)` (`recursive_section`); its `embed_document(owner_type, owner_id, doc_id, version, filename, source_user_id=None)` replaces chunks (delete `where doc_id`, then add, D8) and verifies them. `owner_type="core"` writes to `core_kb`; `source_user_id` is the `X-User-Id` used to fetch the file. Stores (P4-10/12): `UserDocumentStore(client: ClientAPI, user_id: str, embedding_function=None)` and `CoreKBStore(client: ClientAPI, embedding_function=None)`. P6 reads them only through `GET /ai/collections/{name}/items` | P4 (P4-10, P4-12, P4-15, P4-16) | harness, P6-11, P6-17 |
+| A4 | `ai_service.backend_client.BackendClient(base_url: str \| None = None, http=requests, timeout: float = 30)` calls `self.http.request("GET", url, headers={"X-User-Id": …}, timeout=…)`. A TestClient can be passed as `http=` (P4-19) | P4 (P4-14) | harness |
 | A5 | `app.ai_client` (import `get_ai_client` from here, **not** `app.deps`): `AIClient(base_url, http=requests, timeout=60.0)`, `_post(path, user_id, payload)` (uses `self.http.request("POST", …)`), `AIServiceError(status_code, detail)`, `get_ai_client()`. `app.deps.current_user` returns the user row as a dict or raises 401 | P1B, P1A (P1A-01) | P6-06, P6-07, P6-16, P6-17, harness |
 | A6 | `AIClient.embed_document(owner_id, doc_id, version, filename)` (P4-17) supports user documents only and already goes through `_post`. **P6-16** adds the keyword-only arguments `owner_type="user"` and `source_user_id=None`. P4-18's positional call and P4-17's tests keep working | P4 → P6-16 | P6-17 |
 | A7 | Routes that call another service are plain `def`, not `async def`. They run in the threadpool, so a nested in-process call (backend → AI → backend) cannot block the event loop | P1A / P4 / P6 | P6-08 |
-| A8 | `make_echo_chat_model()` in `ai/llm/fakes.py` is a `RunnableLambda` that replies `"ECHO:\n"` plus the content of every message it receives (system and human). The echoed text therefore contains the retrieved context | P1B | offline tests |
+| A8 | `make_echo_chat_model()` in `ai_service/llm/fakes.py` is a `RunnableLambda` that replies `"ECHO:\n"` plus the content of every message it receives (system and human). The echoed text therefore contains the retrieved context | P1B | offline tests |
 | A9 | Log events owned by other phases: `user.created`, `file.uploaded`, `file.replaced … archived=`, `file.embedding_approved`, `file.embedded`, `embedding.requested`, `embedding.started`, `backend.file_fetched`, `embedding.chunked`, `embedding.deleted … removed=`, `embedding.added`, `embedding.verified`, `retrieve.done`, `curation.requested`, `curation.accepted`. P6 tests assert `file.uploaded`, `embedding.added` and `curation.accepted` plus P6's own events | P1A / P4 / P5 | §4 |
 | A10 | Frontend: `src/api/http.ts` exports `request<T>(path, init)` and `requestRaw`, with `API_BASE = '/api'`, `X-User-Id` from the mock login, and JSON `Content-Type` for string bodies. `src/api/files.ts` exports `DocumentOut`, `listFiles`, `uploadFile`, `replaceFile` and the rest. **No vitest** (P1A decision): frontend tasks are checked with `npm run build` plus exact manual steps | P1A (P1A-11 … 13) | P6-14, P6-15 |
 | A11 | P1A curation accept route: `accept(doc_id, body, curator=Depends(curator_only), db=Depends(get_db), s=Depends(get_app_settings))` → `service.decide(...)` returns `rec = {doc_id, owner_id, filename, version, status, …}` | P1A (P1A-07, P1A-08) | P6-17 |
@@ -68,8 +68,8 @@ Phase 6 adds five pieces:
 
 | Output | Used by |
 |---|---|
-| `AI/ai/rag/prompt.py`, `AI/ai/rag/chain.py` (`answer_question`) | `/ai/rag/query`; later milestones (LangGraph `generate` node) |
-| `POST /ai/rag/query` (`AI/ai/api/routes_rag.py`) | backend `ai_client` |
+| `AI/ai_service/rag/prompt.py`, `AI/ai_service/rag/chain.py` (`answer_question`) | `/ai/rag/query`; later milestones (LangGraph `generate` node) |
+| `POST /ai/rag/query` (`AI/ai_service/api/routes_rag.py`) | backend `ai_client` |
 | `AIClient.rag_query` and `POST /api/ask` (`backend/app/ai_proxy/routes_ask.py`) | frontend |
 | `AIClient.embed_document(owner_type=, source_user_id=)` and the core embedding on curator accept (`backend/app/curation/core_embed.py`) | every user's retrieval from `core_kb` |
 | `integration_tests/` harness, UC-1 / UC-2 / isolation tests, live tests, demo script | milestone acceptance |
@@ -145,7 +145,7 @@ Overlap was checked during planning: no v1 fact or keyword appears in v2 or in t
 POST /api/ask {question, strategy, k?}            backend  (user_id = X-User-Id, never from body)
   └─ AIClient.rag_query(user_id, question, strategy, k)
        └─ POST /ai/rag/query {user_id, question, strategy, k}      AI service
-            └─ answer_question(..., client=, embedding_function=)    # deps from routes_retrieve (P5)
+            └─ answer_question(..., client=, embedding_function=)    # deps: P4 deps.get_chroma_client + P5 get_embedding_function
                  1. chunks = retrieve(user_id, question, strategy, k, client=, embedding_function=)   # user_<id> + core_kb
                  2. context, sources = format_context(chunks)            # [D1]… / [K1]…
                  3. answer = (RAG_PROMPT | llm | StrOutputParser()).invoke({"context", "question"})
@@ -180,18 +180,18 @@ All commands are PowerShell, run from `AI-Harness/`, using the shared `.venv` (P
 
 ### TASK-M1-P6-02 — Withdrawn (echo fake is provided by P1B)
 
-P1B ships `make_echo_chat_model()` in `AI/ai/llm/fakes.py` (A8): a `RunnableLambda` that replies `"ECHO:\n"` plus the content of every message it receives. P6 tests use it directly. No code and no commit. The ID stays reserved so that the later task IDs do not shift.
+P1B ships `make_echo_chat_model()` in `AI/ai_service/llm/fakes.py` (A8): a `RunnableLambda` that replies `"ECHO:\n"` plus the content of every message it receives. P6 tests use it directly. No code and no commit. The ID stays reserved so that the later task IDs do not shift.
 
 ### TASK-M1-P6-03 — RAG prompt and context formatter
 
 - **Objective:** one prompt template (rules first, reminder last) and a pure function that turns P5 `RetrievedChunk`s into tagged context plus a `sources` list.
-- **Files:** create `AI/ai/rag/__init__.py`, `AI/ai/rag/prompt.py`; test `AI/tests/test-scripts/test_rag_prompt.py`.
+- **Files:** create `AI/ai_service/rag/__init__.py`, `AI/ai_service/rag/prompt.py`; test `AI/tests/test-scripts/test_rag_prompt.py`.
 
 ```python
-# AI/ai/rag/prompt.py
+# AI/ai_service/rag/prompt.py
 from langchain_core.prompts import ChatPromptTemplate
 
-from ai.retrieval import RetrievedChunk
+from ai_service.retrieval import RetrievedChunk
 
 NOT_FOUND = "I don't know based on the provided documents."
 
@@ -241,8 +241,8 @@ def format_context(chunks: list[RetrievedChunk]) -> tuple[str, list[dict]]:
 
 ```python
 # AI/tests/test-scripts/test_rag_prompt.py
-from ai.rag.prompt import NOT_FOUND, RAG_PROMPT, format_context
-from ai.retrieval import RetrievedChunk
+from ai_service.rag.prompt import NOT_FOUND, RAG_PROMPT, format_context
+from ai_service.retrieval import RetrievedChunk
 
 def _chunk(text, owner_type="user", doc_id="d1", version=1, idx=0):
     return RetrievedChunk(text, {"owner_type": owner_type, "owner_id": "alice" if owner_type == "user" else "",
@@ -277,16 +277,16 @@ def test_rules_first_and_reminder_last():
 ### TASK-M1-P6-04 — RAG answer chain
 
 - **Objective:** `answer_question()` retrieves (P5), formats, runs `RAG_PROMPT | llm | StrOutputParser()` and logs each step. The Chroma client and the embedding function are passed straight through to P5's `retrieve`.
-- **Files:** create `AI/ai/rag/chain.py`; test `AI/tests/test-scripts/test_rag_chain.py`.
+- **Files:** create `AI/ai_service/rag/chain.py`; test `AI/tests/test-scripts/test_rag_chain.py`.
 
 ```python
-# AI/ai/rag/chain.py
+# AI/ai_service/rag/chain.py
 import logging
 
 from langchain_core.output_parsers import StrOutputParser
 
-from ai.rag.prompt import NOT_FOUND, RAG_PROMPT, format_context
-from ai.retrieval import retrieve
+from ai_service.rag.prompt import NOT_FOUND, RAG_PROMPT, format_context
+from ai_service.retrieval import retrieve
 
 log = logging.getLogger("ai.rag")
 
@@ -327,10 +327,10 @@ def answer_question(user_id: str, question: str, strategy: str = "dense", k: int
 # AI/tests/test-scripts/test_rag_chain.py
 import logging
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
-import ai.rag.chain as chain
-from ai.llm.fakes import make_echo_chat_model
-from ai.rag.prompt import NOT_FOUND
-from ai.retrieval import RetrievedChunk
+import ai_service.rag.chain as chain
+from ai_service.llm.fakes import make_echo_chat_model
+from ai_service.rag.prompt import NOT_FOUND
+from ai_service.retrieval import RetrievedChunk
 
 V1 = RetrievedChunk("Every Falcon X2 drone must receive a routine inspection every 30 days.",
                     {"owner_type": "user", "owner_id": "alice", "doc_id": "d1", "version": 1,
@@ -382,20 +382,21 @@ def test_logs_query_context_answer_in_order(monkeypatch, caplog):
 ### TASK-M1-P6-05 — `POST /ai/rag/query`
 
 - **Objective:** expose `answer_question` over HTTP (§3.4). The route reuses P5's Chroma dependencies, so the retrieve route and the RAG route always read the same store.
-- **Files:** create `AI/ai/api/routes_rag.py`; modify `AI/ai/api/app.py` (`app.include_router(rag_router)`; other phases also add routers there, so merge carefully); test `AI/tests/test-scripts/test_routes_rag.py`.
+- **Files:** create `AI/ai_service/api/routes_rag.py`; modify `AI/ai_service/api/app.py` (`app.include_router(rag_router)`; other phases also add routers there, so merge carefully); test `AI/tests/test-scripts/test_routes_rag.py`.
 
 ```python
-# AI/ai/api/routes_rag.py
+# AI/ai_service/api/routes_rag.py
 import logging
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from ai.api.routes_retrieve import get_chroma_client, get_embedding_function
-from ai.llm.client import get_chat_model
-from ai.rag.chain import answer_question
-from ai.retrieval.scope import USER_ID_PATTERN
+from ai_service.api.deps import get_chroma_client
+from ai_service.api.routes_retrieve import get_embedding_function
+from ai_service.llm.client import get_chat_model
+from ai_service.rag.chain import answer_question
+from ai_service.retrieval.scope import USER_ID_PATTERN
 
 log = logging.getLogger("ai.rag")
 router = APIRouter(prefix="/ai", tags=["rag"])
@@ -445,11 +446,12 @@ def rag_query(body: RagQueryIn, llm=Depends(chat_model_dep), client=Depends(get_
 # AI/tests/test-scripts/test_routes_rag.py
 import pytest
 from fastapi.testclient import TestClient
-import ai.api.routes_rag as routes
-import ai.rag.chain as chain
-from ai.api.routes_retrieve import get_chroma_client, get_embedding_function
-from ai.llm.fakes import make_echo_chat_model
-from ai.retrieval import RetrievedChunk
+import ai_service.api.routes_rag as routes
+import ai_service.rag.chain as chain
+from ai_service.api.deps import get_chroma_client
+from ai_service.api.routes_retrieve import get_embedding_function
+from ai_service.llm.fakes import make_echo_chat_model
+from ai_service.retrieval import RetrievedChunk
 
 HIT = RetrievedChunk("Inspect every 30 days.", {"owner_type": "user", "owner_id": "alice", "doc_id": "d1", "version": 1,
                                                 "source": "policy.md", "chunk_index": 0, "chunk_id": "d1:v1:0"}, 0.9)
@@ -457,7 +459,7 @@ HIT = RetrievedChunk("Inspect every 30 days.", {"owner_type": "user", "owner_id"
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("CHROMA_PATH", str(tmp_path / "chroma"))
-    from ai.api.app import create_app
+    from ai_service.api.app import create_app
     monkeypatch.setattr(chain, "retrieve", lambda *a, **kw: [HIT])
     app = create_app()
     app.dependency_overrides[routes.chat_model_dep] = make_echo_chat_model
@@ -489,7 +491,7 @@ def test_llm_failure_maps_to_502(client, monkeypatch):
 
   Run: `cd AI; ..\.venv\Scripts\python -m pytest tests/test-scripts/test_routes_rag.py -v` → `5 passed`.
   Manual check (AI service running): `curl -X POST http://localhost:8002/ai/rag/query -H "Content-Type: application/json" -d '{\"user_id\":\"alice\",\"question\":\"How often?\"}'`.
-- **Dependencies:** P6-04, P5-06 (`routes_retrieve` dependencies) · **Parallel:** no
+- **Dependencies:** P6-04, P5-06 (`get_embedding_function`; the client dependency is P4's) · **Parallel:** no
 - **Commit:** `feat(ai-api): add rag query endpoint [TASK-M1-P6-05]`
 
 ### TASK-M1-P6-06 — Backend `AIClient.rag_query`
@@ -756,15 +758,15 @@ def build_harness(tmp_path: Path, monkeypatch, live: bool) -> Harness:
     # Import after env is set: both packages build an app at import time (P0-06).
     from app.ai_client import AIClient, get_ai_client
     from app.main import create_app as create_backend
-    from ai.api import deps as ai_deps                                   # P4: get_chroma_client, get_backend_client, get_embedding_service
-    from ai.api.app import create_app as create_ai
-    from ai.api.routes_rag import chat_model_dep
-    from ai.api.routes_retrieve import get_chroma_client, get_embedding_function   # P5
-    from ai.backend_client import BackendClient
-    from ai.llm.client import get_chat_model, get_chroma_embedding_function
-    from ai.llm.fakes import FakeEmbeddingFunction, make_echo_chat_model
-    from ai.vectorstore.client import connect
-    from ai.vectorstore.service import EmbeddingService
+    from ai_service.api import deps as ai_deps                                   # P4: get_chroma_client, get_backend_client, get_embedding_service
+    from ai_service.api.app import create_app as create_ai
+    from ai_service.api.routes_rag import chat_model_dep
+    from ai_service.api.routes_retrieve import get_embedding_function   # P5
+    from ai_service.backend_client import BackendClient
+    from ai_service.llm.client import get_chat_model, get_chroma_embedding_function
+    from ai_service.llm.fakes import FakeEmbeddingFunction, make_echo_chat_model
+    from ai_service.vectorstore.client import connect
+    from ai_service.vectorstore.service import EmbeddingService
 
     backend_app, ai_app = create_backend(), create_ai()
     backend_tc, ai_tc = TestClient(backend_app), TestClient(ai_app)
@@ -777,11 +779,10 @@ def build_harness(tmp_path: Path, monkeypatch, live: bool) -> Harness:
 
     # P4-19 pattern: each client gets the other service's TestClient as http=.
     backend_app.dependency_overrides[get_ai_client] = lambda: AIClient(AI_URL, http=ai_tc)
-    ai_app.dependency_overrides[ai_deps.get_chroma_client] = lambda: chroma
+    ai_app.dependency_overrides[ai_deps.get_chroma_client] = lambda: chroma     # one function for the P4, P5 and P6 routes
     ai_app.dependency_overrides[ai_deps.get_backend_client] = lambda: backend_client
     ai_app.dependency_overrides[ai_deps.get_embedding_service] = lambda: svc
-    # P5 retrieve route and the P6 rag route read the same client + embedding function.
-    ai_app.dependency_overrides[get_chroma_client] = lambda: chroma
+    # P5 retrieve route and the P6 rag route read the same Chroma client (overridden above) and embedding function.
     ai_app.dependency_overrides[get_embedding_function] = lambda: ef
     ai_app.dependency_overrides[chat_model_dep] = lambda: llm
 
@@ -792,7 +793,7 @@ def build_harness(tmp_path: Path, monkeypatch, live: bool) -> Harness:
     return h
 ```
 
-  > If P5 swaps its `get_chroma_client` for P4's `ai.api.deps.get_chroma_client` (P5-06 note), the two override lines target the same function, which is harmless. The embedding service gets the fake embedding function explicitly; P4's default `get_embedding_service` would build the real one.
+  > P5-06 reuses P4's `ai_service.api.deps.get_chroma_client`, so one override line covers the P4, P5 and P6 routes. The embedding service gets the fake embedding function explicitly; P4's default `get_embedding_service` would build the real one.
 
 ```python
 # integration_tests/conftest.py
@@ -805,7 +806,7 @@ def harness(tmp_path, monkeypatch) -> Harness:
 
 @pytest.fixture
 def live_harness(tmp_path, monkeypatch) -> Harness:
-    from ai.config import get_settings          # loads AI-Harness/.env
+    from ai_service.config import get_settings          # loads AI-Harness/.env
     s = get_settings()
     missing = [name for name, value in (("LLM_BASE_URL", s.llm_base_url), ("LLM_API_KEY", s.llm_api_key),
                                         ("EMBEDDING_API_KEY", s.embedding_api_key)) if not value]
@@ -1035,7 +1036,7 @@ def test_live_out_of_context_question_says_dont_know(live_harness):
     assert "don't know" in a.lower(), a
 ```
 
-  Run (needs `LLM_BASE_URL`, `LLM_API_KEY` and `EMBEDDING_API_KEY` in `AI-Harness/.env`; see the P0-07 blocker): `cd integration_tests; ..\.venv\Scripts\python -m pytest -m live -v -s`.
+  Run (needs `LLM_BASE_URL`, `LLM_API_KEY` and `EMBEDDING_API_KEY` in `AI-Harness/.env`; the P0-07 blocker is cleared on this machine): `cd integration_tests; ..\.venv\Scripts\python -m pytest -m live -v -s`.
   Expected (example):
 
 ```
@@ -1564,18 +1565,55 @@ Real LLM (P6-12): `preview="A routine inspection is required every 45 days [D1].
 
 ---
 
-## 6. Decisions and open questions
+## 6. Decisions
 
-**Decided (coordinator):**
+Each decision states the choice, what it means in practice, and where it is checked.
 
-1. A question asked after Replace but before Approve still answers from v1. This is intended (D8), and P6-10 asserts it.
-2. Core-KB embedding on curator accept is a Phase 6 task (P6-16, P6-17). The P6-11 integration test proves a second user retrieves the accepted document from `core_kb`.
-3. `sources[].label` and the optional `k` on `/api/ask` stay; Phase 0 lists both. `/api/ask` defaults to `strategy="dense"`.
-4. P6-15 (Approve button) stays; no other plan adds it. The frontend has no vitest (P1A), so P6-14/15 are checked with `npm run build` plus manual steps.
+| # | Topic | Decision | What it means | Checked by |
+|---|---|---|---|---|
+| 1 | Replace without Approve | The answer keeps using the **old version** until the owner approves the replacement | After a user replaces a file (v2), the vector store still holds v1 chunks. A question asked at that moment gets a v1 answer. Only **Approve for embedding** swaps the chunks to v2 (Phase 0 D8) | P6-10 |
+| 2 | Where core knowledge is embedded | The backend embeds a document into `core_kb` **when a curator accepts it** | Accepting copies the file to `Knowledge/Core-KB/` and then calls the AI service with `owner_type=core`. Phase 4 had only user documents. P6-16 adds the parameter to `AIClient.embed_document`; P6-17 makes the accept route call it | P6-11: a second user finds the accepted document |
+| 3 | `/api/ask` request and response | `k` is optional, `strategy` defaults to `dense`, and each source carries a `label` | `k` is how many chunks to retrieve (`retrieve()` defaults to 4). `label` is the tag used in the answer text: `D1` for a user document, `K1` for core knowledge. Phase 0 §3.4 already lists both fields | P6-07 (the `/api/ask` proxy), P6-09 (UC-1 test) |
+| 4 | Approve button | Phase 6 adds the **Approve for embedding** button to the Materials tab (P6-15) | No earlier plan adds it, and without it a user can only approve through the API. The frontend has no unit-test setup, so P6-14 and P6-15 are verified by `npm run build` and manual steps | `npm run build`, manual walk-through |
+| 5 | Chroma client dependency | There is **one** `get_chroma_client`: the Phase 4 function in `ai_service/api/deps.py` | The retrieve route (Phase 5) and the RAG route (Phase 6) reuse it, so a test overrides it once for all routes | integration harness |
 
-**Still open:**
+---
 
-1. **Live tests are blocked** until the course gateway's `LLM_BASE_URL` is known and `LLM_API_KEY` (chat, `gpt-4o-mini`) and `EMBEDDING_API_KEY` (`text-embedding-3-small`) both pass P0-07. Keys are model-scoped, with no fallback.
-2. **No retry for a failed core embed.** If the AI service is down at accept time, the accept still succeeds and `curation.core_embed_failed` is logged. Accepting again returns 409 (P1A). A later task could add a curator "re-embed" action, or embed from `Core-KB/registry.json` at startup.
-3. **Same filename accepted twice from different `doc_id`s.** P1A's registry replaces the entry by filename, but `core_kb` chunks are keyed by `doc_id`, so the older document's chunks stay. Proper core versioning is AI-16.2/16.3, a later milestone.
-4. **Two `get_chroma_client` dependencies** exist (P4 `ai/api/deps.py`, P5 `ai/api/routes_retrieve.py`). The harness overrides both. P5-06 already notes it may switch to P4's, which would leave a single function.
+## 7. Known limitations
+
+Both limitations are accepted for Milestone 1.
+
+### 7.1 A failed core embed is invisible and not retried
+
+#### 7.1.1 What happens
+
+When the AI service is down or the gateway fails at the moment a curator accepts a document:
+
+1. The curator accepts the document. `decide()` copies the file to `Knowledge/Core-KB/`, writes `registry.json` and stores `status=accepted`.
+2. The backend calls the AI service to embed the document into `core_kb` (P6-17). The call fails (for example `status=503`).
+3. The backend only logs `event=curation.core_embed_failed doc_id=… status=503 detail=…`. The accept route still returns the normal response: `CurationOut` has no embedding field, so it shows `status: "accepted"` and a `core_path` and looks like full success.
+4. The curator sees "accepted" and has no sign of the failure. Only someone reading the backend log can see it.
+5. The document is in `Core-KB/` but has **no chunks in `core_kb`**. When any user asks a question about it, retrieval cannot find it and the answer cannot use it.
+6. The curator cannot repair it from the UI. Accepting again returns 409 (P1A: the review is no longer `pending`), and there is no re-embed action.
+
+#### 7.1.2 Workaround and later fix
+
+Workaround: call the AI route `POST /ai/documents/embed` directly with `owner_type=core`, the `doc_id`, `version`, `filename` and `source_user_id` of the owner (the route exists since Phase 4).
+
+Possible later fixes, smallest first: (a) add an `embedding` field (`embedded`, `failed`, `skipped`) and a short error text to the accept response so the UI can warn the curator; (b) store the embedding status on the review record so the curator list can show "accepted, not embedded"; (c) add a curator "re-embed" action, or embed from `Knowledge/Core-KB/registry.json` at startup. Today `decide()` in `backend/app/curation/service.py` makes no embed call, and `AIClient.embed_document` sends `owner_type: "user"` only; P6-16 and P6-17 add the call.
+
+### 7.2 Old core versions stay searchable and are not tracked
+
+#### 7.2.1 What happens
+
+Core files and registry entries are tracked by filename, but `core_kb` chunks are tracked by `doc_id` (chunk id `<doc_id>:v<n>:<i>`). Phase 4 only deletes old chunks when the **same** `doc_id` gets a new version.
+
+1. A curator accepts a document as `glossary_v1.md` (`doc_id` A). `core_kb` gets the chunks `A:v1:0..n`.
+2. Later a curator accepts another upload (`doc_id` B) under the same base name. This is either `glossary_v2.md` (a new core version) or `glossary_v1.md` again (the same core filename).
+3. The registry changes: for `glossary_v2.md` it marks v1 `current: false`; for the same filename it replaces the entry and the file on disk.
+4. `core_kb` is not changed for A. The chunks of A stay next to the chunks of B. Retrieval has no "active version only" filter and does not read the `current` flag.
+5. A user's question can therefore return chunks of both versions, so an answer may mix old and new content. In the same-filename case, the old chunks describe a file that no longer exists on disk.
+
+#### 7.2.2 Requirement and future implementation
+
+This belongs to requirement **AI-16 (Knowledge Versioning and Incremental Updates)** in the AI requirements: a canonical id per core document, side-by-side versions marked `is_active`, and version-aware retrieval. It is **future implementation**: no task in the current plans covers it.
