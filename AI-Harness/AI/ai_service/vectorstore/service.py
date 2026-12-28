@@ -54,14 +54,18 @@ class EmbeddingService:
     def embed_document(self, owner_type: str, owner_id: str, doc_id: str, version: int, filename: str,
                        source_user_id: str | None = None, chunk_size: int | None = None,
                        chunk_overlap: int | None = None) -> dict:
+        # 0. select the store for the owner (user or core)
         store = self.store_for(owner_type, owner_id)
         log.info("event=embedding.started collection=%s doc_id=%s version=%d filename=%s",
                  store.name, doc_id, version, filename)
+        # 1. fetch the bytes from the backend
         data = self.backend.get_file_content(doc_id, source_user_id or owner_id)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / Path(filename).name
             path.write_bytes(data)
+            # 2. parse them into Document objects
             documents = self.parse_fn(path)
+            # 3. chunk them with the strategy for the file type
             strategy = self.strategy or strategy_for(documents)
             params = {k: v for k, v in (("chunk_size", chunk_size), ("chunk_overlap", chunk_overlap))
                       if v is not None}
@@ -71,7 +75,9 @@ class EmbeddingService:
                  params.get("chunk_overlap", "default"))
         if not chunks:
             raise EmptyDocumentError(f"{filename}: no text to embed")
+        # 4. replace the document in the store (nothing is deleted before this)
         result = store.replace_document(doc_id, version, chunks)
+        # 5. verify by reading it back
         self.verify(store, doc_id)
         return {"collection": store.name, "doc_id": doc_id, "version": version, "chunk_count": result["added"]}
 

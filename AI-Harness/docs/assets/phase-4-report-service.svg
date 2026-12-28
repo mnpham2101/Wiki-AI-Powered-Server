@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1080" width="1200" height="1080" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Phase 4.3: modules and classes on the embedding path</title>
+<desc>Backend modules routes_embedding and AIClient call the AI module routes_documents, which calls EmbeddingService, which uses BackendClient, the parsers, the chunker and the stores.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+<rect width="1200" height="1080" fill="#ffffff"/>
+<text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a" text-anchor="start">Phase 4.3 — modules and classes on the embedding path</text>
+<text x="24" y="56" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Middle column: each box is a class or a set of route functions. Arrows follow the request from caller to callee.</text>
+<rect x="24" y="76" width="270" height="966" rx="12" fill="none" stroke="#cbd5e1"/>
+<text x="36" y="98" font-size="12" font-weight="700" fill="#64748b" text-anchor="start">CALLERS AND SERVICES</text>
+<rect x="390" y="76" width="420" height="966" rx="12" fill="none" stroke="#cbd5e1"/>
+<text x="402" y="98" font-size="12" font-weight="700" fill="#64748b" text-anchor="start">CREATED OR EXTENDED IN PHASE 4.3</text>
+<rect x="906" y="76" width="270" height="966" rx="12" fill="none" stroke="#cbd5e1"/>
+<text x="918" y="98" font-size="12" font-weight="700" fill="#64748b" text-anchor="start">USED BY THE NEW CODE</text>
+<rect x="402" y="124" width="396" height="99" rx="9" fill="#fff7ed" stroke="#ea580c" stroke-width="1.6"/>
+<text x="414" y="146" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">Route function</text>
+<text x="414" y="162" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">backend · routes_embedding.py</text>
+<text x="414" y="182" font-size="12" fill="#334155"><tspan font-weight="700">approve_embedding()</tspan><tspan></tspan></text>
+<text x="414" y="199" font-size="12" font-weight="400" fill="#334155" text-anchor="start">POST /api/files/{doc_id}/approve-embedding</text>
+<text x="414" y="216" font-size="12" font-weight="400" fill="#334155" text-anchor="start">checks ownership, records embedded or failed</text>
+<rect x="402" y="267" width="396" height="99" rx="9" fill="#fff7ed" stroke="#ea580c" stroke-width="1.6"/>
+<text x="414" y="289" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">AIClient</text>
+<text x="414" y="305" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">backend class · existed before, method added</text>
+<text x="414" y="325" font-size="12" fill="#334155"><tspan font-weight="700">embed_document()</tspan><tspan></tspan></text>
+<text x="414" y="342" font-size="12" font-weight="400" fill="#334155" text-anchor="start">wraps POST /ai/documents/embed</text>
+<text x="414" y="359" font-size="12" font-weight="400" fill="#334155" text-anchor="start">failures become AIServiceError</text>
+<rect x="402" y="395" width="396" height="265" rx="12" fill="none" stroke="#16a34a" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="414" y="389" font-size="11" font-weight="700" fill="#16a34a" text-anchor="start">AI routes and dependencies</text>
+<rect x="402" y="410" width="396" height="99" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="414" y="432" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">EmbedRequest</text>
+<text x="414" y="448" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">AI class · routes_documents.py</text>
+<text x="414" y="468" font-size="12" fill="#334155"><tspan font-weight="700">fields</tspan><tspan>: owner, doc_id, version, filename, chunk sizes</tspan></text>
+<text x="414" y="485" font-size="12" fill="#334155"><tspan font-weight="700">_overlap_below_size()</tspan><tspan>: validates the chunk values</tspan></text>
+<text x="414" y="502" font-size="12" font-weight="400" fill="#334155" text-anchor="start">a bad request gets 422 before any route code runs</text>
+<rect x="402" y="553" width="396" height="116" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="414" y="575" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">Route functions</text>
+<text x="414" y="591" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">AI · routes_documents.py, prefix /ai</text>
+<text x="414" y="611" font-size="12" fill="#334155"><tspan font-weight="700">embed_document()</tspan><tspan>: POST /ai/documents/embed</tspan></text>
+<text x="414" y="628" font-size="12" fill="#334155"><tspan font-weight="700">delete_document()</tspan><tspan>: DELETE /ai/documents/{doc_id}</tspan></text>
+<text x="414" y="645" font-size="12" fill="#334155"><tspan font-weight="700">list_collections()</tspan><tspan>: GET /ai/collections</tspan></text>
+<text x="414" y="662" font-size="12" fill="#334155"><tspan font-weight="700">collection_items()</tspan><tspan>: GET /ai/collections/{name}/items</tspan></text>
+<rect x="402" y="713" width="396" height="133" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="414" y="735" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">EmbeddingService</text>
+<text x="414" y="751" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">AI class · vectorstore/service.py</text>
+<text x="414" y="771" font-size="12" fill="#334155"><tspan font-weight="700">embed_document()</tspan><tspan>: fetch, parse, chunk, replace, verify</tspan></text>
+<text x="414" y="788" font-size="12" fill="#334155"><tspan font-weight="700">store_for()</tspan><tspan>: user store or core store</tspan></text>
+<text x="414" y="805" font-size="12" fill="#334155"><tspan font-weight="700">verify()</tspan><tspan>: read the document back and log ids</tspan></text>
+<text x="414" y="822" font-size="12" fill="#334155"><tspan font-weight="700">delete_document()</tspan><tspan>: remove one document's chunks</tspan></text>
+<text x="414" y="839" font-size="12" fill="#334155"><tspan font-weight="700">list_collections(), collection_items()</tspan><tspan>: inspect Chroma</tspan></text>
+<rect x="402" y="900" width="396" height="82" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="414" y="922" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">BackendClient</text>
+<text x="414" y="938" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">AI class · backend_client.py</text>
+<text x="414" y="958" font-size="12" fill="#334155"><tspan font-weight="700">get_file_content()</tspan><tspan>: fetch bytes as the owner</tspan></text>
+<text x="414" y="975" font-size="12" fill="#334155"><tspan font-weight="700">BackendError</tspan><tspan>: the one error type it raises</tspan></text>
+<rect x="36" y="124" width="246" height="92" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="48" y="146" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">api/files.ts</text>
+<text x="48" y="162" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">frontend module</text>
+<text x="48" y="182" font-size="12" fill="#334155"><tspan font-weight="700">approveEmbedding()</tspan><tspan></tspan></text>
+<rect x="202" y="115" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="238" y="127" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 6</text>
+<rect x="36" y="620" width="246" height="99" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="48" y="642" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">deps.py</text>
+<text x="48" y="658" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">AI module · dependency providers</text>
+<text x="48" y="678" font-size="12" fill="#334155"><tspan font-weight="700">get_chroma_client()</tspan><tspan></tspan></text>
+<text x="48" y="695" font-size="12" fill="#334155"><tspan font-weight="700">get_backend_client()</tspan><tspan></tspan></text>
+<text x="48" y="712" font-size="12" fill="#334155"><tspan font-weight="700">get_embedding_service()</tspan><tspan></tspan></text>
+<rect x="36" y="904" width="246" height="92" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="48" y="926" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">files/routes.py</text>
+<text x="48" y="942" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">backend module</text>
+<text x="48" y="962" font-size="12" fill="#334155"><tspan font-weight="700">get_content()</tspan><tspan></tspan></text>
+<text x="48" y="979" font-size="12" font-weight="400" fill="#334155" text-anchor="start">GET /api/files/{doc_id}/content</text>
+<rect x="202" y="895" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="238" y="907" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 1A</text>
+<rect x="918" y="118" width="222" height="68" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="930" y="140" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">files/service.py</text>
+<text x="930" y="156" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">backend module</text>
+<text x="930" y="176" font-size="12" fill="#334155"><tspan font-weight="700">get_owned()</tspan><tspan>: 404 if not owner</tspan></text>
+<rect x="1060" y="109" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="1096" y="121" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 1A</text>
+<rect x="918" y="196" width="222" height="68" rx="9" fill="#fff7ed" stroke="#ea580c" stroke-width="1.6"/>
+<text x="930" y="218" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">files/repo.py</text>
+<text x="930" y="234" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">backend module · function added</text>
+<text x="930" y="254" font-size="12" fill="#334155"><tspan font-weight="700">set_status()</tspan><tspan></tspan></text>
+<rect x="918" y="710" width="222" height="68" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="930" y="732" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">parsers</text>
+<text x="930" y="748" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">AI package</text>
+<text x="930" y="768" font-size="12" fill="#334155"><tspan font-weight="700">parse()</tspan><tspan>: bytes → documents</tspan></text>
+<rect x="1060" y="701" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="1096" y="713" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 2</text>
+<rect x="918" y="794" width="222" height="68" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="930" y="816" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">chunking/dispatcher.py</text>
+<text x="930" y="832" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">AI module</text>
+<text x="930" y="852" font-size="12" fill="#334155"><tspan font-weight="700">chunk()</tspan><tspan>: documents → chunks</tspan></text>
+<rect x="1060" y="785" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="1096" y="797" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 3</text>
+<rect x="918" y="882" width="222" height="99" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="930" y="904" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">UserDocumentStore</text>
+<text x="930" y="920" font-size="11" font-weight="400" fill="#64748b" text-anchor="start" font-style="italic">AI class (CoreKBStore inherits it)</text>
+<text x="930" y="940" font-size="12" fill="#334155"><tspan font-weight="700">replace_document()</tspan><tspan></tspan></text>
+<text x="930" y="957" font-size="12" fill="#334155"><tspan font-weight="700">get_document()</tspan><tspan></tspan></text>
+<text x="930" y="974" font-size="12" fill="#334155"><tspan font-weight="700">delete_document()</tspan><tspan></tspan></text>
+<rect x="1060" y="873" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="1096" y="885" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4.2</text>
+<path d="M282 170H402" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="342" y="162" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">HTTP</text>
+<path d="M600 223V267" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="612" y="249" font-size="11" font-weight="400" fill="#334155" text-anchor="start">calls</text>
+<path d="M600 366V410" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="612" y="392" font-size="11" font-weight="400" fill="#334155" text-anchor="start">HTTP POST /ai/documents/embed</text>
+<path d="M600 509V553" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="612" y="535" font-size="11" font-weight="400" fill="#334155" text-anchor="start">validated, then handled</text>
+<path d="M600 669V713" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="612" y="695" font-size="11" font-weight="400" fill="#334155" text-anchor="start">calls embed_document()</text>
+<path d="M600 846V900" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="612" y="872" font-size="11" font-weight="400" fill="#334155" text-anchor="start">calls get_file_content()</text>
+<path d="M402 600H320V650H282" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="310" y="630" font-size="11" font-weight="400" fill="#334155" text-anchor="end">Depends</text>
+<path d="M282 620H250V550H402" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="255" y="580" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">builds</text>
+<path d="M402 940H282" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="342" y="932" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">HTTP GET</text>
+<path d="M798 152H918" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="858" y="144" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">calls</text>
+<path d="M798 214H918" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="858" y="206" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">calls</text>
+<path d="M798 744H918" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="858" y="736" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">calls</text>
+<path d="M798 828H918" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="858" y="820" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">calls</text>
+<path d="M798 840H858V930H918" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="866" y="890" font-size="11" font-weight="400" fill="#334155" text-anchor="start">calls</text>
+<rect x="24" y="1050" width="16" height="12" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="46" y="1061" font-size="11" font-weight="400" fill="#334155" text-anchor="start">AI module, Phase 4.3</text>
+<rect x="234" y="1050" width="16" height="12" rx="3" fill="#fff7ed" stroke="#ea580c" stroke-width="1.6"/>
+<text x="256" y="1061" font-size="11" font-weight="400" fill="#334155" text-anchor="start">backend module, Phase 4.3</text>
+<rect x="444" y="1050" width="16" height="12" rx="3" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="466" y="1061" font-size="11" font-weight="400" fill="#334155" text-anchor="start">other phase</text>
+</svg>

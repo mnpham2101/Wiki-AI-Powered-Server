@@ -17,7 +17,11 @@ This report covers the part of Phase 4 that turns an uploaded file into vectors 
 
 ## High-Level Architecture
 
-The overall design, the Chroma concepts and the collection assignment are in [Phase4_Overall_report.md](Phase4_Overall_report.md). Two diagrams from that report show where 4.3 sits:
+The overall design, the Chroma concepts and the collection assignment are in [Phase4_Overall_report.md](Phase4_Overall_report.md). The diagram below shows the modules and classes this phase created or extended, the functions in each, and how they connect to code from other phases. Green boxes belong to the AI service, orange boxes to the backend.
+
+![Phase 4.3 embedding path](../assets/phase-4-report-service.svg)
+
+Two diagrams from the overall report show where 4.3 sits:
 
 ![Phase 4 system view](../assets/phase-4-system-sequence-embedding-doc.svg)
 
