@@ -112,24 +112,7 @@ How this project builds the function from the env file is described in [Phase 4.
 
 ## Architecture Scope Overview (HLD)
 
-### 1.1 System view
-
-![Phase 4 system view](../assets/phase-4-report-system.svg)
-
-The diagram has three columns: frontend, backend and AI service. Green boxes carry a "Phase 4" pill. Grey boxes are earlier phases, drawn only for context. Every request carries the header `X-User-Id`.
-
-| Step | From | To | What happens |
-|---|---|---|---|
-| 1 | Caller (a test or API client; no frontend change in this phase) | Backend `POST /api/files/{doc_id}/approve-embedding` | The owner approves a file |
-| 2 | Backend (`AIClient.embed_document`) | AI `POST /ai/documents/embed` | Sends `owner_type`, `owner_id`, `doc_id`, `version`, `filename` |
-| 3 | AI `BackendClient` | Backend `GET /api/files/{doc_id}/content` (a Phase 1A route, first used here) | Fetches the file bytes as the owner |
-| 4 | `EmbeddingService` | Chroma store (`AI/data/chroma`) | Parses and chunks, then embeds and stores in `user_<id>` or `core_kb` |
-| 5 | AI routes | Backend | Returns `{collection, doc_id, version, chunk_count}` |
-| 6 | Backend | Caller | Returns `{doc_id, version, status, chunk_count}`; status is `embedded` or, on error, `failed` |
-
-The three other AI routes (`DELETE /ai/documents/{doc_id}`, `GET /ai/collections`, `GET /ai/collections/{name}/items`) are drawn inside the "Document routes" box. They are not called by the backend in this phase.
-
-### 1.2 AI module view
+### 1.1 AI module view
 
 ![Phase 4 AI module view](../assets/phase-4-report-ai-module.svg)
 
@@ -148,7 +131,43 @@ Arrows point from caller to callee. The routes call `EmbeddingService`. `deps.py
 
 `EmbeddingService` takes every collaborator as a constructor argument (backend client, parser, chunker, embedding function). Tests replace each one with a fake.
 
-### 1.3 Users, knowledge and collections
+### 1.2 Creating the Chroma database and collections
+
+![Activity diagram: creating the Chroma database and collections](../assets/phase-4-system-sequence-create-chroma.svg)
+
+Nothing creates the database at install or start-up. It is created by the first request that needs a Chroma client.
+
+| What is created | When | By |
+|---|---|---|
+| Database folder `AI/data/chroma` | First request that needs a client | `get_chroma_client()` calls `connect()` |
+| User workspace `user_<id>` | First embed for that user | `UserDocumentStore`, then `get_or_create_collection` |
+| Core KB `core_kb` | First embed with `owner_type=core` | `CoreKBStore`, then `get_or_create_collection` |
+
+- **Entry point.** Both collections are created on the `POST /ai/documents/embed` path. The user workspace flow starts at the backend approve-embedding route. The Core KB flow starts when a curator accepts a document (added in Phase 6).
+- **`POST /ai/retrieve` is not an entry point.** It uses `get_collection`, so a search never creates a collection. A missing collection is skipped.
+- **Created before the file is fetched.** If the fetch, parse or chunk step fails, an empty collection can remain.
+- **Delete also creates.** `DELETE /ai/documents/{doc_id}` builds the same store, so it creates an empty collection if none exists (not drawn).
+
+### 1.3 Embedding path
+
+![Phase 4 embedding path](../assets/phase-4-system-sequence-embedding-doc.svg)
+
+The diagram has three columns: frontend, backend and AI service. Green boxes carry a "Phase 4" pill. Grey boxes are earlier phases, drawn only for context. Every request carries the header `X-User-Id`.
+
+| Step | From | To | What happens |
+|---|---|---|---|
+| 1 | Caller (a test or API client; no frontend change in this phase) | Backend `POST /api/files/{doc_id}/approve-embedding` | The owner approves a file |
+| 2 | Backend (`AIClient.embed_document`) | AI `POST /ai/documents/embed` | Sends `owner_type`, `owner_id`, `doc_id`, `version`, `filename` |
+| 3 | AI `BackendClient` | Backend `GET /api/files/{doc_id}/content` (a Phase 1A route, first used here) | Fetches the file bytes as the owner |
+| 4 | `EmbeddingService` | Chroma store (`AI/data/chroma`) | Parses and chunks, then embeds and stores in `user_<id>` or `core_kb` |
+| 5 | AI routes | Backend | Returns `{collection, doc_id, version, chunk_count}` |
+| 6 | Backend | Caller | Returns `{doc_id, version, status, chunk_count}`; status is `embedded` or, on error, `failed` |
+
+The three other AI routes (`DELETE /ai/documents/{doc_id}`, `GET /ai/collections`, `GET /ai/collections/{name}/items`) are drawn inside the "Document routes" box. They are not called by the backend in this phase.
+
+### 1.4 Users, knowledge and collections
+
+**Knowledge Isolation Principle.** A user may read only their own collection and the shared one. For how this is enforced, how it is tested and what it does not cover yet, see [Knowledge Isolation Principle in the Phase 4.2 report](Phase4_2_Stores_report.md#knowledge-isolation-principle).
 
 ![Phase 4 collection assignment](../assets/phase-4-report-collections.svg)
 
@@ -164,8 +183,6 @@ The diagram shows the tenant and database on top and three collections below: `u
 - **Collection name.** `user_<id>`. The user id must match `^[a-z0-9][a-z0-9_-]{1,38}[a-z0-9]$` (3 to 40 characters). Anything else raises `ValueError`, so a name like `../bob` can never be built
 - **Item id.** `doc_id:vN:index`, for example `docA:v1:2`. The version is part of the id, so version 1 and version 2 never collide
 - **Replace.** Approving a new version deletes all chunks of the document and adds the new ones
-
-**Knowledge Isolation Principle, simply.** A user may read two things only: their own collection and the shared one. The function `readable_stores(client, user_id)` returns exactly those two stores. A search never receives any other collection, so there is nothing to leak. The tests in `test_p4_13_isolation.py` search for Bob's exact words as Alice and find nothing of Bob's.
 
 ### Logging
 
@@ -253,7 +270,7 @@ Run on 2026-12-27.
 ..\.venv\Scripts\python -m pytest tests\test-scripts -k p4 -q
 ```
 
-Real result: `73 passed, 152 deselected in 8.97s`.
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 **Backend** (from `AI-Harness\backend`):
 
@@ -262,23 +279,17 @@ Real result: `73 passed, 152 deselected in 8.97s`.
 ..\.venv\Scripts\python -m pytest tests\test_isolation.py -q
 ```
 
-Real result: `5 passed in 0.43s`, and `1 passed`.
-
 **Integration** (from `AI-Harness\integration_tests`):
 
 ```powershell
 ..\.venv\Scripts\python -m pytest test_p4_embedding_flow.py -q
 ```
 
-Real result: `1 passed in 3.60s`.
-
 **Live** (from `AI-Harness\AI`; needs `LLM_BASE_URL` and `EMBEDDING_API_KEY` in `AI-Harness\.env`):
 
 ```powershell
 ..\.venv\Scripts\python -m pytest tests\test-scripts\test_p4_20_live_embedding.py -m live -q
 ```
-
-Real result: `1 passed in 5.90s`. It was not skipped; the `.env` is present on this machine.
 
 | Subphase | Test files | Tests | Result |
 |---|---|---|---|

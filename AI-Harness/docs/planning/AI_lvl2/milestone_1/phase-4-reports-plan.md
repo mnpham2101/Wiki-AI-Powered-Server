@@ -7,7 +7,7 @@ Scope: documentation only. Phase 4 code, tests and the plan document already exi
 
 | Task | Output | Depends on |
 |---|---|---|
-| TASK-M1-P4-REPORT-SVG | Three diagrams in `docs/assets/`: `phase-4-report-system.svg`, `phase-4-report-ai-module.svg`, `phase-4-report-collections.svg` | none |
+| TASK-M1-P4-REPORT-SVG | Three diagrams in `docs/assets/`: `phase-4-system-sequence-embedding-doc.svg`, `phase-4-report-ai-module.svg`, `phase-4-report-collections.svg` | none |
 | TASK-M1-P4-REPORT-OVERALL | `docs/reports/Phase4_Overall_report.md` | SVG task |
 | TASK-M1-P4-REPORT-41 | `docs/reports/Phase4_1_Chroma_Steps_report.md` (P4-01 to P4-09) | none |
 | TASK-M1-P4-REPORT-42 | `docs/reports/Phase4_2_Stores_report.md` (P4-10 to P4-13) | none |

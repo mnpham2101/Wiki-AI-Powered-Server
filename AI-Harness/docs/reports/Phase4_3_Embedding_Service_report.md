@@ -19,7 +19,7 @@ This report covers the part of Phase 4 that turns an uploaded file into vectors 
 
 The overall design, the Chroma concepts and the collection assignment are in [Phase4_Overall_report.md](Phase4_Overall_report.md). Two diagrams from that report show where 4.3 sits:
 
-![Phase 4 system view](../assets/phase-4-report-system.svg)
+![Phase 4 system view](../assets/phase-4-system-sequence-embedding-doc.svg)
 
 ![Phase 4 AI module view](../assets/phase-4-report-ai-module.svg)
 
@@ -144,6 +144,8 @@ Run from PowerShell. The virtual environment is `AI-Harness\.venv`.
 ..\.venv\Scripts\python -m pytest tests\test-scripts\test_p4_14_backend_client.py tests\test-scripts\test_p4_15_service.py tests\test-scripts\test_p4_16_routes_documents.py tests\test-scripts\test_p4_21_service_chunk_params.py tests\test-scripts\test_p4_22_routes_chunk_params.py tests\test-scripts\test_p4_23_chunk_results.py -s -v
 ```
 
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
+
 Real result (`-s` prints, warnings trimmed):
 
 ```
@@ -161,36 +163,31 @@ events: ['embedding.started', 'embedding.chunked', 'embedding.deleted', 'embeddi
 ..\.venv\Scripts\python -m pytest tests\test_ai_client_embed.py tests\test_approve_embedding.py -v
 ```
 
-Real result:
-
-```
-tests/test_ai_client_embed.py::test_embed_posts_contract_payload PASSED
-tests/test_ai_client_embed.py::test_embed_error_keeps_status PASSED
-tests/test_approve_embedding.py::test_uc1_and_uc2 PASSED
-tests/test_approve_embedding.py::test_other_user_gets_404_and_ai_not_called PASSED
-tests/test_approve_embedding.py::test_ai_failure_sets_failed PASSED
-============================== 5 passed in 0.51s ==============================
-```
-
 **Live test** (opt-in, from `AI-Harness\AI`). It needs `LLM_BASE_URL` and `EMBEDDING_API_KEY` in `AI-Harness\.env`. Without them it is skipped, and the default run deselects it (`-m "not live"`).
 
 ```powershell
 ..\.venv\Scripts\python -m pytest tests\test-scripts\test_p4_20_live_embedding.py -m live -s -v
 ```
 
-Real result: `1 passed in 7.09s` with the real gateway. The keys are never printed.
+The keys are never printed.
 
 ### 2. Implementation
 
 #### (a) EmbeddingService as a wrapper
 
-`EmbeddingService` (`ai_service/vectorstore/service.py`) does not store or chunk anything itself. It wraps four collaborators: the backend client, a parser, a chunker and a store. Everything is injected, so tests replace each one.
+- `EmbeddingService` (`ai_service/vectorstore/service.py`) does not store or chunk anything itself
+- It wraps four collaborators: the backend client, a parser, a chunker and a store
+- Everything is injected, so tests replace each one
 
 ```python
 def __init__(self, client, embedding_function=None, backend=None, parse_fn=default_parse, chunk_fn=default_chunk, strategy=None):
 ```
 
-`store_for(owner_type, owner_id)` picks the store. `user` returns `UserDocumentStore(client, owner_id, ef)` (collection `user_<id>`). `core` returns `CoreKBStore`. Any other value raises `ValueError`, which the route turns into 422.
+`store_for(owner_type, owner_id)` picks the store:
+
+- `user` returns `UserDocumentStore(client, owner_id, ef)` (collection `user_<id>`)
+- `core` returns `CoreKBStore`
+- any other value raises `ValueError`, which the route turns into 422
 
 The sequence in `embed_document` is:
 
@@ -200,7 +197,11 @@ The sequence in `embed_document` is:
 4. **replace** the document in the store
 5. **verify** by reading it back
 
-Fetch, parse and chunk all happen before any delete. This is the key rule. If the backend is down, the parser fails, or the file has no text, the store is not touched and the previous version stays searchable. Only after we hold good chunks does the delete-then-add start.
+**Key rule: fetch, parse and chunk all happen before any delete.**
+
+- If the backend is down, the parser fails, or the file has no text, the store is not touched
+- The previous version then stays searchable
+- Delete-then-add starts only once there are good chunks
 
 Each step is one key call:
 
@@ -210,7 +211,10 @@ chunks = self.chunk_fn(documents, strategy, **params)
 result = store.replace_document(doc_id, version, chunks)
 ```
 
-An empty chunk list raises `EmptyDocumentError` before the replace. The parser input is a temp file named after `Path(filename).name`, so the parser can pick the type from the extension. `parse_fn`, `chunk_fn` and `strategy` can be injected. When `strategy` is `None`, `strategy_for(documents)` reads `file_type` from the first document.
+- An empty chunk list raises `EmptyDocumentError` before the replace
+- The parser input is a temp file named after `Path(filename).name`, so the parser can pick the type from the extension
+- `parse_fn`, `chunk_fn` and `strategy` can be injected
+- When `strategy` is `None`, `strategy_for(documents)` reads `file_type` from the first document
 
 Log events in order (checked by `test_p4_15`):
 
@@ -228,7 +232,11 @@ The store renumbers `chunk_index` to `0..n-1` across the whole document, so the 
 
 #### (b) BackendClient
 
-`BackendClient` (`ai_service/backend_client.py`) is the only way the AI service reads user files. It never opens the backend's disk folders. The AI service asks over HTTP and the backend decides who may read what. The call:
+- `BackendClient` (`ai_service/backend_client.py`) is the only way the AI service reads user files
+- It never opens the backend's disk folders
+- It asks over HTTP, and the backend decides who may read what
+
+The call:
 
 ```python
 r = self.http.request("GET", url, headers={"X-User-Id": user_id}, timeout=self.timeout)
@@ -250,9 +258,17 @@ r = self.http.request("GET", url, headers={"X-User-Id": user_id}, timeout=self.t
 | `GET /ai/collections` | List collections with counts |
 | `GET /ai/collections/{name}/items` | List stored items, optional `doc_id` filter. 404 if the collection does not exist |
 
-`BackendError` becomes 502. `EmptyDocumentError` and `ValueError` become 422. `owner_type` is `Literal["user", "core"]`, so other values fail request validation with 422.
+Error codes:
 
-`deps.py` builds the service from three small functions: `get_chroma_client` (cached `connect()`), `get_backend_client` and `get_embedding_service`. Tests override the last one:
+- `BackendError` becomes 502
+- `EmptyDocumentError` and `ValueError` become 422
+- `owner_type` is `Literal["user", "core"]`, so other values fail request validation with 422
+
+`deps.py` builds the service from three small functions:
+
+- `get_chroma_client` (cached `connect()`)
+- `get_backend_client`
+- `get_embedding_service`, which tests override:
 
 ```python
 app.dependency_overrides[get_embedding_service] = lambda: svc
@@ -268,7 +284,12 @@ The `svc` in tests uses an in-memory Chroma client, a fake embedding function an
 return self._post("/ai/documents/embed", owner_id, payload)
 ```
 
-`_post` sends `X-User-Id`, uses `timeout=60.0`, and turns failures into `AIServiceError(status, detail)`. An unreachable AI service becomes `AIServiceError(503, ...)`. A non-200 reply keeps its status and `detail`. The base URL is `AI_SERVICE_URL` (default `http://127.0.0.1:8002`). Like `BackendClient`, `http` is injectable.
+- `_post` sends `X-User-Id` and uses `timeout=60.0`
+- Failures become `AIServiceError(status, detail)`
+- An unreachable AI service becomes `AIServiceError(503, ...)`
+- A non-200 reply keeps its status and `detail`
+- The base URL is `AI_SERVICE_URL` (default `http://127.0.0.1:8002`)
+- `http` is injectable, as in `BackendClient`
 
 The route `approve_embedding` (`backend/app/ai_proxy/routes_embedding.py`):
 
@@ -281,7 +302,11 @@ The route `approve_embedding` (`backend/app/ai_proxy/routes_embedding.py`):
 repo.set_status(db, doc_id, "embedded", now_iso())
 ```
 
-When a file is replaced, its status goes back to `uploaded` and the user approves again. The second call sends the new `version`, so the AI service replaces version 1 with version 2 (`test_uc1_and_uc2` checks the versions `[1, 2]`).
+Replacing a file:
+
+- The status goes back to `uploaded` and the user approves again
+- The second call sends the new `version`, so the AI service replaces version 1 with version 2
+- `test_uc1_and_uc2` checks the versions `[1, 2]`
 
 #### (e) Configurable chunk size
 
@@ -294,7 +319,11 @@ chunk_size: int | None = Field(default=None, ge=1)
 chunk_overlap: int | None = Field(default=None, ge=0)
 ```
 
-**Why the default is `None`.** The strategies have different defaults: `recursive_section` is 1000/0 and `recursive_paragraph` is 1000/200. One API default would be wrong for one of them. `None` means "use the strategy default".
+**Why the default is `None`:**
+
+- The strategies have different defaults: `recursive_section` is 1000/0 and `recursive_paragraph` is 1000/200
+- One API default would be wrong for one of them
+- `None` means "use the strategy default"
 
 **Forwarding.** Only values that are not `None` reach the chunker:
 
@@ -302,7 +331,9 @@ chunk_overlap: int | None = Field(default=None, ge=0)
 params = {k: v for k, v in (("chunk_size", chunk_size), ("chunk_overlap", chunk_overlap)) if v is not None}
 ```
 
-Then `self.chunk_fn(documents, strategy, **params)`. A two-argument `chunk_fn` still works when no parameter is given (`test_p4_21`). The log line `embedding.chunked` shows `chunk_size=200 chunk_overlap=default` or `default` for both.
+- The service then calls `self.chunk_fn(documents, strategy, **params)`
+- A two-argument `chunk_fn` still works when no parameter is given (`test_p4_21`)
+- The log line `embedding.chunked` shows the values, for example `chunk_size=200 chunk_overlap=default`
 
 **Validation.**
 

@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1660" width="1200" height="1660" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Phase 4 activity diagram: creating the Chroma database and the Core KB and user workspace collections</title>
+<desc>Both flows reach POST /ai/documents/embed. connect() creates the on-disk database, then get_or_create_collection creates core_kb or user_&lt;id&gt; if it is missing. POST /ai/retrieve never creates a collection.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+<rect width="1200" height="1660" fill="#ffffff"/>
+<text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a" text-anchor="start">Phase 4 — creating the Chroma database for Core KB and the user workspace</text>
+<text x="24" y="56" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Activity diagram. Both flows start in the backend and reach POST /ai/documents/embed. Every request carries X-User-Id.</text>
+<rect x="24" y="76" width="230" height="1534" rx="12" fill="none" stroke="#cbd5e1"/>
+<text x="36" y="98" font-size="12" font-weight="700" fill="#64748b" text-anchor="start">CALLER</text>
+<rect x="266" y="76" width="330" height="1534" rx="12" fill="none" stroke="#cbd5e1"/>
+<text x="278" y="98" font-size="12" font-weight="700" fill="#64748b" text-anchor="start">BACKEND (FastAPI, port 8001)</text>
+<rect x="608" y="76" width="568" height="1534" rx="12" fill="none" stroke="#cbd5e1"/>
+<text x="620" y="98" font-size="12" font-weight="700" fill="#64748b" text-anchor="start">AI SERVICE (FastAPI, port 8002)</text>
+<circle cx="139" cy="126" r="9" fill="#0f172a"/>
+<path d="M139 135V160" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="36" y="160" width="206" height="70" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="48" y="181" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">User workspace</text>
+<text x="48" y="199" font-size="12" font-weight="400" fill="#334155" text-anchor="start">The owner approves</text>
+<text x="48" y="215" font-size="12" font-weight="400" fill="#334155" text-anchor="start">an uploaded file</text>
+<path d="M242 195H282" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="282" y="150" width="298" height="92" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="294" y="171" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">POST /api/files/{doc_id}/</text>
+<text x="294" y="189" font-size="12" font-weight="400" fill="#334155" text-anchor="start">approve-embedding (owner check)</text>
+<text x="294" y="205" font-size="12" font-weight="400" fill="#334155" text-anchor="start">AIClient.embed_document()</text>
+<text x="294" y="221" font-size="12" font-weight="400" fill="#334155" text-anchor="start">owner_type="user"</text>
+<rect x="504" y="141" width="68" height="16" rx="8" fill="#16a34a"/>
+<text x="538" y="153" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<circle cx="139" cy="300" r="9" fill="#0f172a"/>
+<path d="M139 309V334" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="36" y="334" width="206" height="70" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="48" y="355" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Core KB</text>
+<text x="48" y="373" font-size="12" font-weight="400" fill="#334155" text-anchor="start">The curator accepts</text>
+<text x="48" y="389" font-size="12" font-weight="400" fill="#334155" text-anchor="start">a reviewed document</text>
+<path d="M242 369H282" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="282" y="324" width="298" height="92" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="294" y="345" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">POST /api/curation/{doc_id}/</text>
+<text x="294" y="363" font-size="12" font-weight="400" fill="#334155" text-anchor="start">accept (curator only)</text>
+<text x="294" y="379" font-size="12" font-weight="400" fill="#334155" text-anchor="start">decision is stored first,</text>
+<text x="294" y="395" font-size="12" font-weight="400" fill="#334155" text-anchor="start">then embed_accepted()</text>
+<rect x="504" y="315" width="68" height="16" rx="8" fill="#64748b"/>
+<text x="538" y="327" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 6</text>
+<path d="M431 416V440" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M431 440.0L541.0 488L431 536.0L321.0 488z" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+<text x="431" y="485" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">reviewed version</text>
+<text x="431" y="499" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">still current?</text>
+<path d="M541 488H566V520" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="548" y="480" font-size="11" font-weight="700" fill="#334155" text-anchor="start">no</text>
+<circle cx="566" cy="532" r="11" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
+<circle cx="566" cy="532" r="6" fill="#0f172a"/>
+<text x="580" y="560" font-size="11" font-weight="400" fill="#334155" text-anchor="end">skip: core_kb not touched</text>
+<path d="M431 536V580" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="423" y="560" font-size="11" font-weight="700" fill="#334155" text-anchor="end">yes</text>
+<rect x="282" y="580" width="298" height="76" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="294" y="601" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">AIClient.embed_document()</text>
+<text x="294" y="619" font-size="12" font-weight="400" fill="#334155" text-anchor="start">owner_type="core"</text>
+<text x="294" y="635" font-size="12" font-weight="400" fill="#334155" text-anchor="start">source_user_id = document owner</text>
+<rect x="504" y="571" width="68" height="16" rx="8" fill="#64748b"/>
+<text x="538" y="583" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 6</text>
+<path d="M580 195H892V250" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M580 618H596V232H892" fill="none" stroke="#475569" stroke-width="1.6"/>
+<rect x="742" y="250" width="300" height="60" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="754" y="271" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">POST /ai/documents/embed</text>
+<text x="754" y="289" font-size="12" font-weight="400" fill="#334155" text-anchor="start">invalid request body gives 422</text>
+<rect x="966" y="241" width="68" height="16" rx="8" fill="#16a34a"/>
+<text x="1000" y="253" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<path d="M892 310V342" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="722" y="342" width="340" height="92" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="734" y="363" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">get_chroma_client()  →  connect()</text>
+<text x="734" y="381" font-size="12" font-weight="400" fill="#334155" text-anchor="start">first request only (cached afterwards):</text>
+<text x="734" y="397" font-size="12" font-weight="400" fill="#334155" text-anchor="start">mkdir CHROMA_PATH (AI/data/chroma)</text>
+<text x="734" y="413" font-size="12" font-weight="400" fill="#334155" text-anchor="start">chromadb.PersistentClient(path)</text>
+<rect x="986" y="333" width="68" height="16" rx="8" fill="#16a34a"/>
+<text x="1020" y="345" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<text x="1074" y="382" font-size="11" font-weight="700" fill="#15803d" text-anchor="start">database</text>
+<text x="1074" y="396" font-size="11" font-weight="700" fill="#15803d" text-anchor="start">created here</text>
+<path d="M892 434V464" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="742" y="464" width="300" height="60" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="754" y="485" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">EmbeddingService</text>
+<text x="754" y="503" font-size="12" font-weight="400" fill="#334155" text-anchor="start">store_for(owner_type, owner_id)</text>
+<rect x="966" y="455" width="68" height="16" rx="8" fill="#16a34a"/>
+<text x="1000" y="467" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<path d="M892 524V550" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M892 550.0L972.0 590L892 630.0L812.0 590z" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+<text x="892" y="594" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">owner_type?</text>
+<path d="M812 590H756V652" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="776" y="582" font-size="11" font-weight="700" fill="#334155" text-anchor="start">user</text>
+<path d="M972 590H1028V652" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="988" y="582" font-size="11" font-weight="700" fill="#334155" text-anchor="start">core</text>
+<rect x="624" y="652" width="264" height="92" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="636" y="673" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">UserDocumentStore</text>
+<text x="636" y="691" font-size="12" font-weight="400" fill="#334155" text-anchor="start">validate user_id (else 422)</text>
+<text x="636" y="707" font-size="12" font-weight="400" fill="#334155" text-anchor="start">name = user_&lt;user_id&gt;</text>
+<text x="636" y="723" font-size="12" font-weight="400" fill="#334155" text-anchor="start">user workspace, private</text>
+<rect x="812" y="643" width="68" height="16" rx="8" fill="#16a34a"/>
+<text x="846" y="655" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<rect x="900" y="652" width="264" height="92" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="912" y="673" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">CoreKBStore</text>
+<text x="912" y="691" font-size="12" font-weight="400" fill="#334155" text-anchor="start">name = "core_kb"</text>
+<text x="912" y="707" font-size="12" font-weight="400" fill="#334155" text-anchor="start">one collection,</text>
+<text x="912" y="723" font-size="12" font-weight="400" fill="#334155" text-anchor="start">readable by every user</text>
+<rect x="1088" y="643" width="68" height="16" rx="8" fill="#16a34a"/>
+<text x="1122" y="655" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<path d="M756 744V766H1028V744" fill="none" stroke="#475569" stroke-width="1.6"/>
+<path d="M892 766V790" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="722" y="790" width="340" height="76" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="734" y="811" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">chroma_ops.open_collection()</text>
+<text x="734" y="829" font-size="12" font-weight="400" fill="#334155" text-anchor="start">client.get_or_create_collection(name,</text>
+<text x="734" y="845" font-size="12" font-weight="400" fill="#334155" text-anchor="start">embedding_function, cosine distance)</text>
+<rect x="986" y="781" width="68" height="16" rx="8" fill="#16a34a"/>
+<text x="1020" y="793" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<path d="M892 866V890" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M892 890.0L992.0 932L892 974.0L792.0 932z" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+<text x="892" y="936" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">collection exists?</text>
+<path d="M792 932H756V996" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="766" y="924" font-size="11" font-weight="700" fill="#334155" text-anchor="start">no</text>
+<path d="M992 932H1028V996" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="1000" y="924" font-size="11" font-weight="700" fill="#334155" text-anchor="start">yes</text>
+<rect x="624" y="996" width="264" height="76" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="636" y="1017" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Create empty collection</text>
+<text x="636" y="1035" font-size="12" font-weight="400" fill="#334155" text-anchor="start">in default_tenant /</text>
+<text x="636" y="1051" font-size="12" font-weight="400" fill="#334155" text-anchor="start">default_database</text>
+<rect x="900" y="996" width="264" height="76" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="912" y="1017" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Open it</text>
+<text x="912" y="1035" font-size="12" font-weight="400" fill="#334155" text-anchor="start">existing items are kept</text>
+<path d="M756 1072V1096H1028V1072" fill="none" stroke="#475569" stroke-width="1.6"/>
+<path d="M892 1096V1120" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="722" y="1120" width="340" height="60" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="734" y="1141" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">BackendClient.get_file_content()</text>
+<text x="734" y="1159" font-size="12" font-weight="400" fill="#334155" text-anchor="start">fetch the file bytes as its owner</text>
+<rect x="986" y="1111" width="68" height="16" rx="8" fill="#16a34a"/>
+<text x="1020" y="1123" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<path d="M722 1150H580" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="652" y="1142" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">GET content</text>
+<rect x="282" y="1120" width="298" height="60" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="294" y="1141" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">GET /api/files/{doc_id}/content</text>
+<text x="294" y="1159" font-size="12" font-weight="400" fill="#334155" text-anchor="start">returns the file bytes</text>
+<rect x="504" y="1111" width="68" height="16" rx="8" fill="#64748b"/>
+<text x="538" y="1123" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 1A</text>
+<path d="M892 1180V1210" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="722" y="1210" width="340" height="60" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="734" y="1231" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Parse and chunk</text>
+<text x="734" y="1249" font-size="12" font-weight="400" fill="#334155" text-anchor="start">no text to embed gives 422</text>
+<rect x="986" y="1201" width="68" height="16" rx="8" fill="#64748b"/>
+<text x="1020" y="1213" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 2–3</text>
+<path d="M892 1270V1300" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="722" y="1300" width="340" height="76" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="734" y="1321" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">store.replace_document()</text>
+<text x="734" y="1339" font-size="12" font-weight="400" fill="#334155" text-anchor="start">delete old chunks of doc_id,</text>
+<text x="734" y="1355" font-size="12" font-weight="400" fill="#334155" text-anchor="start">embed and add the new chunks</text>
+<rect x="986" y="1291" width="68" height="16" rx="8" fill="#16a34a"/>
+<text x="1020" y="1303" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<path d="M892 1376V1406" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="722" y="1406" width="340" height="76" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="734" y="1427" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">verify() and respond</text>
+<text x="734" y="1445" font-size="12" font-weight="400" fill="#334155" text-anchor="start">read the chunks back; return</text>
+<text x="734" y="1461" font-size="12" font-weight="400" fill="#334155" text-anchor="start">{collection, doc_id, version, chunk_count}</text>
+<rect x="986" y="1397" width="68" height="16" rx="8" fill="#16a34a"/>
+<text x="1020" y="1409" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
+<path d="M722 1444H580" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="652" y="1436" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">result</text>
+<rect x="282" y="1406" width="298" height="92" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="294" y="1427" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Backend records the outcome</text>
+<text x="294" y="1445" font-size="12" font-weight="400" fill="#334155" text-anchor="start">user: status = embedded / failed</text>
+<text x="294" y="1461" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(502 to the caller on failure)</text>
+<text x="294" y="1477" font-size="12" font-weight="400" fill="#334155" text-anchor="start">core: logged; decision is kept</text>
+<path d="M431 1498V1534" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<circle cx="431" cy="1546" r="11" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
+<circle cx="431" cy="1546" r="6" fill="#0f172a"/>
+<rect x="36" y="660" width="206" height="170" rx="14" fill="#fef2f2" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="48" y="681" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Not a start point</text>
+<text x="48" y="699" font-size="12" font-weight="400" fill="#334155" text-anchor="start">POST /ai/retrieve</text>
+<text x="48" y="715" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(Phase 5) only reads.</text>
+<text x="48" y="731" font-size="12" font-weight="400" fill="#334155" text-anchor="start">It calls get_collection,</text>
+<text x="48" y="747" font-size="12" font-weight="400" fill="#334155" text-anchor="start">so it never creates a</text>
+<text x="48" y="763" font-size="12" font-weight="400" fill="#334155" text-anchor="start">collection. A missing</text>
+<text x="48" y="779" font-size="12" font-weight="400" fill="#334155" text-anchor="start">one is skipped.</text>
+<rect x="24" y="1628" width="16" height="12" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="46" y="1639" font-size="11" font-weight="400" fill="#334155" text-anchor="start">added in Phase 4</text>
+<rect x="170" y="1628" width="16" height="12" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="192" y="1639" font-size="11" font-weight="400" fill="#334155" text-anchor="start">other phase</text>
+<text x="290" y="1639" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Diamond = decision. Black dot = start. Ringed dot = end.</text>
+</svg>
