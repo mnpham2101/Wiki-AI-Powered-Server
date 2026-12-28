@@ -205,7 +205,7 @@ cd AI-Harness\AI
 python -m pytest tests\test-scripts\test_p2_file_parsers.py -k "svg or cooling" -v -s
 ```
 
-**Result when this report was written:** the full `test_p2_file_parsers.py` file passed (16 tests).
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 ---
 

@@ -147,8 +147,7 @@ From the `AI-Harness` folder in PowerShell:
 
 - `-v` prints one `PASSED` or `FAILED` line per test
 - `-s` lets the test's `print(format_chunks(chunks))` show. For each chunk it prints a line `--- chunk <n> | text | <chars> chars`, then the content, then a `metadata:` line with the sorted JSON. This is how the Expected Output above was checked
-
-Real result: `2 passed`. Run together with the section tests the line is `5 passed in 0.20s`.
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 ---
 

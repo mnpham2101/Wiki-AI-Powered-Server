@@ -202,14 +202,7 @@ Run from the `AI-Harness` folder in PowerShell:
 
 - `-v` prints one line per test with PASSED or FAILED
 - `-s` switches off output capture, so the `print(format_chunks(chunks))` calls show every chunk: a header line `--- chunk N | text | <chars> chars`, the chunk text, and a `metadata:` line with the JSON metadata. The cl100k test also prints `cl100k chunks: 7 [100, 100, 100, 100, 100, 100, 36]`, and the dispatcher test prints `7`
-
-To run the token tests together with the semantic tests, add the second file:
-
-```powershell
-.venv\Scripts\python -m pytest AI/tests/test-scripts/test_chunk_tokens.py AI/tests/test-scripts/test_chunk_semantic.py -s -v
-```
-
-**Real result:** the four token tests pass. Run together with the semantic file, the output ends `6 passed, 1 deselected, 2 warnings`. The one deselected test is the live semantic test (see [Phase3_2_Semantic_report.md](Phase3_2_Semantic_report.md)). The two warnings are library deprecation notices, not failures.
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 ### 2. Implementation
 
@@ -323,8 +316,6 @@ Inside, the splitter encodes the whole text once, slides the window over the tok
 ```powershell
 .venv\Scripts\python -m pytest AI/tests/test-scripts/test_chunk_tokens.py -s -v
 ```
-
-**Result:** 4 passed (6 passed and 1 deselected when run together with the semantic file).
 
 ---
 

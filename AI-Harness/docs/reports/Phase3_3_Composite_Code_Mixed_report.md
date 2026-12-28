@@ -195,8 +195,7 @@ cd AI
 
 - `-v` prints one line per test
 - `-s` shows what each test prints with `format_chunks`: per chunk a header (`--- chunk 3 | code | 212 chars`), the content and the sorted-JSON metadata. This is the output shown in Expected Output
-
-**Result when this report was written:** 3 passed. Together with `test_chunk_code_language.py`: 7 passed in 0.23 s.
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 ---
 
@@ -334,8 +333,6 @@ return log_done(STRATEGY, documents, chunks)
 cd AI
 ..\.venv\Scripts\python -m pytest tests\test-scripts\test_chunk_code_mixed.py -s -v
 ```
-
-**Result when this report was written:** 3 passed (7 passed with the code-language tests).
 
 ---
 

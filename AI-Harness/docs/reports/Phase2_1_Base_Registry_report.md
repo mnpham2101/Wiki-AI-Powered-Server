@@ -265,7 +265,7 @@ python -m pytest tests\test-scripts\test_p2_assets.py tests\test-scripts\test_p2
 python -m pytest tests\test-scripts\test_p2_file_parsers.py -k registry -v -s
 ```
 
-**Result when this report was written:** `test_p2_parser_base.py` 6 passed, `test_p2_assets.py` 3 passed, `test_p2_file_parsers.py` 16 passed (the registry cases are part of that file).
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 ---
 

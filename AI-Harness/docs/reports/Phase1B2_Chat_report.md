@@ -252,9 +252,11 @@ All offline tests use `FakeOpenAIClient`, which records the `messages` it receiv
 
 ```powershell
 cd AI-Harness\AI
-python -m pytest -q          # offline: 63 passed, 6 live deselected
+python -m pytest -q          # offline; live tests are deselected
 python -m pytest tests\test-scripts\test_llm_live.py -m live -v   # opt-in, spends a few cents of key budget
 ```
+
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 ## Commits
 

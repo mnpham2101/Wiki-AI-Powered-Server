@@ -146,22 +146,14 @@ The plan for this phase is [phase-2-document-parsers.md](../planning/AI_lvl2/mil
 
 `test_p2_file_parsers.py` holds 16 tests: 4 registry sample cases (parametrized), 2 registry routing tests, and 10 tests for the SVG, Markdown, PDF and HTML parsers. Total: 3 + 16 + 6 + 8 + 13 = **46 tests**, all offline.
 
-**Verified when this report was written:**
-
-| File | Result |
-|------|--------|
-| `test_p2_assets.py` | 3 passed |
-| `test_p2_parser_base.py` | 6 passed |
-| `test_p2_file_parsers.py` | 16 passed |
-| `test_p2_web_parser.py` | 8 passed |
-| `test_p2_parse_route.py` | ⏳ not run for this report: it imports the whole AI app, which needs `chromadb` and the LLM packages that were not installed in the throwaway environment used |
-
-The 33 tests that were run total 3 + 6 + 16 + 8; the route's 13 tests are counted from the file but were not executed here.
+`test_p2_parse_route.py` was not run for this report: it imports the whole AI app, which needs `chromadb` and the LLM packages that were not installed in the throwaway environment used.
 
 ```powershell
 cd AI-Harness\AI
 python -m pytest tests\test-scripts -k p2 -v -s     # -s prints every Document and its metadata
 ```
+
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 ---
 

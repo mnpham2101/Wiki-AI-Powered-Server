@@ -237,6 +237,8 @@ cd AI-Harness\AI
 python -m pytest tests\test-scripts\test_p2_parse_route.py -v -s
 ```
 
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
+
 > Do not assert on log output in these tests. `create_app()` calls `setup_logging(force=True)`, which removes pytest's capture handler. The log lines are covered by the parser tests instead.
 
 **Manual check** (AI service running, from `AI-Harness/AI`: `python run_ai.py`; the port is the one in the plan, 8002):

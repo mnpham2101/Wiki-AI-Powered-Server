@@ -70,10 +70,12 @@ The request travels through three layers, one per subphase:
 
 ```powershell
 cd AI-Harness\AI
-python -m pytest -q          # 63 passed, 6 deselected (57 Phase 1B tests + 6 earlier-phase tests)
+python -m pytest -q          # AI suite; live tests are deselected
 cd ..\backend
-python -m pytest -q          # 90 passed (includes 10 Phase 1B tests and the isolation guard)
+python -m pytest -q          # backend suite, including the isolation guard
 ```
+
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 **Live, on request** (spends a few cents of a key's $5 budget; skips when a key or URL is empty):
 

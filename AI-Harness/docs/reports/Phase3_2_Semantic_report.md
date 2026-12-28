@@ -205,8 +205,7 @@ Run from the `AI-Harness` folder in PowerShell. The offline tests:
 
 - `-v` prints one line per test with PASSED or FAILED
 - `-s` switches off output capture, so `print(format_chunks(chunks))` shows every chunk: a header line `--- chunk N | text | <chars> chars`, the text, and a `metadata:` JSON line. You see 3 chunks for the first test and 2 for the second
-
-**Real result:** both offline tests pass. The live test is deselected (`1 deselected`), so the run ends `2 passed, 1 deselected`.
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 **The live test.** It needs two environment variables, `LLM_BASE_URL` and `EMBEDDING_API_KEY`, set in `AI-Harness/.env`. If either is missing it is skipped with the reason `LLM_BASE_URL or EMBEDDING_API_KEY not set`. To run it on purpose:
 
@@ -322,8 +321,6 @@ for doc in documents:
 ```powershell
 .venv\Scripts\python -m pytest AI/tests/test-scripts/test_chunk_semantic.py -s -v
 ```
-
-**Result:** 2 passed, 1 deselected (the live test).
 
 ---
 

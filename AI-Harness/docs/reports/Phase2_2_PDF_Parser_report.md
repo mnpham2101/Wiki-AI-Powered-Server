@@ -187,7 +187,9 @@ cd AI-Harness\AI
 python -m pytest tests\test-scripts\test_p2_file_parsers.py -k pdf -v -s
 ```
 
-**Result when this report was written:** 3 passed. The broken-file test prints two `pypdf` warnings (`invalid pdf header`, `EOF marker not found`) before passing. A `langchain-community` deprecation warning also appears on import.
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
+
+The broken-file test prints two `pypdf` warnings (`invalid pdf header`, `EOF marker not found`) before passing. A `langchain-community` deprecation warning also appears on import.
 
 ---
 

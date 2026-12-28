@@ -376,8 +376,9 @@ def get_content(doc_id: str, user=Depends(current_user), db=Depends(get_db), s=D
 ```powershell
 cd backend
 ..\.venv\Scripts\python -m pytest tests/test_files_service.py tests/test_files_api.py -v
-# Output: 15 passed
 ```
+
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 ---
 

@@ -196,8 +196,7 @@ cd AI
 
 - `-v` prints one line per test
 - `-s` shows `print()` output. Each test prints `format_chunks(chunks)`: for every chunk a header (`--- chunk 1 | code | 386 chars`), its content, and its metadata as sorted JSON
-
-**Result when this report was written:** 4 passed. Running with the composite tests (`test_chunk_code_mixed.py`) gives 7 passed in 0.23 s.
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 ---
 
@@ -330,8 +329,6 @@ A plain `dict` of 22 names. Several names point to one value (`python` and `py`;
 cd AI
 ..\.venv\Scripts\python -m pytest tests\test-scripts\test_chunk_code_language.py -s -v
 ```
-
-**Result when this report was written:** 4 passed.
 
 ---
 

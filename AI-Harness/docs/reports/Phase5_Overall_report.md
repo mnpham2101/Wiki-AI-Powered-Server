@@ -297,7 +297,7 @@ Run on 2026-12-27, from `AI-Harness\AI`.
 ..\.venv\Scripts\python -m pytest -q
 ```
 
-Real results: the Phase 5 offline files `58 passed`; live `3 passed in 7.12s` (not skipped: the `.env` has `LLM_BASE_URL` and `EMBEDDING_API_KEY`); the whole AI suite `275 passed, 11 deselected` (217 before Phase 5 + 58).
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 | Subphase | Test files | Tests | Result |
 |---|---|---|---|

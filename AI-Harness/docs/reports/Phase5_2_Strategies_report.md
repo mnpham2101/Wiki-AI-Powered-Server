@@ -125,13 +125,7 @@ Run from `AI-Harness/AI` in PowerShell:
 ..\.venv\Scripts\python -m pytest tests\test-scripts\test_retrieval_sparse.py -v -s
 ```
 
-Both together:
-
-```powershell
-..\.venv\Scripts\python -m pytest tests\test-scripts\test_retrieval_dense.py tests\test-scripts\test_retrieval_sparse.py -q
-```
-
-Expected: `20 passed`. The real output is in the Expected Output section.
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 **Test setup** ([p5_corpus.py](../../AI/tests/test-scripts/p5_corpus.py), from 5.1):
 - `p5_client`: a Chroma folder under pytest's temp directory (`PersistentClient`, because `EphemeralClient` shares data across a process), filled by `seed()` with the three JSON files. Each collection is created the way Phase 4 does it, in cosine space

@@ -67,6 +67,8 @@ Installs to the venv's site-packages, not system Python.
 ```powershell
 .\.venv\Scripts\python -m pytest tests/
 ```
+
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 Uses venv's Python and installed packages.
 
 ## Python Tests

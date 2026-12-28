@@ -277,7 +277,7 @@ python -m pytest tests\test-scripts\test_p2_file_parsers.py -k "html or harbor" 
 python -m pytest tests\test-scripts\test_p2_web_parser.py -v -s
 ```
 
-**Result when this report was written:** `test_p2_web_parser.py` 8 passed; `test_p2_file_parsers.py` 16 passed.
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 ---
 

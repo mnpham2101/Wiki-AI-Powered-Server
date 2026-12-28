@@ -257,6 +257,8 @@ cd AI-Harness
 .\.venv\Scripts\python -m pytest AI\tests\test-scripts\test_chunk_semantic.py -s -v -m live   # real embeddings; needs the key
 ```
 
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
+
 ---
 
 ## Phase 3 "done when" status

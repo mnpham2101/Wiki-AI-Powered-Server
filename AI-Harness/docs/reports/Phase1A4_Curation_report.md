@@ -572,8 +572,9 @@ def get_content(doc_id, curator=Depends(curator_only), db=Depends(get_db), s=Dep
 ```powershell
 cd backend
 ..\.venv\Scripts\python -m pytest tests/test_curation_service.py tests/test_curation_api.py -v
-# Output: 17 passed
 ```
+
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 ---
 

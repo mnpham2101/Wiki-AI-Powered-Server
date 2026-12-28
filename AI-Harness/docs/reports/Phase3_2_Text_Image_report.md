@@ -210,9 +210,9 @@ cd AI-Harness\AI
 ..\.venv\Scripts\python -m pytest tests\test-scripts\test_chunk_text_image.py -s -v
 ```
 
-`-v` lists each test name with PASSED. `-s` lets the test print its output: `format_chunks` writes, for every chunk, a header line `--- chunk <n> | <content_type> | <chars> chars`, the content, and a `metadata:` line with the full metadata as sorted JSON. This is the output shown in the Expected Output section.
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
-**Result when this report was written:** `2 passed` for this file. Run together with the table test, `4 passed in 0.21s`.
+`-v` lists each test name with PASSED. `-s` lets the test print its output: `format_chunks` writes, for every chunk, a header line `--- chunk <n> | <content_type> | <chars> chars`, the content, and a `metadata:` line with the full metadata as sorted JSON. This is the output shown in the Expected Output section.
 
 ---
 
@@ -328,8 +328,6 @@ return log_done(STRATEGY, documents, chunks)
 cd AI-Harness\AI
 ..\.venv\Scripts\python -m pytest tests\test-scripts\test_chunk_text_image.py -s -v
 ```
-
-**Result when this report was written:** `2 passed`.
 
 ---
 

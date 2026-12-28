@@ -285,8 +285,9 @@ def _check_admin_may_manage(actor: dict, target_role: str) -> None:
 ```powershell
 cd backend
 ..\.venv\Scripts\python -m pytest tests\test_users_api.py -v
-# Output: 5 passed
 ```
+
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 ---
 

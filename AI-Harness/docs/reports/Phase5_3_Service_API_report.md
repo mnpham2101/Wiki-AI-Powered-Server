@@ -137,7 +137,9 @@ Run from `AI-Harness/AI` in PowerShell:
 ..\.venv\Scripts\python -m pytest -m live tests\test-scripts\test_retrieval_live.py -v -s
 ```
 
-Expected: `16 passed`, `9 passed`, and `3 passed` (or `3 skipped` when `LLM_BASE_URL` or `EMBEDDING_API_KEY` is empty). A normal `pytest` run, with no `-m`, reports the live tests as deselected (`addopts = -m "not live"` in [pytest.ini](../../AI/pytest.ini)).
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
+
+The live tests are skipped when `LLM_BASE_URL` or `EMBEDDING_API_KEY` is empty. A normal `pytest` run, with no `-m`, reports the live tests as deselected (`addopts = -m "not live"` in [pytest.ini](../../AI/pytest.ini)).
 
 **Test setup:**
 - Service and live tests call `retrieve(..., client=p5_client, embedding_function=p5_ef)`. The fixtures are the ones described in 5.2

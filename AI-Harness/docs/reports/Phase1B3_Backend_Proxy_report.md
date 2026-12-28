@@ -204,8 +204,10 @@ The second check is the AI service's own protection (it must not trust a header 
 ```powershell
 cd AI-Harness\backend
 python -m pytest tests\test_ai_client.py tests\test_ai_proxy_chat.py tests\test_isolation.py -v
-python -m pytest -q          # whole backend suite: 90 passed
+python -m pytest -q          # whole backend suite
 ```
+
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 **Not run in this phase:** the manual end-to-end call (frontend request through the backend to the real gateway, described in the Phase 1B plan under P1B-10). It needs both services running and spends a few cents of key budget, so it is left for the user to run:
 

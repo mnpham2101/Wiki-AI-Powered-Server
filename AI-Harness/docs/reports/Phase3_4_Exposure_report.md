@@ -223,9 +223,9 @@ cd AI
 ..\.venv\Scripts\python -m pytest tests/test-scripts/test_chunk_dispatcher.py tests/test-scripts/test_routes_chunk.py -s -v
 ```
 
-`-v` lists each test. `-s` shows the chunks printed by `format_chunks` and the JSON responses printed by the route tests.
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
-**Result:** `8 passed, 2 warnings` (the warnings are library deprecations from `langchain_experimental` and `chromadb`).
+`-v` lists each test. `-s` shows the chunks printed by `format_chunks` and the JSON responses printed by the route tests.
 
 ### 2. Implementation
 
@@ -400,8 +400,6 @@ app.include_router(chunk_router)
 - ⏳ Very large `text` bodies
 
 **Run:** `..\.venv\Scripts\python -m pytest tests/test-scripts/test_chunk_dispatcher.py tests/test-scripts/test_routes_chunk.py -s -v` (from `AI-Harness\AI`)
-
-**Result:** `8 passed, 2 warnings`
 
 ## Integration with Other Phases
 

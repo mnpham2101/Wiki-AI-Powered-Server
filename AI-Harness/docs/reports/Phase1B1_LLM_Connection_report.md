@@ -261,8 +261,9 @@ The `_verified` set tells them apart. After one successful call for a `(purpose,
 ```powershell
 cd AI-Harness\AI
 python -m pytest tests\test-scripts\test_fakes_openai.py tests\test-scripts\test_fakes_embeddings.py tests\test-scripts\test_llm_client.py tests\test-scripts\test_llm_errors.py -v
-# Output: 30 passed, 2 warnings
 ```
+
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 **Known warning:** chromadb reports `DeprecationWarning: The EmbeddingFunction class does not implement name()` for `FakeEmbeddingFunction`. It is harmless today and is tracked as open question 5 in the Phase 1B plan; P4 decides whether to add `name()`.
 
