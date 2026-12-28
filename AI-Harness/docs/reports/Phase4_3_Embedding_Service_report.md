@@ -177,11 +177,83 @@ The keys are never printed.
 
 ### 2. Implementation
 
-#### (a) EmbeddingService as a wrapper
+**Call sequence** (shown in [phase-4-report-service.svg](../assets/phase-4-report-service.svg)):
 
-- `EmbeddingService` (`ai_service/vectorstore/service.py`) does not store or chunk anything itself
-- It wraps four collaborators: the backend client, a parser, a chunker and a store
-- Everything is injected, so tests replace each one
+1. Backend initiates the request
+2. AI receives, validates and passes it on
+3. EmbeddingService executes the work
+4. BackendClient fetches the file bytes
+
+#### (a) Backend AIClient and the approve-embedding route
+
+The backend starts the embedding request. The route `approve_embedding` (`backend/app/ai_proxy/routes_embedding.py`):
+
+1. `get_owned(db, user, doc_id)` returns the document or raises `NotFound` (404). The check is on `doc["owner_id"] == user["user_id"]`, so another user cannot embed or learn about the file. The AI service is not called (`test_other_user_gets_404_and_ai_not_called`).
+2. It calls `ai.embed_document(doc["owner_id"], doc_id, doc["version"], doc["filename"])`.
+3. On `AIServiceError` it sets the status to `failed` and returns 502 `embedding failed`.
+4. On success it sets the status to `embedded`:
+
+```python
+repo.set_status(db, doc_id, "embedded", now_iso())
+```
+
+Replacing a file:
+
+- The status goes back to `uploaded` and the user approves again
+- The second call sends the new `version`, so the AI service replaces version 1 with version 2
+- `test_uc1_and_uc2` checks the versions `[1, 2]`
+
+`AIClient.embed_document` (`backend/app/ai_client.py`) builds the payload and posts it:
+
+```python
+return self._post("/ai/documents/embed", owner_id, payload)
+```
+
+- `_post` sends `X-User-Id` and uses `timeout=60.0`
+- Failures become `AIServiceError(status, detail)`
+- An unreachable AI service becomes `AIServiceError(503, ...)`
+- A non-200 reply keeps its status and `detail`
+- The base URL is `AI_SERVICE_URL` (default `http://127.0.0.1:8002`)
+- `http` is injectable, as in `BackendClient`
+
+#### (b) AI routes and dependencies
+
+The AI side receives the request, validates it and builds the service to handle it. `routes_documents.py` has four routes under `/ai`:
+
+| Route | Purpose |
+|---|---|
+| `POST /ai/documents/embed` | Embed one document (request below) |
+| `DELETE /ai/documents/{doc_id}` | Delete the chunks of one document (`owner_type`, `owner_id` as query parameters) |
+| `GET /ai/collections` | List collections with counts |
+| `GET /ai/collections/{name}/items` | List stored items, optional `doc_id` filter. 404 if the collection does not exist |
+
+`EmbedRequest` validates the request before any route code runs:
+
+- `owner_type` is `Literal["user", "core"]`, so other values fail request validation with 422
+- `chunk_size` and `chunk_overlap` have min/max rules
+- `_overlap_below_size` checks that overlap is smaller than size, when both are given
+- A bad request gets 422 immediately; the stored version is not touched
+
+Error codes from route handlers:
+
+- `BackendError` becomes 502
+- `EmptyDocumentError` and `ValueError` become 422
+
+`deps.py` builds the service from three small functions:
+
+- `get_chroma_client` (cached `connect()`)
+- `get_backend_client`
+- `get_embedding_service`, which tests override:
+
+```python
+app.dependency_overrides[get_embedding_service] = lambda: svc
+```
+
+The `svc` in tests uses an in-memory Chroma client, a fake embedding function and `FakeBackendClient`.
+
+#### (c) EmbeddingService as a wrapper
+
+`EmbeddingService` (`ai_service/vectorstore/service.py`) does the work. It does not store or chunk anything itself; it wraps four collaborators: the backend client, a parser, a chunker and a store. Everything is injected, so tests replace each one.
 
 ```python
 def __init__(self, client, embedding_function=None, backend=None, parse_fn=default_parse, chunk_fn=default_chunk, strategy=None):
@@ -195,6 +267,7 @@ def __init__(self, client, embedding_function=None, backend=None, parse_fn=defau
 
 The sequence in `embed_document` is:
 
+0. **select the store** for the owner (user or core)
 1. **fetch** the bytes from the backend
 2. **parse** them into `Document` objects
 3. **chunk** them with the strategy for the file type
@@ -234,9 +307,10 @@ Log events in order (checked by `test_p4_15`):
 
 The store renumbers `chunk_index` to `0..n-1` across the whole document, so the service passes the chunker output through unchanged.
 
-#### (b) BackendClient
+#### (d) BackendClient
 
-- `BackendClient` (`ai_service/backend_client.py`) is the only way the AI service reads user files
+`BackendClient` (`ai_service/backend_client.py`) is the only way the AI service reads user files:
+
 - It never opens the backend's disk folders
 - It asks over HTTP, and the backend decides who may read what
 
@@ -250,67 +324,6 @@ r = self.http.request("GET", url, headers={"X-User-Id": user_id}, timeout=self.t
 - `http` is injectable: anything with `.request(method, url, **kw)`. The default is the `requests` module. A FastAPI `TestClient` also fits. Tests use `FakeBackendClient` (in `conftest.py`) or a fake `http`.
 - `base_url` comes from `BACKEND_URL` (default `http://127.0.0.1:8001`). `timeout` is 30 seconds.
 - Errors become one type, `BackendError`. A non-200 status logs `event=backend.file_fetch_failed` and raises. A `requests.RequestException` logs `event=backend.unreachable` and raises. Success logs `event=backend.file_fetched` with the byte count.
-
-#### (c) AI routes and dependencies
-
-`routes_documents.py` has four routes under `/ai`:
-
-| Route | Purpose |
-|---|---|
-| `POST /ai/documents/embed` | Embed one document (request below) |
-| `DELETE /ai/documents/{doc_id}` | Delete the chunks of one document (`owner_type`, `owner_id` as query parameters) |
-| `GET /ai/collections` | List collections with counts |
-| `GET /ai/collections/{name}/items` | List stored items, optional `doc_id` filter. 404 if the collection does not exist |
-
-Error codes:
-
-- `BackendError` becomes 502
-- `EmptyDocumentError` and `ValueError` become 422
-- `owner_type` is `Literal["user", "core"]`, so other values fail request validation with 422
-
-`deps.py` builds the service from three small functions:
-
-- `get_chroma_client` (cached `connect()`)
-- `get_backend_client`
-- `get_embedding_service`, which tests override:
-
-```python
-app.dependency_overrides[get_embedding_service] = lambda: svc
-```
-
-The `svc` in tests uses an in-memory Chroma client, a fake embedding function and `FakeBackendClient`.
-
-#### (d) Backend AIClient and the approve-embedding route
-
-`AIClient.embed_document` (`backend/app/ai_client.py`) builds the payload and posts it:
-
-```python
-return self._post("/ai/documents/embed", owner_id, payload)
-```
-
-- `_post` sends `X-User-Id` and uses `timeout=60.0`
-- Failures become `AIServiceError(status, detail)`
-- An unreachable AI service becomes `AIServiceError(503, ...)`
-- A non-200 reply keeps its status and `detail`
-- The base URL is `AI_SERVICE_URL` (default `http://127.0.0.1:8002`)
-- `http` is injectable, as in `BackendClient`
-
-The route `approve_embedding` (`backend/app/ai_proxy/routes_embedding.py`):
-
-1. `get_owned(db, user, doc_id)` returns the document or raises `NotFound` (404). The check is on `doc["owner_id"] == user["user_id"]`, so another user cannot embed or learn about the file. The AI service is not called (`test_other_user_gets_404_and_ai_not_called`).
-2. It calls `ai.embed_document(doc["owner_id"], doc_id, doc["version"], doc["filename"])`.
-3. On `AIServiceError` it sets the status to `failed` and returns 502 `embedding failed`.
-4. On success it sets the status to `embedded`:
-
-```python
-repo.set_status(db, doc_id, "embedded", now_iso())
-```
-
-Replacing a file:
-
-- The status goes back to `uploaded` and the user approves again
-- The second call sends the new `version`, so the AI service replaces version 1 with version 2
-- `test_uc1_and_uc2` checks the versions `[1, 2]`
 
 #### (e) Configurable chunk size
 
@@ -363,13 +376,13 @@ A rejected request does not touch the store, so the stored version stays (`test_
 
 | File | Role |
 |---|---|
-| [AI/ai_service/backend_client.py](../../AI/ai_service/backend_client.py) | `BackendClient`, `BackendError`; fetches file bytes as the owner |
-| [AI/ai_service/vectorstore/service.py](../../AI/ai_service/vectorstore/service.py) | `EmbeddingService`, `strategy_for`, `STRATEGY_BY_FILE_TYPE`, `EmptyDocumentError` |
-| [AI/ai_service/api/routes_documents.py](../../AI/ai_service/api/routes_documents.py) | `/ai` routes, `EmbedRequest` with chunk fields and validation |
-| [AI/ai_service/api/deps.py](../../AI/ai_service/api/deps.py) | Dependency providers (override points for tests) |
-| [backend/app/ai_client.py](../../backend/app/ai_client.py) | `AIClient.embed_document`, `AIServiceError` |
-| [backend/app/ai_proxy/routes_embedding.py](../../backend/app/ai_proxy/routes_embedding.py) | `POST /api/files/{doc_id}/approve-embedding` |
-| [backend/app/files/repo.py](../../backend/app/files/repo.py) | `set_status` (`embedded` / `failed`) |
+| [backend/app/ai_proxy/routes_embedding.py](../../backend/app/ai_proxy/routes_embedding.py) | `approve_embedding()` — checks ownership, initiates the AI call |
+| [backend/app/ai_client.py](../../backend/app/ai_client.py) | `AIClient.embed_document()` — posts to `/ai/documents/embed` |
+| [backend/app/files/repo.py](../../backend/app/files/repo.py) | `set_status()` — records `embedded` or `failed` |
+| [AI/ai_service/api/routes_documents.py](../../AI/ai_service/api/routes_documents.py) | `/ai` routes; `EmbedRequest` with validation; `embed_document()` handler |
+| [AI/ai_service/api/deps.py](../../AI/ai_service/api/deps.py) | Dependency providers (`get_embedding_service`, etc.; override points for tests) |
+| [AI/ai_service/vectorstore/service.py](../../AI/ai_service/vectorstore/service.py) | `EmbeddingService.embed_document()` and helpers; `strategy_for`, `STRATEGY_BY_FILE_TYPE`, `EmptyDocumentError` |
+| [AI/ai_service/backend_client.py](../../AI/ai_service/backend_client.py) | `BackendClient.get_file_content()` — fetches file bytes as the owner |
 | [AI/tests/test-scripts/conftest.py](../../AI/tests/test-scripts/conftest.py) | `FakeBackendClient` and shared fixtures |
 
 ## Test Coverage
@@ -390,12 +403,12 @@ A rejected request does not touch the store, so the stored version stays (`test_
 
 ## Integration with Other Phases
 
-- **Phase 1 (files).** The `documents` row, its `version` and its `status` come from Phase 1A. `uploaded` becomes `embedded` or `failed`. `/api/files/{doc_id}/content` is the endpoint `BackendClient` calls.
-- **Phase 2 and 3.** `default_parse` calls `ai_service.parsers.parse`. `default_chunk` calls `ai_service.chunking.dispatcher.chunk` with the strategy and the optional size parameters.
-- **Phase 4.1 and 4.2.** `EmbeddingService.store_for` returns the stores of [4.2](Phase4_2_Stores_report.md), built on the Chroma steps of [4.1](Phase4_1_Chroma_Steps_report.md).
-- **4.3d.** The in-process integration test (TASK-M1-P4-19) runs the backend and the AI service in one process and checks the full log sequence. It is not described here.
-- **Phase 5.** Search will read the `user_<id>` and `core_kb` collections filled by this path. BM25 will use the same chunks.
-- **Phase 6.** The curator accept flow will call the AI route with `owner_type=core`. It will pass a `BackendClient` built on a `TestClient` (the reason `http` is injectable).
+- **Phase 1 (files).** The `documents` row, its `version` and its `status` come from Phase 1A. Section (a) calls `get_owned` to check ownership. `uploaded` becomes `embedded` or `failed`. `/api/files/{doc_id}/content` is the endpoint `BackendClient` (section d) calls.
+- **Phase 2 and 3.** Section (c) calls `default_parse` → `ai_service.parsers.parse`, and `default_chunk` → `ai_service.chunking.dispatcher.chunk` with the strategy and the optional size parameters.
+- **Phase 4.1 and 4.2.** Section (c) `EmbeddingService.store_for` returns the stores of [4.2](Phase4_2_Stores_report.md), built on the Chroma steps of [4.1](Phase4_1_Chroma_Steps_report.md).
+- **4.3 Integration test (TASK-M1-P4-19).** Not described here. It runs the backend and the AI service in one process and checks the full log sequence.
+- **Phase 5.** Search will read the `user_<id>` and `core_kb` collections filled by section (c). BM25 will use the same chunks.
+- **Phase 6.** The curator accept flow will call the AI route (section b) with `owner_type=core`. It will pass a `BackendClient` built on a `TestClient` (the reason `http` is injectable in section d).
 
 ## Commits
 
