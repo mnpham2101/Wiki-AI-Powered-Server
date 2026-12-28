@@ -1,154 +1,175 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2440 1490" width="2440" height="1490" font-family="Segoe UI, Helvetica, Arial, sans-serif">
   <title>Phase 3 chunking data flow</title>
-  <desc>Phase 2 parser Documents, or raw text posted to POST /ai/chunk, enter the dispatcher chunk(documents, strategy, params). The dispatcher calls one of eight strategy wrappers: recursive_paragraph, recursive_section, text_image, table_text, token, code_language, code_mixed and semantic. Every wrapper uses the shared helpers in base.py and patterns.py and returns chunk Documents with Phase 0 section 3.7 metadata, logs event=chunk.done, and the chunks go to Phase 4 for embedding or back to the API caller as JSON. The semantic wrapper gets embeddings from get_embeddings, which tests replace with FakeEmbeddings from Phase 1B.</desc>
+  <desc>Phase 2 parser Documents, or raw text posted to POST /ai/chunk, enter the dispatcher chunk(documents, strategy, params). The dispatcher calls one of eight strategy wrappers: recursive_paragraph, recursive_section, text_image, table_text, token, code_language, code_mixed and semantic. The dispatcher, the wrappers and the shared helpers in base.py and patterns.py are inside the chunking module. The wrappers return chunk Documents with Phase 0 section 3.7 metadata, log event=chunk.done, and the chunks go to Phase 4 for embedding or back to the API caller as JSON. The semantic wrapper gets embeddings from get_embeddings, which tests replace with FakeEmbeddings from Phase 1B.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
   </defs>
-  <rect width="1200" height="700" fill="#ffffff"/>
-  <text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a">Phase 3 — chunking strategies (AI service, package ai/chunking)</text>
-  <text x="24" y="56" font-size="12" fill="#64748b">One dispatcher, eight strategy wrappers, one metadata contract. Every chunk is a langchain_core Document; every run logs event=chunk.done.</text>
+  <rect width="2440" height="1490" fill="#ffffff"/>
+  <text x="40" y="62" font-size="40" font-weight="700" fill="#0f172a">Phase 3 — chunking strategies (AI service, package ai/chunking)</text>
+  <text x="40" y="104" font-size="24" fill="#64748b">One dispatcher, eight strategy wrappers, one metadata contract. Every chunk is a langchain_core Document; every run logs event=chunk.done.</text>
+
+  <!-- chunking module container -->
+  <rect x="640" y="180" width="1210" height="1080" rx="20" fill="#fed7aa" fill-opacity="0.35" stroke="#fb923c" stroke-width="3"/>
+  <text x="670" y="224" font-size="28" font-weight="700" fill="#9a3412">chunking module</text>
 
   <!-- inputs -->
-  <text x="24" y="88" font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.6">INPUTS</text>
-  <rect x="24" y="100" width="260" height="104" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
-  <text x="38" y="124" font-size="13" font-weight="700" fill="#1e3a8a">Phase 2 parsers</text>
-  <text x="38" y="144" font-size="11" fill="#0f172a">list[Document] — raw markdown text</text>
-  <text x="38" y="162" font-size="11" fill="#475569">metadata: source · file_type · page</text>
-  <text x="38" y="180" font-size="11" fill="#475569">image_refs (JSON string)</text>
-  <text x="38" y="196" font-size="10" fill="#64748b">in-process call from Phase 4</text>
+  <text x="40" y="260" font-size="22" font-weight="700" fill="#64748b" letter-spacing="1">INPUTS</text>
+  <rect x="40" y="280" width="520" height="200" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="62" y="320" font-size="26" font-weight="700" fill="#1e3a8a">Phase 2 parsers</text>
+  <text x="62" y="355" font-size="22" fill="#0f172a">list[Document] — raw markdown text</text>
+  <text x="62" y="390" font-size="22" fill="#475569">metadata: source · file_type · page</text>
+  <text x="62" y="425" font-size="22" fill="#475569">image_refs (JSON string)</text>
+  <text x="62" y="458" font-size="20" fill="#64748b">in-process call from Phase 4</text>
 
-  <rect x="24" y="224" width="260" height="104" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
-  <text x="38" y="248" font-size="13" font-weight="700" fill="#1e3a8a">POST /ai/chunk</text>
-  <text x="38" y="268" font-size="11" fill="#0f172a">{text, strategy, params?, metadata?}</text>
-  <text x="38" y="286" font-size="11" fill="#475569">ai/api/routes_chunk.py</text>
-  <text x="38" y="304" font-size="11" fill="#475569">→ chunk_text(text, strategy, …)</text>
-  <text x="38" y="320" font-size="10" fill="#64748b">422 unknown strategy · 400 bad params</text>
+  <rect x="40" y="510" width="520" height="200" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="62" y="550" font-size="26" font-weight="700" fill="#1e3a8a">POST /ai/chunk</text>
+  <text x="62" y="585" font-size="22" fill="#0f172a">{text, strategy, params?, metadata?}</text>
+  <text x="62" y="620" font-size="22" fill="#475569">ai/api/routes_chunk.py</text>
+  <text x="62" y="655" font-size="22" fill="#475569">→ chunk_text(text, strategy, …)</text>
+  <text x="62" y="688" font-size="20" fill="#64748b">422 unknown strategy · 400 bad params</text>
 
-  <rect x="24" y="348" width="260" height="104" rx="10" fill="#f8fafc" stroke="#94a3b8"/>
-  <text x="38" y="372" font-size="13" font-weight="700" fill="#0f172a">Tests (offline, pytest -s)</text>
-  <text x="38" y="392" font-size="11" fill="#475569">tests/test-assets/p3-chunking/*.md, *.svg</text>
-  <text x="38" y="410" font-size="11" fill="#475569">tests/test-scripts/samples/sample_*.py|js</text>
-  <text x="38" y="428" font-size="11" fill="#475569">print(format_chunks(chunks))</text>
-  <text x="38" y="444" font-size="10" fill="#64748b">assert counts · content_type · metadata</text>
+  <rect x="40" y="740" width="520" height="200" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+  <text x="62" y="780" font-size="26" font-weight="700" fill="#0f172a">Tests (offline, pytest -s)</text>
+  <text x="62" y="815" font-size="22" fill="#475569">tests/test-assets/p3-chunking/*.md, *.svg</text>
+  <text x="62" y="850" font-size="22" fill="#475569">tests/test-scripts/samples/sample_*.py|js</text>
+  <text x="62" y="885" font-size="22" fill="#475569">print(format_chunks(chunks))</text>
+  <text x="62" y="918" font-size="20" fill="#64748b">assert counts · content_type · metadata</text>
 
   <!-- dispatcher -->
-  <rect x="330" y="214" width="210" height="124" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
-  <text x="344" y="240" font-size="13" font-weight="700" fill="#7c2d12">dispatcher.py</text>
-  <text x="344" y="262" font-size="11" fill="#0f172a">chunk(documents,</text>
-  <text x="344" y="278" font-size="11" fill="#0f172a">      strategy, **params)</text>
-  <text x="344" y="300" font-size="11" fill="#475569">STRATEGIES[name](docs, …)</text>
-  <text x="344" y="318" font-size="10" fill="#64748b">ValueError on unknown name</text>
+  <rect x="670" y="495" width="360" height="230" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="692" y="537" font-size="26" font-weight="700" fill="#7c2d12">dispatcher.py</text>
+  <text x="692" y="576" font-size="22" fill="#0f172a">chunk(documents,</text>
+  <text x="764" y="608" font-size="22" fill="#0f172a">strategy, **params)</text>
+  <text x="692" y="655" font-size="22" fill="#475569">STRATEGIES[name](docs, …)</text>
+  <text x="692" y="695" font-size="20" fill="#64748b">ValueError on unknown name</text>
 
-  <line x1="284" y1="152" x2="326" y2="246" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
-  <line x1="284" y1="276" x2="326" y2="276" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
-  <line x1="284" y1="400" x2="326" y2="312" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <line x1="560" y1="380" x2="666" y2="545" stroke="#475569" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="560" y1="610" x2="666" y2="610" stroke="#475569" stroke-width="2.5" marker-end="url(#a)"/>
+  <line x1="560" y1="840" x2="666" y2="675" stroke="#94a3b8" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#a)"/>
 
   <!-- bus to strategies -->
-  <line x1="540" y1="276" x2="566" y2="276" stroke="#475569" stroke-width="1.8"/>
-  <line x1="566" y1="112" x2="566" y2="492" stroke="#475569" stroke-width="1.8"/>
-
-  <!-- strategies -->
-  <text x="596" y="88" font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.6">STRATEGY WRAPPERS → list[Document]</text>
-  <g font-size="11">
-    <line x1="566" y1="118" x2="592" y2="118" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
-    <rect x="596" y="98" width="320" height="40" rx="6" fill="#ffffff" stroke="#fdba74"/>
-    <text x="606" y="114" font-weight="700" fill="#0f172a">recursive_paragraph</text><text x="878" y="114" fill="#ea580c" font-weight="700">R08</text>
-    <text x="606" y="130" fill="#475569">RecursiveCharacterTextSplitter ("\n\n" first)</text>
-
-    <line x1="566" y1="166" x2="592" y2="166" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
-    <rect x="596" y="146" width="320" height="40" rx="6" fill="#ffffff" stroke="#fdba74"/>
-    <text x="606" y="162" font-weight="700" fill="#0f172a">recursive_section</text><text x="878" y="162" fill="#ea580c" font-weight="700">R08</text>
-    <text x="606" y="178" fill="#475569">from_language(Language.MARKDOWN) · section</text>
-
-    <line x1="566" y1="214" x2="592" y2="214" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
-    <rect x="596" y="194" width="320" height="40" rx="6" fill="#ffffff" stroke="#fdba74"/>
-    <text x="606" y="210" font-weight="700" fill="#0f172a">text_image</text><text x="878" y="210" fill="#ea580c" font-weight="700">R09</text>
-    <text x="606" y="226" fill="#475569">re: ![alt](src) · &lt;svg&gt; → image; rest → text</text>
-
-    <line x1="566" y1="262" x2="592" y2="262" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
-    <rect x="596" y="242" width="320" height="40" rx="6" fill="#ffffff" stroke="#fdba74"/>
-    <text x="606" y="258" font-weight="700" fill="#0f172a">table_text</text><text x="878" y="258" fill="#ea580c" font-weight="700">R10</text>
-    <text x="606" y="274" fill="#475569">re: pipe table · &lt;table&gt; → 1 table chunk each</text>
-
-    <line x1="566" y1="310" x2="592" y2="310" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
-    <rect x="596" y="290" width="320" height="40" rx="6" fill="#ffffff" stroke="#fdba74"/>
-    <text x="606" y="306" font-weight="700" fill="#0f172a">token</text><text x="878" y="306" fill="#ea580c" font-weight="700">R11</text>
-    <text x="606" y="322" fill="#475569">TokenTextSplitter (tiktoken) · token_count</text>
-
-    <line x1="566" y1="358" x2="592" y2="358" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
-    <rect x="596" y="338" width="320" height="40" rx="6" fill="#ffffff" stroke="#fdba74"/>
-    <text x="606" y="354" font-weight="700" fill="#0f172a">code_language</text><text x="878" y="354" fill="#ea580c" font-weight="700">R12</text>
-    <text x="606" y="370" fill="#475569">from_language(PYTHON | JS | …) · language</text>
-
-    <line x1="566" y1="406" x2="592" y2="406" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
-    <rect x="596" y="386" width="320" height="40" rx="6" fill="#ffffff" stroke="#fdba74"/>
-    <text x="606" y="402" font-weight="700" fill="#0f172a">code_mixed</text><text x="878" y="402" fill="#ea580c" font-weight="700">R12</text>
-    <text x="606" y="418" fill="#475569">re: ```lang fences → code · images · text</text>
-
-    <line x1="566" y1="454" x2="592" y2="454" stroke="#475569" stroke-width="1.5" marker-end="url(#a)"/>
-    <rect x="596" y="434" width="320" height="40" rx="6" fill="#ffffff" stroke="#fdba74"/>
-    <text x="606" y="450" font-weight="700" fill="#0f172a">semantic</text><text x="878" y="450" fill="#ea580c" font-weight="700">R13</text>
-    <text x="606" y="466" fill="#475569">SemanticChunker(embeddings) · breakpoints</text>
+  <line x1="1030" y1="610" x2="1060" y2="610" stroke="#475569" stroke-width="2.5"/>
+  <line x1="1060" y1="318" x2="1060" y2="948" stroke="#475569" stroke-width="2.5"/>
+  <g stroke="#475569" stroke-width="2">
+    <line x1="1060" y1="318" x2="1096" y2="318" marker-end="url(#a)"/>
+    <line x1="1060" y1="408" x2="1096" y2="408" marker-end="url(#a)"/>
+    <line x1="1060" y1="498" x2="1096" y2="498" marker-end="url(#a)"/>
+    <line x1="1060" y1="588" x2="1096" y2="588" marker-end="url(#a)"/>
+    <line x1="1060" y1="678" x2="1096" y2="678" marker-end="url(#a)"/>
+    <line x1="1060" y1="768" x2="1096" y2="768" marker-end="url(#a)"/>
+    <line x1="1060" y1="858" x2="1096" y2="858" marker-end="url(#a)"/>
+    <line x1="1060" y1="948" x2="1096" y2="948" marker-end="url(#a)"/>
   </g>
 
-  <!-- embeddings dependency -->
-  <rect x="596" y="500" width="320" height="52" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-dasharray="4 3"/>
-  <text x="606" y="520" font-size="11" font-weight="700" fill="#0f172a">ai.llm (Phase 1B)</text>
-  <text x="606" y="538" font-size="11" fill="#475569">get_embeddings() — live · FakeEmbeddings — tests</text>
-  <line x1="756" y1="500" x2="756" y2="478" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a)"/>
+  <!-- strategies -->
+  <text x="1100" y="260" font-size="22" font-weight="700" fill="#64748b" letter-spacing="1">STRATEGY WRAPPERS → list[Document]</text>
+  <g fill="#ffffff" stroke="#fdba74" stroke-width="2">
+    <rect x="1100" y="280" width="680" height="76" rx="8"/>
+    <rect x="1100" y="370" width="680" height="76" rx="8"/>
+    <rect x="1100" y="460" width="680" height="76" rx="8"/>
+    <rect x="1100" y="550" width="680" height="76" rx="8"/>
+    <rect x="1100" y="640" width="680" height="76" rx="8"/>
+    <rect x="1100" y="730" width="680" height="76" rx="8"/>
+    <rect x="1100" y="820" width="680" height="76" rx="8"/>
+    <rect x="1100" y="910" width="680" height="76" rx="8"/>
+  </g>
+  <g font-size="22" font-weight="700" fill="#0f172a">
+    <text x="1118" y="312">recursive_paragraph</text>
+    <text x="1118" y="402">recursive_section</text>
+    <text x="1118" y="492">text_image</text>
+    <text x="1118" y="582">table_text</text>
+    <text x="1118" y="672">token</text>
+    <text x="1118" y="762">code_language</text>
+    <text x="1118" y="852">code_mixed</text>
+    <text x="1118" y="942">semantic</text>
+  </g>
+  <g font-size="22" font-weight="700" fill="#ea580c" text-anchor="end">
+    <text x="1762" y="312">R08</text>
+    <text x="1762" y="402">R08</text>
+    <text x="1762" y="492">R09</text>
+    <text x="1762" y="582">R10</text>
+    <text x="1762" y="672">R11</text>
+    <text x="1762" y="762">R12</text>
+    <text x="1762" y="852">R12</text>
+    <text x="1762" y="942">R13</text>
+  </g>
+  <g font-size="22" fill="#475569">
+    <text x="1118" y="343">RecursiveCharacterTextSplitter ("\n\n" first)</text>
+    <text x="1118" y="433">from_language(Language.MARKDOWN) · section</text>
+    <text x="1118" y="523">re: ![alt](src) · &lt;svg&gt; → image; rest → text</text>
+    <text x="1118" y="613">re: pipe table · &lt;table&gt; → 1 table chunk each</text>
+    <text x="1118" y="703">TokenTextSplitter (tiktoken) · token_count</text>
+    <text x="1118" y="793">from_language(PYTHON | JS | …) · language</text>
+    <text x="1118" y="883">re: ```lang fences → code · images · text</text>
+    <text x="1118" y="973">SemanticChunker(embeddings) · breakpoints</text>
+  </g>
 
   <!-- collector bus -->
-  <line x1="916" y1="118" x2="942" y2="118" stroke="#475569" stroke-width="1.5"/>
-  <line x1="916" y1="166" x2="942" y2="166" stroke="#475569" stroke-width="1.5"/>
-  <line x1="916" y1="214" x2="942" y2="214" stroke="#475569" stroke-width="1.5"/>
-  <line x1="916" y1="262" x2="942" y2="262" stroke="#475569" stroke-width="1.5"/>
-  <line x1="916" y1="310" x2="942" y2="310" stroke="#475569" stroke-width="1.5"/>
-  <line x1="916" y1="358" x2="942" y2="358" stroke="#475569" stroke-width="1.5"/>
-  <line x1="916" y1="406" x2="942" y2="406" stroke="#475569" stroke-width="1.5"/>
-  <line x1="916" y1="454" x2="942" y2="454" stroke="#475569" stroke-width="1.5"/>
-  <line x1="942" y1="118" x2="942" y2="454" stroke="#475569" stroke-width="1.8"/>
-  <line x1="942" y1="236" x2="962" y2="236" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <g stroke="#475569" stroke-width="2">
+    <line x1="1780" y1="318" x2="1815" y2="318"/>
+    <line x1="1780" y1="408" x2="1815" y2="408"/>
+    <line x1="1780" y1="498" x2="1815" y2="498"/>
+    <line x1="1780" y1="588" x2="1815" y2="588"/>
+    <line x1="1780" y1="678" x2="1815" y2="678"/>
+    <line x1="1780" y1="768" x2="1815" y2="768"/>
+    <line x1="1780" y1="858" x2="1815" y2="858"/>
+    <line x1="1780" y1="948" x2="1815" y2="948"/>
+  </g>
+  <line x1="1815" y1="318" x2="1815" y2="948" stroke="#475569" stroke-width="2.5"/>
+  <line x1="1815" y1="460" x2="1896" y2="460" stroke="#475569" stroke-width="2.5" marker-end="url(#a)"/>
+
+  <!-- shared helpers, inside the module -->
+  <text x="670" y="1042" font-size="22" font-weight="700" fill="#64748b" letter-spacing="1">SHARED HELPERS (TASK-M1-P3-02) — used by every wrapper</text>
+  <rect x="670" y="1060" width="1150" height="170" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
+  <text x="692" y="1100" font-size="24" font-weight="700" fill="#713f12">base.py</text>
+  <text x="692" y="1137" font-size="22" fill="#422006">make_chunk() · split_plain_text() · split_segments()</text>
+  <text x="692" y="1170" font-size="22" fill="#422006">log_done() · is_chroma_safe() · format_chunks()</text>
+  <text x="692" y="1207" font-size="20" fill="#713f12">logger ai.chunking</text>
+  <text x="1340" y="1100" font-size="24" font-weight="700" fill="#713f12">patterns.py  (stdlib re)</text>
+  <text x="1340" y="1137" font-size="22" fill="#422006">HEADING_RE · IMAGE_RE · SVG_TITLE_RE</text>
+  <text x="1340" y="1170" font-size="22" fill="#422006">TABLE_RE · HTML_CELL_RE · FENCE_RE</text>
+
+  <!-- log line, under the module -->
+  <rect x="640" y="1290" width="1210" height="170" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+  <text x="670" y="1330" font-size="24" font-weight="700" fill="#0f172a">Log line (Phase 0 §3.6)</text>
+  <g font-size="22" fill="#334155" font-family="Consolas, Menlo, monospace">
+    <text x="670" y="1370">… | INFO  | ai.chunking | event=chunk.done strategy=table_text</text>
+    <text x="670" y="1402">input_docs=1 chunks=5</text>
+  </g>
+  <text x="670" y="1438" font-size="20" fill="#64748b">One line per wrapper call; tests assert it with caplog.</text>
 
   <!-- outputs -->
-  <text x="966" y="88" font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.6">OUTPUTS</text>
-  <rect x="966" y="100" width="210" height="200" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
-  <text x="980" y="124" font-size="13" font-weight="700" fill="#14532d">chunk Documents</text>
-  <text x="980" y="144" font-size="11" fill="#0f172a">parent metadata, plus:</text>
-  <text x="980" y="162" font-size="11" fill="#475569">content_type text|image|table|code</text>
-  <text x="980" y="180" font-size="11" fill="#475569">strategy · chunk_index</text>
-  <text x="980" y="198" font-size="11" fill="#475569">section · language</text>
-  <text x="980" y="216" font-size="11" fill="#475569">image_src · image_alt</text>
-  <text x="980" y="234" font-size="11" fill="#475569">table_columns · table_rows</text>
-  <text x="980" y="252" font-size="11" fill="#475569">table_format · token_count</text>
-  <text x="980" y="276" font-size="10" fill="#14532d">str | int | float | bool only</text>
-  <text x="980" y="291" font-size="10" fill="#14532d">(Chroma-safe, Phase 0 §3.7)</text>
+  <text x="1900" y="260" font-size="22" font-weight="700" fill="#64748b" letter-spacing="1">OUTPUTS</text>
+  <rect x="1900" y="280" width="500" height="360" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="1922" y="320" font-size="26" font-weight="700" fill="#14532d">chunk Documents</text>
+  <text x="1922" y="355" font-size="22" fill="#0f172a">parent metadata, plus:</text>
+  <g font-size="22" fill="#475569">
+    <text x="1922" y="388">content_type text|image|table|code</text>
+    <text x="1922" y="421">strategy · chunk_index</text>
+    <text x="1922" y="454">section · language</text>
+    <text x="1922" y="487">image_src · image_alt</text>
+    <text x="1922" y="520">table_columns · table_rows</text>
+    <text x="1922" y="553">table_format · token_count</text>
+  </g>
+  <text x="1922" y="590" font-size="20" fill="#14532d">str | int | float | bool only</text>
+  <text x="1922" y="620" font-size="20" fill="#14532d">(Chroma-safe, Phase 0 §3.7)</text>
 
-  <line x1="1070" y1="300" x2="1070" y2="336" stroke="#16a34a" stroke-width="1.8" marker-end="url(#a)"/>
-  <rect x="966" y="340" width="210" height="62" rx="8" fill="#ffffff" stroke="#86efac"/>
-  <text x="980" y="362" font-size="12" font-weight="700" fill="#14532d">Phase 4 vector store</text>
-  <text x="980" y="380" font-size="11" fill="#475569">ids doc_id:v&lt;ver&gt;:chunk_index</text>
-  <text x="980" y="396" font-size="11" fill="#475569">embed → Chroma collection</text>
+  <line x1="2150" y1="640" x2="2150" y2="666" stroke="#16a34a" stroke-width="2.5" marker-end="url(#a)"/>
+  <rect x="1900" y="670" width="500" height="115" rx="12" fill="#ffffff" stroke="#86efac" stroke-width="2"/>
+  <text x="1922" y="706" font-size="24" font-weight="700" fill="#14532d">Phase 4 vector store</text>
+  <text x="1922" y="739" font-size="22" fill="#475569">ids doc_id:v&lt;ver&gt;:chunk_index</text>
+  <text x="1922" y="770" font-size="22" fill="#475569">embed → Chroma collection</text>
 
-  <rect x="966" y="414" width="210" height="62" rx="8" fill="#ffffff" stroke="#86efac"/>
-  <text x="980" y="436" font-size="12" font-weight="700" fill="#14532d">API response</text>
-  <text x="980" y="454" font-size="11" fill="#475569">{chunks: [{page_content,</text>
-  <text x="980" y="470" font-size="11" fill="#475569">           metadata}]}</text>
-  <path d="M1176 200 C1196 200 1196 445 1180 445" fill="none" stroke="#16a34a" stroke-width="1.5" marker-end="url(#a)"/>
+  <rect x="1900" y="800" width="500" height="115" rx="12" fill="#ffffff" stroke="#86efac" stroke-width="2"/>
+  <text x="1922" y="836" font-size="24" font-weight="700" fill="#14532d">API response</text>
+  <text x="1922" y="869" font-size="22" fill="#475569">{chunks: [{page_content,</text>
+  <text x="2015" y="900" font-size="22" fill="#475569">metadata}]}</text>
+  <path d="M2400 460 C2432 460 2432 857 2404 857" fill="none" stroke="#16a34a" stroke-width="2" marker-end="url(#a)"/>
 
-  <!-- shared helpers -->
-  <text x="24" y="584" font-size="11" font-weight="700" fill="#64748b" letter-spacing="0.6">SHARED HELPERS (TASK-M1-P3-02) — used by every wrapper</text>
-  <rect x="24" y="596" width="560" height="84" rx="8" fill="#fefce8" stroke="#ca8a04"/>
-  <text x="38" y="618" font-size="12" font-weight="700" fill="#713f12">base.py</text>
-  <text x="38" y="636" font-size="11" fill="#422006">make_chunk() · split_plain_text() · split_segments()</text>
-  <text x="38" y="654" font-size="11" fill="#422006">log_done() · is_chroma_safe() · format_chunks()</text>
-  <text x="38" y="672" font-size="10" fill="#713f12">logger ai.chunking</text>
-  <text x="330" y="618" font-size="12" font-weight="700" fill="#713f12">patterns.py  (stdlib re)</text>
-  <text x="330" y="636" font-size="11" fill="#422006">HEADING_RE · IMAGE_RE · SVG_TITLE_RE</text>
-  <text x="330" y="654" font-size="11" fill="#422006">TABLE_RE · HTML_CELL_RE · FENCE_RE</text>
-
-  <rect x="604" y="596" width="572" height="84" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
-  <text x="618" y="618" font-size="12" font-weight="700" fill="#0f172a">Log line (Phase 0 §3.6)</text>
-  <text x="618" y="640" font-size="11" fill="#334155" font-family="Consolas, Menlo, monospace">… | INFO  | ai.chunking | event=chunk.done strategy=table_text</text>
-  <text x="618" y="656" font-size="11" fill="#334155" font-family="Consolas, Menlo, monospace">input_docs=1 chunks=5</text>
-  <text x="618" y="674" font-size="10" fill="#64748b">One line per wrapper call; tests assert it with caplog.</text>
+  <!-- embeddings dependency, outside the module -->
+  <rect x="1900" y="940" width="500" height="120" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="1922" y="976" font-size="22" font-weight="700" fill="#0f172a">ai.llm (Phase 1B)</text>
+  <text x="1922" y="1009" font-size="22" fill="#475569">get_embeddings() — live</text>
+  <text x="1922" y="1040" font-size="22" fill="#475569">FakeEmbeddings — tests</text>
+  <line x1="1900" y1="968" x2="1784" y2="968" stroke="#64748b" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#a)"/>
 </svg>
