@@ -101,8 +101,6 @@ audio: ['p3', 'p4']
 out of stock: ['p2', 'p6']
 ```
 
-**Totals:** 25 tests pass in about 4 seconds.
-
 ---
 
 ## Limitations
@@ -139,33 +137,50 @@ From the `AI-Harness/AI` folder in PowerShell:
 ..\.venv\Scripts\python -m pytest tests\test-scripts\test_p4_09_metadata_filter.py -s -v
 ```
 
-All nine together:
-
-```powershell
-..\.venv\Scripts\python -m pytest tests\test-scripts\test_p4_01_install.py tests\test-scripts\test_p4_02_connect.py tests\test-scripts\test_p4_03_create_collection.py tests\test-scripts\test_p4_04_manage_collections.py tests\test-scripts\test_p4_05_inspect_retrieve.py tests\test-scripts\test_p4_06_add.py tests\test-scripts\test_p4_07_update_delete.py tests\test-scripts\test_p4_08_query.py tests\test-scripts\test_p4_09_metadata_filter.py -v
-```
-
 - `-v` prints one `PASSED` or `FAILED` line per test
 - `-s` shows the `print` lines (the output in the section above)
-
-#### Expected results (real run)
-
-| File | Result |
-|------|--------|
-| `test_p4_01_install.py` | `2 passed` |
-| `test_p4_02_connect.py` | `3 passed` |
-| `test_p4_03_create_collection.py` | `2 passed` |
-| `test_p4_04_manage_collections.py` | `2 passed` |
-| `test_p4_05_inspect_retrieve.py` | `2 passed` |
-| `test_p4_06_add.py` | `3 passed` |
-| `test_p4_07_update_delete.py` | `3 passed` |
-| `test_p4_08_query.py` | `2 passed` |
-| `test_p4_09_metadata_filter.py` | `6 passed` |
-| **All nine together** | `25 passed in 4.24s` |
+- Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
 
 #### Test set-up
 
-Defined in [conftest.py](../../AI/tests/test-scripts/conftest.py) (Phase 4 section):
+A **pytest fixture** is a function marked with `@pytest.fixture` that prepares something a test needs:
+
+- A test asks for a fixture by naming it as a parameter
+- pytest runs the fixture and passes in the result, so the test never calls it itself
+- Each test gets a fresh result by default
+
+`fake_ef` is the fixture for the embedding function:
+
+```python
+@pytest.fixture
+def fake_ef():
+    from ai_service.llm.fakes import FakeEmbeddingFunction
+    return FakeEmbeddingFunction()
+```
+
+The fixture returns a `FakeEmbeddingFunction` object, defined in [fakes.py](../../AI/ai_service/llm/fakes.py):
+
+```python
+class FakeEmbeddingFunction(EmbeddingFunction[Documents]):
+    def __init__(self, dim: int = FAKE_DIM):    # FAKE_DIM = 64
+        self.dim = dim
+
+    def __call__(self, input: Documents):
+        return [fake_embed(t, self.dim) for t in input]
+```
+
+- It implements Chroma's `EmbeddingFunction` interface, so Chroma calls it the same way it calls the real one
+- `fake_embed` hashes each word into one of 64 positions, counts the words and normalises the vector
+- The same text always gives the same vector, and texts that share words are close to each other
+- It needs no network and no API key
+- It does not judge meaning, so it cannot show how good a real model's search results are
+
+**The fake technique.** Production code receives its external service as an argument, so a test can pass in a fake with the same interface:
+
+- The fakes are defined in [Phase 0 plan, section 3.8](../planning/AI_lvl2/milestone_1/phase-0-architecture-environment.md#38-test-fakes-owned-by-p1b-file-aiaillmfakespy)
+- The [Phase 1B.1 report](Phase1B1_LLM_Connection_report.md#what-the-fake-returns-and-which-business-logic-it-exercises) shows how a fake decides which business logic a test exercises
+
+The fixtures used here are defined in [conftest.py](../../AI/tests/test-scripts/conftest.py) (Phase 4 section):
 
 | Fixture | What it gives |
 |---------|---------------|
@@ -224,7 +239,10 @@ The fake makes texts that share words close to each other. That is enough to pro
 
 #### Step 1. Install — P4-01
 
-**What it does.** The `chromadb` package (version 1.x) must be installed in the project venv. The test prints the version and checks the major number is 1 or higher. It also checks that `embedding_functions.OpenAIEmbeddingFunction` exists, because Step 3 uses it.
+**What it does:**
+- Requires the `chromadb` package (version 1.x) in the project venv
+- Prints the version and checks that the major number is 1 or higher
+- Checks that `embedding_functions.OpenAIEmbeddingFunction` exists, because Step 3 uses it
 
 **Test:** [test_p4_01_install.py](../../AI/tests/test-scripts/test_p4_01_install.py) (2 tests). Real output: `chromadb version: 1.5.9`.
 
@@ -234,9 +252,17 @@ from chromadb.utils import embedding_functions   # embedding_functions.OpenAIEmb
 
 #### Step 2. Connect — P4-02
 
-**What it does.** `connect()` opens a `PersistentClient` on a folder. Data is written to disk, so it survives a restart. Without an argument the folder is `CHROMA_PATH` from the settings (default `AI/data/chroma`). The folder is created if needed. `in_memory=True` gives an `EphemeralClient` for throw-away experiments.
+**What it does:**
+- `connect()` opens a `PersistentClient` on a folder
+- Data is written to disk, so it survives a restart
+- Without an argument the folder is `CHROMA_PATH` from the settings (default `AI/data/chroma`)
+- The folder is created if needed
+- `in_memory=True` gives an `EphemeralClient` for throw-away experiments
 
-**Test:** [test_p4_02_connect.py](../../AI/tests/test-scripts/test_p4_02_connect.py) (3 tests): the folder holds `chroma.sqlite3` and the heartbeat is an integer; the default path follows `CHROMA_PATH`; the in-memory client answers.
+**Test:** [test_p4_02_connect.py](../../AI/tests/test-scripts/test_p4_02_connect.py) (3 tests):
+- the folder holds `chroma.sqlite3` and the heartbeat is an integer
+- the default path follows `CHROMA_PATH`
+- the in-memory client answers
 
 ```python
 client = chromadb.PersistentClient(path=str(folder))
@@ -246,21 +272,36 @@ client = chromadb.PersistentClient(path=str(folder))
 
 #### Step 3. Create a collection — P4-03
 
-**What it does.** A collection is a named group of items. `open_collection` uses `get_or_create_collection`, so it is safe to call on every request. `create_collection` fails if the name already exists. Both use cosine distance and pass the embedding function.
+**What it does:**
+- A collection is a named group of items
+- `open_collection` uses `get_or_create_collection`, so it is safe to call on every request
+- `create_collection` fails if the name already exists
+- Both use cosine distance and pass the embedding function
 
-**Test:** [test_p4_03_create_collection.py](../../AI/tests/test-scripts/test_p4_03_create_collection.py) (2 tests): the new collection has `space == "cosine"` and `count == 0`; a second `create_collection` raises, while `open_collection` returns the same collection.
+**Test:** [test_p4_03_create_collection.py](../../AI/tests/test-scripts/test_p4_03_create_collection.py) (2 tests):
+- the new collection has `space == "cosine"` and `count == 0`
+- a second `create_collection` raises
+- `open_collection` returns the same collection
 
 ```python
 client.get_or_create_collection(name=name, embedding_function=ef, configuration=COSINE)
 ```
 
-`COSINE` is `{"hnsw": {"space": "cosine"}}`. If no `embedding_function` is passed, the function from Section 2 is used.
+- `COSINE` is `{"hnsw": {"space": "cosine"}}`
+- If no `embedding_function` is passed, the function from Section 2 is used
 
 #### Step 4. Persist, list, delete — P4-04
 
-**What it does.** A second client on the same folder sees the data of the first one. `list_collections` returns `{name, count}` for each collection. `get_existing_collection` opens one that must already exist. `delete_collection` removes one with all its items.
+**What it does:**
+- A second client on the same folder sees the data of the first one
+- `list_collections` returns `{name, count}` for each collection
+- `get_existing_collection` opens a collection that must already exist
+- `delete_collection` removes a collection with all its items
 
-**Test:** [test_p4_04_manage_collections.py](../../AI/tests/test-scripts/test_p4_04_manage_collections.py) (2 tests): two items written by one client are found by a new client; after deleting `scratch`, only `products` is left and `event=collection.deleted name=scratch` is logged.
+**Test:** [test_p4_04_manage_collections.py](../../AI/tests/test-scripts/test_p4_04_manage_collections.py) (2 tests):
+- two items written by one client are found by a new client
+- after deleting `scratch`, only `products` is left
+- `event=collection.deleted name=scratch` is logged
 
 ```python
 client.get_collection(name=name, embedding_function=ef)
@@ -271,9 +312,17 @@ client.delete_collection(name=name)
 
 #### Step 5. Inspect and retrieve — P4-05
 
-**What it does.** `inspect` returns the name, the item count and the first ids (`peek`). `get_items` reads items by id or by a `where` filter and returns one dict per item. `get_embedding` returns the stored vector of one item.
+**What it does:**
+- `inspect` returns the name, the item count and the first ids (`peek`)
+- `get_items` reads items by id or by a `where` filter and returns one dict per item
+- `get_embedding` returns the stored vector of one item
 
-**Test:** [test_p4_05_inspect_retrieve.py](../../AI/tests/test-scripts/test_p4_05_inspect_retrieve.py) (2 tests): an empty collection gives `count == 0` and `[]`; a loaded one gives `{'name': 'products', 'count': 6, 'peek_ids': ['p1', 'p2']}`, finds `p3` by id, finds `['p4', 'p5', 'p6']` with `price < 100`, and a stored vector has 64 numbers.
+**Test:** [test_p4_05_inspect_retrieve.py](../../AI/tests/test-scripts/test_p4_05_inspect_retrieve.py) (2 tests):
+- an empty collection gives `count == 0` and `[]`
+- a loaded one gives `{'name': 'products', 'count': 6, 'peek_ids': ['p1', 'p2']}`
+- `p3` is found by id
+- `price < 100` finds `['p4', 'p5', 'p6']`
+- a stored vector has 64 numbers
 
 ```python
 collection.get(ids=ids, where=where, include=["documents", "metadatas"])
@@ -282,21 +331,40 @@ collection.peek(n)
 
 #### Step 6. Add — P4-06
 
-**What it does.** `add_items` sends three parallel lists to Chroma: ids, documents and metadatas. Every key of an item except `id` and `text` becomes metadata. Chroma makes the embeddings from the documents. You can also pass your own vectors with `embeddings=`.
+**What it does:**
+- `add_items` sends three parallel lists to Chroma: ids, documents and metadatas
+- Every key of an item except `id` and `text` becomes metadata
+- Chroma makes the embeddings from the documents
+- You can also pass your own vectors with `embeddings=`
 
-**Test:** [test_p4_06_add.py](../../AI/tests/test-scripts/test_p4_06_add.py) (3 tests): six products are added and logged (`event=items.added collection=products count=6`); an item with a precomputed vector is stored; adding an existing id changes nothing.
+**Test:** [test_p4_06_add.py](../../AI/tests/test-scripts/test_p4_06_add.py) (3 tests):
+- six products are added and logged (`event=items.added collection=products count=6`)
+- an item with a precomputed vector is stored
+- adding an existing id changes nothing
 
 ```python
 collection.add(ids=ids, documents=documents, metadatas=metadatas, embeddings=embeddings)
 ```
 
-**Important considerations:** `add()` ignores an id that already exists (the test shows `p1` keeps its old text). An empty metadata dict is rejected, so `{}` is sent as `None`.
+**Important considerations:**
+- `add()` ignores an id that already exists (the test shows `p1` keeps its old text)
+- An empty metadata dict is rejected, so `{}` is sent as `None`
 
 #### Step 7. Update, upsert, delete — P4-07
 
-**What it does.** `update_items` changes the text and/or metadata of ids that exist. When the text changes, Chroma computes a new vector. `upsert_items` adds a new id or replaces an existing one. `delete_items` removes by ids or by a filter, and returns how many were removed.
+**What it does:**
+- `update_items` changes the text and/or metadata of ids that exist
+- When the text changes, Chroma computes a new vector
+- `upsert_items` adds a new id or replaces an existing one
+- `delete_items` removes by ids or by a filter, and returns how many were removed
 
-**Test:** [test_p4_07_update_delete.py](../../AI/tests/test-scripts/test_p4_07_update_delete.py) (3 tests): `p2` price changes to 1399 and its text stays; `p5` gets new text and a new vector; upserting `p8` twice leaves 7 items with the second price; deleting `p1` removes 1, deleting `in_stock == False` removes 2 (3 left), and `delete_items(col)` with no argument raises `ValueError`.
+**Test:** [test_p4_07_update_delete.py](../../AI/tests/test-scripts/test_p4_07_update_delete.py) (3 tests):
+- the `p2` price changes to 1399 and its text stays
+- `p5` gets new text and a new vector
+- upserting `p8` twice leaves 7 items, with the second price
+- deleting `p1` removes 1
+- deleting `in_stock == False` removes 2 (3 left)
+- `delete_items(col)` with no argument raises `ValueError`
 
 ```python
 collection.update(ids=ids, documents=documents, metadatas=metadatas)
@@ -304,13 +372,23 @@ collection.upsert(ids=ids, documents=documents, metadatas=metadatas)
 collection.delete(ids=ids, where=where)
 ```
 
-**Important considerations:** `update()` of a missing id is ignored without an error. `delete()` needs `ids` or `where`.
+**Important considerations:**
+- `update()` of a missing id is ignored without an error
+- `delete()` needs `ids` or `where`
 
 #### Step 8. Query — P4-08
 
-**What it does.** `query` embeds the question text with the collection's embedding function, then returns the closest items first, with their distance. The result of Chroma is a list of lists (one list per question). The function takes the first list, since it sends one question, and turns it into one dict per hit.
+**What it does:**
+- `query` embeds the question text with the collection's embedding function
+- Returns the closest items first, with their distance
+- Chroma returns a list of lists (one list per question)
+- The function sends one question, so it takes the first list and turns it into one dict per hit
 
-**Test:** [test_p4_08_query.py](../../AI/tests/test-scripts/test_p4_08_query.py) (2 tests): the first hit for "wireless noise-cancelling headphones" is `p3`, distances are sorted from small to large, and there are 3 hits; a query on an empty collection gives `[]`.
+**Test:** [test_p4_08_query.py](../../AI/tests/test-scripts/test_p4_08_query.py) (2 tests):
+- the first hit for "wireless noise-cancelling headphones" is `p3`
+- distances are sorted from small to large
+- there are 3 hits
+- a query on an empty collection gives `[]`
 
 ```python
 collection.query(query_texts=[text], n_results=n_results, where=where, include=["documents", "metadatas", "distances"])
@@ -320,9 +398,20 @@ collection.query(query_texts=[text], n_results=n_results, where=where, include=[
 
 #### Step 9. Filter with metadata — P4-09
 
-**What it does.** A `where` filter limits the search to items whose metadata match. `where_document` filters on the text (`$contains`). Several conditions are joined with `$and`. `where_all(a=1, b=2)` builds that dict, so the callers do not write it by hand. Phase 4.2 uses it for `doc_id`.
+**What it does:**
+- A `where` filter limits the search to items whose metadata match
+- `where_document` filters on the text (`$contains`)
+- Several conditions are joined with `$and`
+- `where_all(a=1, b=2)` builds that dict, so callers do not write it by hand
+- Phase 4.2 uses it for `doc_id`
 
-**Test:** [test_p4_09_metadata_filter.py](../../AI/tests/test-scripts/test_p4_09_metadata_filter.py) (6 tests): one condition (`audio` gives `p3`, `p4`); `$and` of category, price and stock gives `p4`; `$in` gives `p5`, `p6`; `get` with a filter finds out-of-stock `p2`, `p6`; `$contains: "Bluetooth"` gives `p4`; `where_all` builds the right dicts.
+**Test:** [test_p4_09_metadata_filter.py](../../AI/tests/test-scripts/test_p4_09_metadata_filter.py) (6 tests):
+- one condition: `audio` gives `p3`, `p4`
+- `$and` of category, price and stock gives `p4`
+- `$in` gives `p5`, `p6`
+- `get` with a filter finds out-of-stock `p2`, `p6`
+- `$contains: "Bluetooth"` gives `p4`
+- `where_all` builds the right dicts
 
 ```python
 where = {"$and": [{"category": "audio"}, {"price": {"$lt": 100}}, {"in_stock": True}]}
