@@ -3,107 +3,105 @@
 <desc>Inside the AI service: routes and dependencies build the EmbeddingService, which fetches the file through BackendClient, parses and chunks it, and stores chunks through the stores and chroma_ops into the Chroma PersistentClient database.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
 <rect width="1200" height="780" fill="#ffffff"/>
-<text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a" text-anchor="start">Inside the AI module — what Phase 4 added</text>
-<text x="24" y="56" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Green = added in Phase 4. Grey = earlier phases, shown only so the flow reads. Orange = EMBEDDING_API_KEY.</text>
+<text x="24" y="34" font-size="24" font-weight="700" fill="#0f172a" text-anchor="start">Inside the AI module — what Phase 4 added</text>
+<text x="24" y="56" font-size="14" font-weight="400" fill="#64748b" text-anchor="start">Green = added in Phase 4. Grey = earlier phases, shown only so the flow reads. Orange = EMBEDDING_API_KEY.</text>
 <rect x="24" y="110" width="290" height="96" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
-<text x="34" y="130" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">api/routes_documents.py</text>
-<text x="34" y="146" font-size="12" font-weight="400" fill="#334155" text-anchor="start">POST /ai/documents/embed</text>
-<text x="34" y="162" font-size="12" font-weight="400" fill="#334155" text-anchor="start">DELETE /ai/documents/{doc_id}</text>
-<text x="34" y="178" font-size="12" font-weight="400" fill="#334155" text-anchor="start">GET /ai/collections, .../items</text>
+<text x="34" y="130" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">api/routes_documents.py</text>
+<text x="34" y="146" font-size="13" font-weight="400" fill="#334155" text-anchor="start">POST /ai/documents/embed</text>
+<text x="34" y="162" font-size="13" font-weight="400" fill="#334155" text-anchor="start">DELETE /ai/documents/{doc_id}</text>
+<text x="34" y="178" font-size="13" font-weight="400" fill="#334155" text-anchor="start">GET /ai/collections, .../items</text>
 <rect x="238" y="92" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="274" y="104" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
 <rect x="24" y="250" width="290" height="96" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
-<text x="34" y="270" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">api/deps.py</text>
-<text x="34" y="286" font-size="12" font-weight="400" fill="#334155" text-anchor="start">get_chroma_client()</text>
-<text x="34" y="302" font-size="12" font-weight="400" fill="#334155" text-anchor="start">get_backend_client()</text>
-<text x="34" y="318" font-size="12" font-weight="400" fill="#334155" text-anchor="start">get_embedding_service()</text>
+<text x="34" y="270" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">api/deps.py</text>
+<text x="34" y="286" font-size="13" font-weight="400" fill="#334155" text-anchor="start">get_chroma_client()</text>
+<text x="34" y="302" font-size="13" font-weight="400" fill="#334155" text-anchor="start">get_backend_client()</text>
+<text x="34" y="318" font-size="13" font-weight="400" fill="#334155" text-anchor="start">get_embedding_service()</text>
 <rect x="238" y="232" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="274" y="244" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
 <rect x="400" y="110" width="360" height="236" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
-<text x="410" y="130" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">EmbeddingService (vectorstore/service.py)</text>
-<text x="410" y="146" font-size="12" font-weight="400" fill="#334155" text-anchor="start">embed_document(owner_type, owner_id, doc_id,</text>
-<text x="410" y="162" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  version, filename, chunk_size?, chunk_overlap?)</text>
-<text x="410" y="178" font-size="12" font-weight="400" fill="#334155" text-anchor="start">fetch -&gt; parse -&gt; chunk -&gt; replace -&gt; verify</text>
-<text x="410" y="194" font-size="12" font-weight="400" fill="#334155" text-anchor="start">delete_document()   list_collections()</text>
-<text x="410" y="210" font-size="12" font-weight="400" fill="#334155" text-anchor="start">collection_items()</text>
-<text x="410" y="226" font-size="12" font-weight="400" fill="#334155" text-anchor="start">strategy_for(documents): picks the chunk strategy</text>
-<text x="410" y="242" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  by file type (md, html: recursive_section;</text>
-<text x="410" y="258" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  pdf, svg: recursive_paragraph)</text>
-<text x="410" y="274" font-size="12" font-weight="400" fill="#334155" text-anchor="start">chunk_size / chunk_overlap are optional;</text>
-<text x="410" y="290" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  omitted = the strategy default</text>
+<text x="410" y="130" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">EmbeddingService</text>
+<text x="410" y="146" font-size="12" font-weight="400" fill="#64748b" font-style="italic" text-anchor="start">AI class · vectorstore/service.py</text>
+<text x="410" y="162" font-size="13" font-weight="400" fill="#334155" text-anchor="start">• Wraps backend client, parser, chunker and store</text>
+<text x="410" y="178" font-size="13" font-weight="400" fill="#334155" text-anchor="start">• embed_document: fetch → parse → chunk → replace → verify</text>
+<text x="410" y="194" font-size="13" font-weight="400" fill="#334155" text-anchor="start">• store_for: pick user store or core_kb</text>
+<text x="410" y="210" font-size="13" font-weight="400" fill="#334155" text-anchor="start">• delete_document, list_collections, collection_items</text>
+<text x="410" y="226" font-size="13" font-weight="400" fill="#334155" text-anchor="start">• strategy_for: picks chunk strategy by file type</text>
+<text x="410" y="242" font-size="13" font-weight="400" fill="#334155" text-anchor="start">• chunk_size/overlap optional (None = strategy default)</text>
+<text x="410" y="258" font-size="13" font-weight="400" fill="#334155" text-anchor="start">• All deps injected; tests replace each one</text>
 <rect x="684" y="92" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="720" y="104" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
 <rect x="860" y="110" width="316" height="80" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
-<text x="870" y="130" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">BackendClient (backend_client.py)</text>
-<text x="870" y="146" font-size="12" font-weight="400" fill="#334155" text-anchor="start">get_file_content(doc_id, user_id)</text>
-<text x="870" y="162" font-size="12" font-weight="400" fill="#334155" text-anchor="start">GET /api/files/{doc_id}/content</text>
+<text x="870" y="130" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">BackendClient (backend_client.py)</text>
+<text x="870" y="146" font-size="13" font-weight="400" fill="#334155" text-anchor="start">get_file_content(doc_id, user_id)</text>
+<text x="870" y="162" font-size="13" font-weight="400" fill="#334155" text-anchor="start">GET /api/files/{doc_id}/content</text>
 <rect x="1100" y="92" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="1136" y="104" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
 <rect x="860" y="220" width="316" height="56" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-<text x="870" y="240" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">parse_fn (Phase 2)</text>
-<text x="870" y="256" font-size="12" font-weight="400" fill="#334155" text-anchor="start">file -&gt; list[Document]</text>
+<text x="870" y="240" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">parse_fn (Phase 2)</text>
+<text x="870" y="256" font-size="13" font-weight="400" fill="#334155" text-anchor="start">file -&gt; list[Document]</text>
 <rect x="1100" y="202" width="72" height="16" rx="8" fill="#64748b"/>
 <text x="1136" y="214" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 2</text>
 <rect x="860" y="300" width="316" height="56" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-<text x="870" y="320" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">chunk_fn dispatcher (Phase 3)</text>
-<text x="870" y="336" font-size="12" font-weight="400" fill="#334155" text-anchor="start">chunk(documents, strategy, **params)</text>
+<text x="870" y="320" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">chunk_fn dispatcher (Phase 3)</text>
+<text x="870" y="336" font-size="13" font-weight="400" fill="#334155" text-anchor="start">chunk(documents, strategy, **params)</text>
 <rect x="1100" y="282" width="72" height="16" rx="8" fill="#64748b"/>
 <text x="1136" y="294" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 3</text>
 <rect x="400" y="420" width="360" height="110" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
-<text x="410" y="440" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">store.py</text>
-<text x="410" y="456" font-size="12" font-weight="400" fill="#334155" text-anchor="start">UserDocumentStore  (collection user_&lt;id&gt;)</text>
-<text x="410" y="472" font-size="12" font-weight="400" fill="#334155" text-anchor="start">CoreKBStore  (collection core_kb)</text>
-<text x="410" y="488" font-size="12" font-weight="400" fill="#334155" text-anchor="start">replace_document, add_chunks, delete_document</text>
-<text x="410" y="504" font-size="12" font-weight="400" fill="#334155" text-anchor="start">ids doc_id:vN:index, owner_type / owner_id</text>
+<text x="410" y="440" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">store.py</text>
+<text x="410" y="456" font-size="13" font-weight="400" fill="#334155" text-anchor="start">UserDocumentStore  (collection user_&lt;id&gt;)</text>
+<text x="410" y="472" font-size="13" font-weight="400" fill="#334155" text-anchor="start">CoreKBStore  (collection core_kb)</text>
+<text x="410" y="488" font-size="13" font-weight="400" fill="#334155" text-anchor="start">replace_document, add_chunks, delete_document</text>
+<text x="410" y="504" font-size="13" font-weight="400" fill="#334155" text-anchor="start">ids doc_id:vN:index, owner_type / owner_id</text>
 <rect x="684" y="402" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="720" y="414" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
 <rect x="860" y="420" width="316" height="56" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
-<text x="870" y="440" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">client.connect()</text>
-<text x="870" y="456" font-size="12" font-weight="400" fill="#334155" text-anchor="start">chromadb.PersistentClient(path)</text>
+<text x="870" y="440" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">client.connect()</text>
+<text x="870" y="456" font-size="13" font-weight="400" fill="#334155" text-anchor="start">chromadb.PersistentClient(path)</text>
 <rect x="1100" y="402" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="1136" y="414" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
 <rect x="400" y="590" width="360" height="80" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
-<text x="410" y="610" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">chroma_ops.py</text>
-<text x="410" y="626" font-size="12" font-weight="400" fill="#334155" text-anchor="start">thin logged helpers: open_collection,</text>
-<text x="410" y="642" font-size="12" font-weight="400" fill="#334155" text-anchor="start">add_items, get_items, delete_items</text>
+<text x="410" y="610" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">chroma_ops.py</text>
+<text x="410" y="626" font-size="13" font-weight="400" fill="#334155" text-anchor="start">thin logged helpers: open_collection,</text>
+<text x="410" y="642" font-size="13" font-weight="400" fill="#334155" text-anchor="start">add_items, get_items, delete_items</text>
 <rect x="684" y="572" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="720" y="584" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
 <rect x="860" y="590" width="316" height="80" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
-<text x="870" y="610" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Chroma database (AI/data/chroma)</text>
-<text x="870" y="626" font-size="12" font-weight="400" fill="#334155" text-anchor="start">tenant default_tenant /</text>
-<text x="870" y="642" font-size="12" font-weight="400" fill="#334155" text-anchor="start">database default_database</text>
+<text x="870" y="610" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">Chroma database (AI/data/chroma)</text>
+<text x="870" y="626" font-size="13" font-weight="400" fill="#334155" text-anchor="start">tenant default_tenant /</text>
+<text x="870" y="642" font-size="13" font-weight="400" fill="#334155" text-anchor="start">database default_database</text>
 <rect x="1100" y="572" width="72" height="16" rx="8" fill="#16a34a"/>
 <text x="1136" y="584" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4</text>
 <rect x="24" y="590" width="290" height="80" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
-<text x="34" y="610" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">get_chroma_embedding_function()</text>
-<text x="34" y="626" font-size="12" font-weight="400" fill="#334155" text-anchor="start">llm/client.py -&gt; OpenAIEmbeddingFunction</text>
+<text x="34" y="610" font-size="14" font-weight="700" fill="#0f172a" text-anchor="start">get_chroma_embedding_function()</text>
+<text x="34" y="626" font-size="13" font-weight="400" fill="#334155" text-anchor="start">llm/client.py -&gt; OpenAIEmbeddingFunction</text>
 <rect x="238" y="572" width="72" height="16" rx="8" fill="#64748b"/>
 <text x="274" y="584" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 1B</text>
 <rect x="24" y="670" width="290" height="5" fill="#ea580c"/>
-<text x="169.0" y="690" font-size="11" font-weight="700" fill="#ea580c" text-anchor="middle">EMBEDDING_API_KEY</text>
+<text x="169.0" y="690" font-size="12" font-weight="700" fill="#ea580c" text-anchor="middle">EMBEDDING_API_KEY</text>
 <line x1="314" y1="158" x2="400" y2="158" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="357" y="152" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">calls</text>
+<text x="357" y="152" font-size="12" font-weight="400" fill="#334155" text-anchor="middle">calls</text>
 <line x1="314" y1="300" x2="400" y2="300" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="357" y="294" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">builds</text>
+<text x="357" y="294" font-size="12" font-weight="400" fill="#334155" text-anchor="middle">builds</text>
 <line x1="760" y1="150" x2="860" y2="150" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="810" y="144" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">fetch</text>
+<text x="810" y="144" font-size="12" font-weight="400" fill="#334155" text-anchor="middle">fetch</text>
 <line x1="760" y1="248" x2="860" y2="248" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="810" y="242" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">parse</text>
+<text x="810" y="242" font-size="12" font-weight="400" fill="#334155" text-anchor="middle">parse</text>
 <line x1="760" y1="328" x2="860" y2="328" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="810" y="322" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">chunk</text>
+<text x="810" y="322" font-size="12" font-weight="400" fill="#334155" text-anchor="middle">chunk</text>
 <line x1="580" y1="346" x2="580" y2="420" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="588" y="388" font-size="11" font-weight="400" fill="#334155" text-anchor="start">replace / delete / list</text>
+<text x="588" y="388" font-size="12" font-weight="400" fill="#334155" text-anchor="start">replace / delete / list</text>
 <line x1="580" y1="530" x2="580" y2="590" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="588" y="565" font-size="11" font-weight="400" fill="#334155" text-anchor="start">collection calls</text>
+<text x="588" y="565" font-size="12" font-weight="400" fill="#334155" text-anchor="start">collection calls</text>
 <line x1="760" y1="630" x2="860" y2="630" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="810" y="624" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">opens</text>
+<text x="810" y="624" font-size="12" font-weight="400" fill="#334155" text-anchor="middle">opens</text>
 <line x1="1018" y1="476" x2="1018" y2="590" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="1026" y="538" font-size="11" font-weight="400" fill="#334155" text-anchor="start">creates the client</text>
+<text x="1026" y="538" font-size="12" font-weight="400" fill="#334155" text-anchor="start">creates the client</text>
 <line x1="314" y1="630" x2="400" y2="630" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
-<text x="357" y="624" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">embeds</text>
+<text x="357" y="624" font-size="12" font-weight="400" fill="#334155" text-anchor="middle">embeds</text>
 <rect x="24" y="728" width="16" height="12" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
-<text x="46" y="739" font-size="11" font-weight="400" fill="#334155" text-anchor="start">added in Phase 4</text>
+<text x="46" y="739" font-size="12" font-weight="400" fill="#334155" text-anchor="start">added in Phase 4</text>
 <rect x="170" y="728" width="16" height="12" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
-<text x="192" y="739" font-size="11" font-weight="400" fill="#334155" text-anchor="start">earlier phase (context only)</text>
-<text x="380" y="739" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Arrows point from caller to callee. deps.get_chroma_client() calls client.connect().</text>
+<text x="192" y="739" font-size="12" font-weight="400" fill="#334155" text-anchor="start">earlier phase (context only)</text>
+<text x="380" y="739" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Arrows point from caller to callee. deps.get_chroma_client() calls client.connect().</text>
 </svg>

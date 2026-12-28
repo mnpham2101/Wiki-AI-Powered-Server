@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Phase 4.2: the store layer and how it connects to other phases</title>
+<desc>UserDocumentStore, CoreKBStore, readable_stores and two naming helpers, called by the embedding service and retrieval, and built on chroma_ops and Chroma.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+<rect width="1200" height="790" fill="#ffffff"/>
+<text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a" text-anchor="start">Phase 4.2 — the store layer</text>
+<text x="24" y="56" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Green = created in Phase 4.2 (store.py). Grey = created in another phase. Arrows point from caller to callee.</text>
+<rect x="24" y="76" width="270" height="664" rx="12" fill="none" stroke="#cbd5e1"/>
+<text x="36" y="98" font-size="12" font-weight="700" fill="#64748b" text-anchor="start">CALLERS</text>
+<rect x="390" y="76" width="420" height="664" rx="12" fill="none" stroke="#cbd5e1"/>
+<text x="402" y="98" font-size="12" font-weight="700" fill="#64748b" text-anchor="start">CREATED IN PHASE 4.2</text>
+<rect x="906" y="76" width="270" height="664" rx="12" fill="none" stroke="#cbd5e1"/>
+<text x="918" y="98" font-size="12" font-weight="700" fill="#64748b" text-anchor="start">USED BY THE STORES</text>
+<rect x="402" y="124" width="396" height="216" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="414" y="145" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">UserDocumentStore</text>
+<text x="414" y="164" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Purpose: one user's private collection, user_&lt;id&gt;</text>
+<text x="414" y="180" font-size="12" font-weight="400" fill="#334155" text-anchor="start">add_chunks: store chunks with ids and owner tags</text>
+<text x="414" y="196" font-size="12" font-weight="400" fill="#334155" text-anchor="start">get_document / list_documents: read back</text>
+<text x="414" y="212" font-size="12" font-weight="400" fill="#334155" text-anchor="start">replace_document: delete old version, add new</text>
+<text x="414" y="228" font-size="12" font-weight="400" fill="#334155" text-anchor="start">delete_document / drop: remove chunks or collection</text>
+<text x="414" y="244" font-size="12" font-weight="400" fill="#334155" text-anchor="start">update_chunk: edit one chunk, ownership is kept</text>
+<text x="414" y="260" font-size="12" font-weight="400" fill="#334155" text-anchor="start">query: similarity search in this collection only</text>
+<rect x="402" y="394" width="396" height="76" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="414" y="415" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">CoreKBStore</text>
+<text x="414" y="434" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Purpose: the shared collection core_kb</text>
+<text x="414" y="450" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Same methods; owner_type = core, owner_id empty</text>
+<rect x="402" y="520" width="396" height="76" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="414" y="541" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">readable_stores(client, user_id)</text>
+<text x="414" y="560" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Purpose: the only two stores a user may search</text>
+<text x="414" y="576" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(Knowledge Isolation Principle)</text>
+<rect x="402" y="640" width="396" height="76" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="414" y="661" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">user_collection_name() and chunk_id()</text>
+<text x="414" y="680" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Purpose: validate the user id and name the collection;</text>
+<text x="414" y="696" font-size="12" font-weight="400" fill="#334155" text-anchor="start">build chunk ids doc_id:vN:index</text>
+<path d="M600 394V354" fill="none" stroke="#475569" stroke-width="1.6"/>
+<path d="M600 340L591 355L609 355z" fill="#ffffff" stroke="#475569" stroke-width="1.6"/>
+<text x="612" y="372" font-size="11" font-weight="400" fill="#334155" text-anchor="start">inherits</text>
+<path d="M600 520V470" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="612" y="500" font-size="11" font-weight="400" fill="#334155" text-anchor="start">creates both stores</text>
+<rect x="36" y="140" width="246" height="108" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="48" y="161" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">EmbeddingService</text>
+<text x="48" y="180" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Creates the store for the owner,</text>
+<text x="48" y="196" font-size="12" font-weight="400" fill="#334155" text-anchor="start">then replace, read back</text>
+<text x="48" y="212" font-size="12" font-weight="400" fill="#334155" text-anchor="start">or delete a document</text>
+<rect x="202" y="131" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="238" y="143" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4.3</text>
+<path d="M282 180H402" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="342" y="172" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">store_for("user")</text>
+<path d="M282 214H342V432H402" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="348" y="450" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">store_for("core")</text>
+<rect x="36" y="636" width="246" height="84" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="48" y="657" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Retrieval (scope.py, routes)</text>
+<text x="48" y="676" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Reuses the naming rule and</text>
+<text x="48" y="692" font-size="12" font-weight="400" fill="#334155" text-anchor="start">the user id pattern for search</text>
+<rect x="202" y="627" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="238" y="639" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 5</text>
+<path d="M282 678H402" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="342" y="670" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">imports</text>
+<rect x="36" y="506" width="246" height="100" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="48" y="527" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Tests only (P4-12, P4-13)</text>
+<text x="48" y="546" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_p4_12_core_kb.py,</text>
+<text x="48" y="562" font-size="12" font-weight="400" fill="#334155" text-anchor="start">test_p4_13_isolation.py;</text>
+<text x="48" y="578" font-size="12" font-weight="400" fill="#334155" text-anchor="start">no production caller</text>
+<path d="M282 558H402" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<text x="342" y="550" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">calls</text>
+<rect x="918" y="140" width="222" height="108" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="930" y="161" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">chroma_ops</text>
+<text x="930" y="180" font-size="12" font-weight="400" fill="#334155" text-anchor="start">open_collection, query,</text>
+<text x="930" y="196" font-size="12" font-weight="400" fill="#334155" text-anchor="start">update_items,</text>
+<text x="930" y="212" font-size="12" font-weight="400" fill="#334155" text-anchor="start">delete_collection</text>
+<rect x="1060" y="131" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="1096" y="143" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 4.1</text>
+<path d="M798 190H918" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="858" y="182" font-size="11" font-weight="400" fill="#334155" text-anchor="middle">calls</text>
+<rect x="918" y="318" width="222" height="84" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="930" y="339" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Embedding function</text>
+<text x="930" y="358" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Turns chunk text and queries</text>
+<text x="930" y="374" font-size="12" font-weight="400" fill="#334155" text-anchor="start">into vectors</text>
+<rect x="1060" y="309" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="1096" y="321" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 1B</text>
+<rect x="918" y="500" width="222" height="96" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="930" y="521" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Chroma database</text>
+<text x="930" y="540" font-size="12" font-weight="400" fill="#334155" text-anchor="start">AI/data/chroma</text>
+<text x="930" y="556" font-size="12" font-weight="400" fill="#334155" text-anchor="start">one collection per user,</text>
+<text x="930" y="572" font-size="12" font-weight="400" fill="#334155" text-anchor="start">plus core_kb</text>
+<path d="M1041 248V318" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="1049" y="288" font-size="11" font-weight="400" fill="#334155" text-anchor="start">passed to collection</text>
+<path d="M798 300H862V548H918" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="854" y="440" font-size="11" font-weight="400" fill="#334155" text-anchor="end">add, get,</text>
+<text x="854" y="453" font-size="11" font-weight="400" fill="#334155" text-anchor="end">delete</text>
+<path d="M1140 215H1158V548H1140" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1041 500V402" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="1049" y="450" font-size="11" font-weight="400" fill="#334155" text-anchor="start">uses</text>
+<rect x="36" y="300" width="246" height="66" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="48" y="321" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Chunker</text>
+<text x="48" y="340" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Document chunks with metadata</text>
+<rect x="202" y="291" width="72" height="16" rx="8" fill="#64748b"/>
+<text x="238" y="303" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Phase 3</text>
+<path d="M159 248V300" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="167" y="278" font-size="11" font-weight="400" fill="#334155" text-anchor="start">calls to get chunks</text>
+<rect x="24" y="758" width="16" height="12" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="46" y="769" font-size="11" font-weight="400" fill="#334155" text-anchor="start">created in Phase 4.2</text>
+<rect x="186" y="758" width="16" height="12" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="208" y="769" font-size="11" font-weight="400" fill="#334155" text-anchor="start">other phase</text>
+<text x="306" y="769" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Dashed arrow = called by tests only. Hollow triangle = inheritance.</text>
+</svg>
