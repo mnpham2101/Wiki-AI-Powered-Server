@@ -7,16 +7,16 @@ Shared contracts (normative): [Phase 0 §3](phase-0-architecture-environment.md#
 
 ## Phases
 
-| Phase | Plan | Scope | Depends on | Runs in parallel with |
-|---|---|---|---|---|
-| 0 | [phase-0-architecture-environment.md](phase-0-architecture-environment.md) | Architecture, env, SQLite, keys, logging, health apps | — | — |
-| 1A | [phase-1a-backend-controller-ui.md](phase-1a-backend-controller-ui.md) | Users, files (upload/view/replace), curation, CRUD APIs, frontend wiring — **no AI** | P0 | P1B, P2, P3 |
-| 1B | [phase-1b-ai-connection-chat.md](phase-1b-ai-connection-chat.md) | LLM client, single + multi-turn chat, shared fakes | P0 | P1A |
-| 2 | [phase-2-document-parsers.md](phase-2-document-parsers.md) | Markdown (images, SVG), SVG, PDF, HTML, website fetch | P0, P1B (fakes) | P1A, P3 |
-| 3 | [phase-3-chunking-strategies.md](phase-3-chunking-strategies.md) | Recursive, text/image, table/text, token, code, semantic | P0, P1B (fakes) | P1A, P2 |
-| 4 | [phase-4-chroma-vector-store.md](phase-4-chroma-vector-store.md) | Chroma step by step, per-user + core collections, UC-1/UC-2 embedding | P1A, P1B, P2, P3 | — |
-| 5 | [phase-5-retrieval-dense-sparse.md](phase-5-retrieval-dense-sparse.md) | Dense (vector) and sparse (BM25) retrieval | P4 | P6 frontend tasks |
-| 6 | [phase-6-integration-use-cases.md](phase-6-integration-use-cases.md) | RAG answer, UC-1 and UC-2 end to end | all | — |
+| Phase | Plan | Scope | Depends on | Runs in parallel with | Status |
+|---|---|---|---|---|---|
+| 0 | [phase-0-architecture-environment.md](phase-0-architecture-environment.md) | Architecture, env, SQLite, keys, logging, health apps | — | — | — |
+| 1A | [phase-1a-backend-controller-ui.md](phase-1a-backend-controller-ui.md) | Users, files (upload/view/replace), curation, CRUD APIs, frontend wiring — **no AI** | P0 | P1B, P2, P3 | — |
+| 1B | [phase-1b-ai-connection-chat.md](phase-1b-ai-connection-chat.md) | LLM client, single + multi-turn chat, shared fakes | P0 | P1A | — |
+| 2 | [phase-2-document-parsers.md](phase-2-document-parsers.md) | Markdown (images, SVG), SVG, PDF, HTML, website fetch | P0, P1B (fakes) | P1A, P3 | — |
+| 3 | [phase-3-chunking-strategies.md](phase-3-chunking-strategies.md) | Recursive, text/image, table/text, token, code, semantic | P0, P1B (fakes) | P1A, P2 | — |
+| 4 | [phase-4-chroma-vector-store.md](phase-4-chroma-vector-store.md) | Chroma step by step, per-user + core collections, UC-1/UC-2 embedding | P1A, P1B, P2, P3 | — | ✅ COMPLETE |
+| 5 | [phase-5-retrieval-dense-sparse.md](phase-5-retrieval-dense-sparse.md) | Dense (vector) and sparse (BM25) retrieval | P4 | P6 frontend tasks | ✅ COMPLETE |
+| 6 | [phase-6-integration-use-cases.md](phase-6-integration-use-cases.md) | RAG answer, UC-1 and UC-2 end to end | all | — | — |
 
 Task counts: P0 8 · P1A 15 · P1B 10 · P2 9 · P3 12 · P4 20 · P5 8 · P6 17 (P6-02 withdrawn) — **99 tasks, 98 active**.
 

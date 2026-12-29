@@ -159,8 +159,8 @@ All commands are **PowerShell, started in `AI-Harness/`**. AI tests run from `AI
 
 **One-time prerequisite for offline tests (P1B-05 onward):** `tiktoken` downloads the `o200k_base` file on first use and caches it. Warm the cache once while online:
 
-```powershell
-.\.venv\Scripts\python -c "import tiktoken; print(len(tiktoken.encoding_for_model('gpt-4o-mini').encode('warm cache')))"
+```bash
+python -c "import tiktoken; print(len(tiktoken.encoding_for_model('gpt-4o-mini').encode('warm cache')))"
 ```
 
 ---
@@ -1865,13 +1865,22 @@ ERROR    backend.ai_client:ai_client.py:… event=ai.unreachable path=/ai/chat e
 ```
 - **Manual end to end** (two terminals as in P0-06, with working keys):
 
-```powershell
-$h  = @{ "X-User-Id" = "admin" }
-$r1 = Invoke-RestMethod -Method Post -Uri http://localhost:8001/api/chat -Headers $h -ContentType "application/json" `
-      -Body (@{ message = "Remember this fictional fact: the codename of the Zephyr-9 harbour drone project is VELVET-ANCHOR-417. Reply only with 'Noted.'" } | ConvertTo-Json)
-$r2 = Invoke-RestMethod -Method Post -Uri http://localhost:8001/api/chat -Headers $h -ContentType "application/json" `
-      -Body (@{ session_id = $r1.session_id; message = "What is the codename of the Zephyr-9 harbour drone project?" } | ConvertTo-Json)
-$r2.reply   # → contains VELVET-ANCHOR-417
+```bash
+# First turn
+r1=$(curl -s -X POST http://localhost:8001/api/chat \
+  -H 'X-User-Id: admin' \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"Remember this fictional fact: the codename of the Zephyr-9 harbour drone project is VELVET-ANCHOR-417. Reply only with '\''Noted.'\''"}'  )
+
+session_id=$(echo "$r1" | jq -r '.session_id')
+
+# Second turn
+r2=$(curl -s -X POST http://localhost:8001/api/chat \
+  -H 'X-User-Id: admin' \
+  -H 'Content-Type: application/json' \
+  -d "{\"session_id\":\"$session_id\",\"message\":\"What is the codename of the Zephyr-9 harbour drone project?\"}")
+
+echo "$r2" | jq '.reply'   # → contains VELVET-ANCHOR-417
 ```
 
   AI terminal: `… | INFO  | ai.chat | event=chat.turn session=<id> turn=2 messages=5`; backend terminal: `… | INFO  | backend.ai_client | event=ai.chat.proxied user=admin session=<id> turns=2`.

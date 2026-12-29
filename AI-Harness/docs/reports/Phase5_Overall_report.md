@@ -177,11 +177,12 @@ Phase 6 will skip step 1 and call `retrieve()` directly, in the same process.
 
 ### Real calls
 
-Run against a real service (`uvicorn`, port 8012) with a store in a temporary folder, filled with the mock corpus and **real** embeddings (`text-embedding-3-small`). From PowerShell:
+Run against a real service with a store in a temporary folder, filled with the mock corpus and **real** embeddings (`text-embedding-3-small`):
 
-```powershell
-Invoke-RestMethod -Method Post -Uri http://localhost:8002/ai/retrieve -ContentType 'application/json' `
-  -Body '{"user_id":"alice","query":"ZX-4471","strategy":"sparse","k":3}' | ConvertTo-Json -Depth 5
+```bash
+curl -X POST http://localhost:8002/ai/retrieve \
+  -H 'Content-Type: application/json' \
+  -d '{"user_id":"alice","query":"ZX-4471","strategy":"sparse","k":3}' | jq .
 ```
 
 | # | user | strategy | query | Result |
@@ -289,12 +290,23 @@ Each point was checked against the code.
 
 ## Test Coverage Summary
 
-Run on 2026-12-27, from `AI-Harness\AI`.
+Run on 2026-12-27, from `AI-Harness/AI`:
 
-```powershell
-..\.venv\Scripts\python -m pytest tests\test-scripts\test_p5_corpus.py tests\test-scripts\test_retrieval_scope.py tests\test-scripts\test_retrieval_dense.py tests\test-scripts\test_retrieval_sparse.py tests\test-scripts\test_retrieval_service.py tests\test-scripts\test_api_retrieve.py -q
-..\.venv\Scripts\python -m pytest -m live tests\test-scripts\test_retrieval_live.py -v -s
-..\.venv\Scripts\python -m pytest -q
+```bash
+# Phase 5 core tests
+python -m pytest \
+  tests/test-scripts/test_p5_corpus.py \
+  tests/test-scripts/test_retrieval_scope.py \
+  tests/test-scripts/test_retrieval_dense.py \
+  tests/test-scripts/test_retrieval_sparse.py \
+  tests/test-scripts/test_retrieval_service.py \
+  tests/test-scripts/test_api_retrieve.py -q
+
+# Live test with real embeddings (optional)
+python -m pytest -m live tests/test-scripts/test_retrieval_live.py -v -s
+
+# Full AI suite
+python -m pytest -q
 ```
 
 - Add `--log-cli-level=INFO` to a command to see the log lines while the test runs
@@ -324,12 +336,6 @@ From section 8 of [phase-5-retrieval-dense-sparse.md](../planning/AI_lvl2/milest
 - [x] Live test passes with the real gateway
 - [x] Whole AI suite green (275 passed)
 - [x] Commits carry `[TASK-M1-P5-nn]`: 7 code commits (P5-08 existed before)
-
-**Differences from the plan** (the plan text still shows the old names):
-- The package is `ai_service`, not `ai`. Paths in the plan such as `AI/ai/retrieval/` are `AI/ai_service/retrieval/` in the code
-- The user-id rule is the Phase 4 one, not `^[a-z0-9_-]{3,40}$`
-- The default client is `vectorstore.client.connect()`, and the route reuses `api/deps.get_chroma_client`, instead of building `chromadb.PersistentClient` in two places
-- `retrieve()` converts Chroma's `InvalidArgumentError` into `ValueError`, because Chroma does not raise `ValueError` for a bad filter
 
 ---
 

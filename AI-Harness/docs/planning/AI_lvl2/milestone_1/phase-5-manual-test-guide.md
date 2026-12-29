@@ -65,6 +65,7 @@ Look at the same `event=retrieve.done` line.
 
 - **Screen**: the **11-minute cool-down**, tagged `[K...]`.
 - **AI log**: `top=` is the glossary chunk id.
+- Note: `top_score` may be lower than when retrieving user documents alone, as multiple collections are now being searched.
 
 ## Test 5 — A user never retrieves another user's chunks
 
@@ -74,7 +75,7 @@ Look at the same `event=retrieve.done` line.
 **Expect**
 
 - Alice gets `I don't know based on the provided documents.` Her `event=rag.context` line has no ferry chunk id.
-- Bob gets **Ysolde Marrick**; `top=` is the ferry chunk id, and `results=2 user_hits=1 core_hits=1`.
+- Bob gets **Ysolde Marrick**; `top=` is the ferry chunk id, and `results=2 user_hits=1 core_hits=1`. The chunk id follows `"{doc_id}:v{version}:{chunk_index}"`
 
 ---
 

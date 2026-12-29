@@ -9,7 +9,7 @@ Milestone: 1 · Prompt: `.claude/prompts/milestone-1-planning.md` · Contracts: 
 
 ### What this phase does
 
-Phase 5 adds the package `AI/ai/retrieval/`. It finds the chunks that best match a question, using one of two retrieval strategies:
+Phase 5 adds the package `AI/ai_service/retrieval/`. It finds the chunks that best match a question, using one of two retrieval strategies:
 
 | Strategy | How it ranks | Good at |
 |---|---|---|
@@ -26,16 +26,16 @@ Out of scope (later milestones, see AI-03): hybrid search, RRF fusion, reranking
 
 | From | What Phase 5 uses |
 |---|---|
-| P0 | `ai.config.get_settings().chroma_path`, `ai.logging_setup`, `ai.api.app.create_app`, logger name `ai.retrieval`, chunk metadata (§3.7), collection names (D6), `pytest.ini` `live` marker |
-| P1B | `ai.llm.fakes.FakeEmbeddingFunction` (offline tests), `ai.llm.client.get_chroma_embedding_function()` (real embeddings, live test; reads `AISettings.embedding_api_key` + `llm_base_url`, model `text-embedding-3-small`) |
+| P0 | `ai_service.config.get_settings().chroma_path`, `ai_service.logging_setup`, `ai_service.api.app.create_app`, logger name `ai_service.retrieval`, chunk metadata (§3.7), collection names (D6), `pytest.ini` `live` marker |
+| P1B | `ai_service.llm.fakes.FakeEmbeddingFunction` (offline tests), `ai_service.llm.client.get_chroma_embedding_function()` (real embeddings, live test; reads `AISettings.embedding_api_key` + `llm_base_url`, model `text-embedding-3-small`) |
 | P4 | Chroma collections `user_<id>` and `core_kb`, created with `configuration={"hnsw": {"space": "cosine"}}` and filled with chunks that carry the §3.7 metadata. Phase 5 reads them with the plain chromadb `Collection` API only (see §5 Contract assumptions) |
 
 ### Outputs of this phase
 
 | Output | Used by |
 |---|---|
-| `ai.retrieval.retrieve(user_id, query, strategy, k, *, where, client, embedding_function) -> list[RetrievedChunk]` | P6 `ai/rag` (in-process call) |
-| `ai.retrieval.RetrievedChunk(content, metadata, score)` with `.to_dict()` | P6, the route |
+| `ai_service.retrieval.retrieve(user_id, query, strategy, k, *, where, client, embedding_function) -> list[RetrievedChunk]` | P6 `ai/rag` (in-process call) |
+| `ai_service.retrieval.RetrievedChunk(content, metadata, score)` with `.to_dict()` | P6, the route |
 | `POST /ai/retrieve` → `{"results": [{"content", "metadata", "score"}]}` | manual checks, P6 debugging |
 | Log line `event=retrieve.done strategy=… user=… k=… results=…` | P6 logs, tests |
 | Mock corpus `AI/tests/test-assets/p5-retrieval/` | this phase's tests, reusable by P6 |
@@ -82,14 +82,14 @@ P5-08 (docs) ── independent
 ### 2.1 Files
 
 ```
-AI/ai/retrieval/
+AI/ai_service/retrieval/
 ├── __init__.py      # exports retrieve, RetrievedChunk, STRATEGIES
 ├── models.py        # RetrievedChunk, sort_top_k          (P5-02)
 ├── scope.py         # user + core collections, tag()      (P5-02)
 ├── dense.py         # dense_search()                      (P5-03)
 ├── sparse.py        # tokenize(), sparse_search()         (P5-04)
 └── service.py       # retrieve() + log                    (P5-05)
-AI/ai/api/routes_retrieve.py                               (P5-06)
+AI/ai_service/api/routes_retrieve.py                               (P5-06)
 AI/tests/test-scripts/
 ├── p5_corpus.py                 # loader, fixtures, print + assert helpers (P5-01)
 ├── test_p5_corpus.py            (P5-01)
@@ -268,7 +268,7 @@ def test_seed_creates_three_collections(p5_client):
     assert counts == {"user_alice": 4, "user_bob": 3, "core_kb": 4}
 ```
 
-- **Run:** `Push-Location AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_p5_corpus.py -v -s; Pop-Location`
+- **Run:** From `AI-Harness/AI`: `python -m pytest tests/test-scripts/test_p5_corpus.py -v -s`
 - **Expected:** `3 passed`, and the print `{'user_alice': 4, 'user_bob': 3, 'core_kb': 4}`.
 - **Dependencies:** P1B (`FakeEmbeddingFunction`), P0-03 · **Parallel:** yes (with P5-02)
 - **Commit:** `test(retrieval): add corpus loader and chroma fixtures [TASK-M1-P5-01]`
@@ -278,11 +278,11 @@ def test_seed_creates_three_collections(p5_client):
 ### TASK-M1-P5-02 — Result model and user + core scope
 
 - **Objective:** one place that decides which collections a user may search and how each hit is tagged.
-- **Files:** create `AI/ai/retrieval/__init__.py` (empty for now; P5-05 fills the exports), `AI/ai/retrieval/models.py`, `AI/ai/retrieval/scope.py`; test `AI/tests/test-scripts/test_retrieval_scope.py`.
+- **Files:** create `AI/ai_service/retrieval/__init__.py` (empty for now; P5-05 fills the exports), `AI/ai_service/retrieval/models.py`, `AI/ai_service/retrieval/scope.py`; test `AI/tests/test-scripts/test_retrieval_scope.py`.
 - **Code:**
 
 ```python
-# AI/ai/retrieval/models.py
+# AI/ai_service/retrieval/models.py
 from dataclasses import dataclass
 from typing import Any
 
@@ -305,7 +305,7 @@ def sort_top_k(hits: list[RetrievedChunk], k: int) -> list[RetrievedChunk]:
 ```
 
 ```python
-# AI/ai/retrieval/scope.py
+# AI/ai_service/retrieval/scope.py
 import logging
 import re
 from dataclasses import dataclass
@@ -392,7 +392,7 @@ def test_sort_top_k_orders_by_score_then_chunk_id():
     assert [h.metadata["chunk_id"] for h in sort_top_k(hits, 2)] == ["c", "a"]
 ```
 
-- **Run:** `Push-Location AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_retrieval_scope.py -v; Pop-Location`
+- **Run:** From `AI-Harness/AI`: `python -m pytest tests/test-scripts/test_retrieval_scope.py -v`
 - **Expected:** `10 passed` (1 + 6 parametrized + 1 + 1 + 1). Log captured in the missing-collection test:
 
 ```
@@ -408,11 +408,11 @@ def test_sort_top_k_orders_by_score_then_chunk_id():
 ### TASK-M1-P5-03 — Dense retrieval over user + core
 
 - **Objective:** vector-similarity search over the user's and the core collection, merged into one top-k list.
-- **Files:** create `AI/ai/retrieval/dense.py`; test `AI/tests/test-scripts/test_retrieval_dense.py`.
+- **Files:** create `AI/ai_service/retrieval/dense.py`; test `AI/tests/test-scripts/test_retrieval_dense.py`.
 - **Code** (chroma notes §1.8 `query`, §1.9 `where`; cosine distance = `1 − cosine similarity`, chroma §1.3 and embeddings notes §3):
 
 ```python
-# AI/ai/retrieval/dense.py
+# AI/ai_service/retrieval/dense.py
 from ai.retrieval.models import RetrievedChunk, sort_top_k
 from ai.retrieval.scope import ScopedCollection, tag
 
@@ -482,7 +482,7 @@ def test_empty_collection_is_skipped(tmp_path, p5_ef):
     assert dense_search(scope_collections(client, "dave", p5_ef), "anything", 3) == []
 ```
 
-- **Run:** `Push-Location AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_retrieval_dense.py -v -s; Pop-Location`
+- **Run:** From `AI-Harness/AI`: `python -m pytest tests/test-scripts/test_retrieval_dense.py -v -s`
 - **Expected:** `10 passed` (D1–D4 and F1–F3 = 7 parametrized cases, plus 3 other tests; P2 is live-only and excluded). Printed output; the ranks are asserted, but the numbers are **illustrative** (simulated with an md5 + `[a-z0-9]+` fake, so P1B's hash will give different values):
 
 ```
@@ -508,11 +508,11 @@ def test_empty_collection_is_skipped(tmp_path, p5_ef):
 ### TASK-M1-P5-04 — Sparse BM25 retrieval over user + core
 
 - **Objective:** keyword (BM25) search over the same scope, using `BM25Retriever` from `langchain-community`.
-- **Files:** create `AI/ai/retrieval/sparse.py`; test `AI/tests/test-scripts/test_retrieval_sparse.py`.
+- **Files:** create `AI/ai_service/retrieval/sparse.py`; test `AI/tests/test-scripts/test_retrieval_sparse.py`.
 - **Code** (rag notes "Sparse retrieval": BM25 via `BM25Retriever`; chroma §1.5 `get` + §1.9 `where`; flagged APIs in §2.5):
 
 ```python
-# AI/ai/retrieval/sparse.py
+# AI/ai_service/retrieval/sparse.py
 import re
 
 from langchain_community.retrievers import BM25Retriever
@@ -603,7 +603,7 @@ def test_empty_query_or_empty_scope_returns_nothing(p5_client, p5_ef):
     assert sparse_search(scoped, "ZX-4471", 3, where={"doc_id": "does-not-exist"}) == []
 ```
 
-- **Run:** `Push-Location AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_retrieval_sparse.py -v -s; Pop-Location`
+- **Run:** From `AI-Harness/AI`: `python -m pytest tests/test-scripts/test_retrieval_sparse.py -v -s`
 - **Expected:** `10 passed` (S1–S5 and P1 = 6 parametrized cases, plus 4 other tests). Printed output (scores are **exact**):
 
 ```
@@ -629,11 +629,11 @@ def test_empty_query_or_empty_scope_returns_nothing(p5_client, p5_ef):
 ### TASK-M1-P5-05 — `retrieve()` dispatcher and log event
 
 - **Objective:** one public function that validates input, opens the scope, runs the chosen strategy and logs one `event=retrieve.done` line. Phase 6 calls this function.
-- **Files:** create `AI/ai/retrieval/service.py`; modify `AI/ai/retrieval/__init__.py`; test `AI/tests/test-scripts/test_retrieval_service.py`.
+- **Files:** create `AI/ai_service/retrieval/service.py`; modify `AI/ai_service/retrieval/__init__.py`; test `AI/tests/test-scripts/test_retrieval_service.py`.
 - **Code:**
 
 ```python
-# AI/ai/retrieval/service.py
+# AI/ai_service/retrieval/service.py
 import logging
 
 import chromadb
@@ -678,7 +678,7 @@ def retrieve(user_id: str, query: str, strategy: str = "dense", k: int = 4, *,
 ```
 
 ```python
-# AI/ai/retrieval/__init__.py
+# AI/ai_service/retrieval/__init__.py
 from ai.retrieval.models import STRATEGIES, RetrievedChunk
 from ai.retrieval.service import retrieve
 
@@ -736,7 +736,7 @@ def test_core_chunk_is_visible_to_every_user(strategy, user, p5_client, p5_ef):
     assert results[0].metadata["owner_type"] == "core"
 ```
 
-- **Run:** `Push-Location AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_retrieval_service.py -v -s; Pop-Location`
+- **Run:** From `AI-Harness/AI`: `python -m pytest tests/test-scripts/test_retrieval_service.py -v -s`
 - **Expected:** `14 passed` (1 + 5 + 4 + 4). Log and print excerpt:
 
 ```
@@ -756,11 +756,11 @@ def test_core_chunk_is_visible_to_every_user(strategy, user, p5_client, p5_ef):
 ### TASK-M1-P5-06 — `POST /ai/retrieve` route
 
 - **Objective:** expose `retrieve()` over HTTP with the Phase 0 §3.4 contract, plus an optional `where` filter.
-- **Files:** create `AI/ai/api/routes_retrieve.py`; modify `AI/ai/api/app.py` (one `include_router` line; other phases also add routers here, so merge carefully); test `AI/tests/test-scripts/test_api_retrieve.py`.
+- **Files:** create `AI/ai_service/api/routes_retrieve.py`; modify `AI/ai_service/api/app.py` (one `include_router` line; other phases also add routers here, so merge carefully); test `AI/tests/test-scripts/test_api_retrieve.py`.
 - **Code:**
 
 ```python
-# AI/ai/api/routes_retrieve.py
+# AI/ai_service/api/routes_retrieve.py
 from typing import Any, Literal
 
 import chromadb
@@ -813,7 +813,7 @@ def retrieve_route(req: RetrieveRequest, client=Depends(get_chroma_client),
 ```
 
 ```python
-# AI/ai/api/app.py — inside create_app(), after the health route
+# AI/ai_service/api/app.py — inside create_app(), after the health route
 from ai.api.routes_retrieve import router as retrieve_router
 app.include_router(retrieve_router)
 ```
@@ -876,7 +876,7 @@ def test_malformed_where_is_400(http):
     assert http.post("/ai/retrieve", json=body).status_code == 400
 ```
 
-- **Run:** `Push-Location AI; ..\.venv\Scripts\python -m pytest tests\test-scripts\test_api_retrieve.py -v -s; Pop-Location`
+- **Run:** From `AI-Harness/AI`: `python -m pytest tests/test-scripts/test_api_retrieve.py -v -s`
 - **Expected:** `8 passed`; first print:
 
 ```
@@ -885,10 +885,11 @@ def test_malformed_where_is_400(http):
 
   If chromadb raises a non-`ValueError` for the malformed filter, catch that class too in the route (keep the 400). Manual check against the real store after P4 has embedded documents:
 
-```powershell
-Push-Location AI; Start-Process ..\.venv\Scripts\python -ArgumentList run_ai.py; Pop-Location
-Invoke-RestMethod -Method Post -Uri http://localhost:8002/ai/retrieve -ContentType 'application/json' `
-  -Body '{"user_id":"alice","query":"greenhouse","strategy":"sparse","k":3}' | ConvertTo-Json -Depth 5
+```bash
+# Start the AI service first: cd AI && python run_ai.py
+curl -X POST http://localhost:8002/ai/retrieve \
+  -H 'Content-Type: application/json' \
+  -d '{"user_id":"alice","query":"greenhouse","strategy":"sparse","k":3}' | jq .
 ```
 
 - **Dependencies:** P5-05, P0-06 · **Parallel:** no
@@ -947,7 +948,7 @@ def test_sparse_finds_rare_code_dense_is_informational(live):
     run({**CASES["S1"], "id": "S1-dense", "strategy": "dense"}, live)   # printed only, not asserted
 ```
 
-- **Run:** `Push-Location AI; ..\.venv\Scripts\python -m pytest -m live tests\test-scripts\test_retrieval_live.py -v -s; Pop-Location`
+- **Run:** From `AI-Harness/AI`: `python -m pytest -m live tests/test-scripts/test_retrieval_live.py -v -s`
 - **Expected:** `3 passed` when `LLM_BASE_URL` and `EMBEDDING_API_KEY` are set (embedding model `text-embedding-3-small` via the course OpenAI-compatible gateway); otherwise `3 skipped`. Only embeddings are called, never the chat model, so `LLM_API_KEY` is not needed here. Shape of the print (real scores vary by model):
 
 ```
@@ -967,7 +968,7 @@ def test_sparse_finds_rare_code_dense_is_informational(live):
 
 - **Objective:** commit this plan, its SVG and the mock corpus (all created during planning).
 - **Files:** `docs/planning/AI_lvl2/milestone_1/phase-5-retrieval-dense-sparse.md`, `docs/planning/AI_lvl2/milestone_1/assets/phase-5-flow.svg`, `AI/tests/test-assets/p5-retrieval/{alice,bob,core,queries}.json`, `AI/tests/test-assets/p5-retrieval/README.md`.
-- **Tests:** `.\.venv\Scripts\python -c "import json,glob,xml.etree.ElementTree as E; [json.load(open(f,encoding='utf-8')) for f in glob.glob('AI/tests/test-assets/p5-retrieval/*.json')]; E.parse('docs/planning/AI_lvl2/milestone_1/assets/phase-5-flow.svg'); print('p5 assets ok')"` → `p5 assets ok`.
+- **Tests:** Verify JSON and SVG files are valid with: `python -c "import json,glob,xml.etree.ElementTree as E; [json.load(open(f,encoding='utf-8')) for f in glob.glob('AI/tests/test-assets/p5-retrieval/*.json')]; E.parse('docs/planning/AI_lvl2/milestone_1/assets/phase-5-flow.svg'); print('p5 assets ok')"` → `p5 assets ok`.
 - **Dependencies:** none · **Parallel:** yes
 - **Commit:** `docs(retrieval): add phase-5 plan, diagram and corpus [TASK-M1-P5-08]`
 
@@ -977,16 +978,23 @@ def test_sparse_finds_rare_code_dense_is_informational(live):
 
 ## 4. Full Phase 5 run
 
-```powershell
-Push-Location AI
-..\.venv\Scripts\python -m pytest tests\test-scripts\test_p5_corpus.py tests\test-scripts\test_retrieval_scope.py `
-  tests\test-scripts\test_retrieval_dense.py tests\test-scripts\test_retrieval_sparse.py `
-  tests\test-scripts\test_retrieval_service.py tests\test-scripts\test_api_retrieve.py -v -s
-..\.venv\Scripts\python -m pytest -m live tests\test-scripts\test_retrieval_live.py -v -s   # opt-in
-Pop-Location
+From `AI-Harness/AI`:
+
+```bash
+python -m pytest \
+  tests/test-scripts/test_p5_corpus.py \
+  tests/test-scripts/test_retrieval_scope.py \
+  tests/test-scripts/test_retrieval_dense.py \
+  tests/test-scripts/test_retrieval_sparse.py \
+  tests/test-scripts/test_retrieval_service.py \
+  tests/test-scripts/test_api_retrieve.py \
+  -v -s
+
+# Optional: live test with real embeddings (requires LLM_BASE_URL and EMBEDDING_API_KEY)
+python -m pytest -m live tests/test-scripts/test_retrieval_live.py -v -s
 ```
 
-Then the whole AI suite (`..\.venv\Scripts\python -m pytest` in `AI/`) must stay green.
+Then the whole AI suite (`python -m pytest` in `AI/`) must stay green.
 
 ---
 
@@ -999,7 +1007,7 @@ Then the whole AI suite (`..\.venv\Scripts\python -m pytest` in `AI/`) must stay
 | A3 | Phase 5 uses only the chromadb `Collection` API: `client.get_collection(name, embedding_function)`, `collection.count()`, `.query(query_texts, n_results, where, include)`, `.get(where, include)`. It does **not** call `UserDocumentStore` methods, so P4's method names do not matter | P5 | If P4 wants all access to go through `UserDocumentStore`, add a `.collection` property there and pass it to `ScopedCollection` |
 | A4 | The embedding function passed to `get_collection` is the one P4 used to write (real: `get_chroma_embedding_function()`; tests: `FakeEmbeddingFunction`) | P1B / P4 | chromadb ≥ 1.0 may raise on an embedding-function name conflict: then pass the same object or factory everywhere |
 | A5 | `FakeEmbeddingFunction` is deterministic across processes (hashlib, not `hash()`), 64-dim, bag-of-words, L2-normalised (P0 §3.8) | P1B | Dense offline ranks were verified for 12 such variants (§2.3). A fake that is not bag-of-words needs the D-cases re-checked |
-| A6 | `ai.llm.client.get_chroma_embedding_function()` exists, needs no arguments, and uses `EMBEDDING_API_KEY` (not `LLM_API_KEY`) with the shared `LLM_BASE_URL` (P0 §3.2 update) | P1B (P0 §3.8) | Adjust the two lazy imports in `service.py` and `routes_retrieve.py` |
+| A6 | `ai_service.llm.client.get_chroma_embedding_function()` exists, needs no arguments, and uses `EMBEDDING_API_KEY` (not `LLM_API_KEY`) with the shared `LLM_BASE_URL` (P0 §3.2 update) | P1B (P0 §3.8) | Adjust the two lazy imports in `service.py` and `routes_retrieve.py` |
 | A7 | `user_id` reaching the AI service has already been authenticated by the backend (`X-User-Id`, D5); the AI trusts it but re-validates its format | P1A / P6 | — |
 | A8 | `langchain_community.retrievers.BM25Retriever` exposes `vectorizer` (`rank_bm25.BM25Okapi`) and `docs`, and `from_documents` accepts `k` and `preprocess_func` (true for langchain-community 0.3) | P0 deps | Use the §2.5 fallbacks |
 
@@ -1024,11 +1032,11 @@ Then the whole AI suite (`..\.venv\Scripts\python -m pytest` in `AI/`) must stay
 
 ## 8. Phase 5 done when
 
-- [x] `AI/ai/retrieval/` exists with `models.py`, `scope.py`, `dense.py`, `sparse.py`, `service.py`, and `retrieve` is importable from `ai.retrieval`.
+- [x] `AI/ai_service/retrieval/` exists with `models.py`, `scope.py`, `dense.py`, `sparse.py`, `service.py`, and `retrieve` is importable from `ai_service.retrieval`.
 - [x] Offline tests pass: corpus, scope, dense, sparse, service, API (`-s` prints every ranked list with scores).
 - [x] Isolation matrix passes for both strategies: alice never receives a `b0b…` chunk, bob never an `a11ce…` chunk, and both receive the core holiday chunk.
 - [x] S1/S4 (rare codes) are found by sparse; P1 (zero-overlap paraphrase) returns `[]` from sparse.
-- [x] `event=retrieve.done strategy=… user=… k=… results=…` appears once per call in the `ai.retrieval` log.
+- [x] `event=retrieve.done strategy=… user=… k=… results=…` appears once per call in the `ai_service.retrieval` log.
 - [x] `POST /ai/retrieve` returns `{"results": [{"content", "metadata", "score"}]}`; bad bodies give 422, bad filters 400.
 - [x] Live test passes when `LLM_BASE_URL` and `EMBEDDING_API_KEY` are set, or is skipped and the P0-07 blocker is still recorded.
 - [x] Whole `AI/` suite green; 8 commits, each with `[TASK-M1-P5-nn]` in the subject.

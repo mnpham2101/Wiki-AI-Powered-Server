@@ -110,17 +110,17 @@ Folder `AI-Harness/AI/tests/test-assets/p2-parsers/`. All content is fictional, 
 | `harbor-ops-handbook.html` | `<title>`, `<nav>`, h1/h2, a `<table>`, `<footer>` | title `Harborline Dock Operations Handbook`, `Dock 14 opens at 05:40`, `Osprey-2`, `18 tonnes`, `0800-414-227` |
 | `website-lumen-tides.html` | saved "website" served by the mocked fetch: `<title>`, header/nav, article, list, footer | title `Lumen Tides Observatory - Night Schedule`, `Telescope LT-6 opens its dome at 21:05`, `aurora index is 7.3`, `LT6-2290`, `Halcyon-4` |
 
-**PDF verification (done during planning):** `make_mock_pdf.py` was run with `.venv-x64` (Python 3.12.10). The output was opened with `pypdf.PdfReader(…, strict=True)` (pypdf 6.19.0, warnings as errors): 3 pages, and each page's text matched exactly. To regenerate it, run from `AI-Harness/`:
+**PDF verification (done during planning):** `make_mock_pdf.py` was run with Python 3.12.10. The output was opened with `pypdf.PdfReader(…, strict=True)` (pypdf 6.19.0, warnings as errors): 3 pages, and each page's text matched exactly. To regenerate it, run from `AI-Harness/`:
 
-```powershell
-.\.venv\Scripts\python AI\tests\test-scripts\samples\make_mock_pdf.py
-# wrote …\AI\tests\test-assets\p2-parsers\quarterly-safety-report.pdf (1570 bytes, 3 pages)
+```bash
+python AI/tests/test-scripts/samples/make_mock_pdf.py
+# wrote AI/tests/test-assets/p2-parsers/quarterly-safety-report.pdf (1570 bytes, 3 pages)
 ```
 
-**Running the tests:** every test file prints each Document's content and metadata, so run with `-s`. Run from `AI-Harness/`; pytest finds `AI/pytest.ini` (`pythonpath = .`):
+**Running the tests:** every test file prints each Document's content and metadata, so run with `-s`. From `AI-Harness/AI`; pytest finds `pytest.ini` (`pythonpath = .`):
 
-```powershell
-.\.venv\Scripts\python -m pytest AI\tests\test-scripts\test_p2_<name>.py -v -s
+```bash
+python -m pytest tests/test-scripts/test_p2_<name>.py -v -s
 ```
 
 ---
@@ -1063,12 +1063,13 @@ def test_fetch_failure_502(client, monkeypatch):
     assert client.post("/ai/parse", json={"url": "https://down.example/"}).status_code == 502
 ```
 
-  Run: `.\.venv\Scripts\python -m pytest AI\tests\test-scripts\test_p2_parse_route.py -v -s` → `10 passed`.
-  Manual check (AI service running, from `AI-Harness/AI`: `..\.venv\Scripts\python run_ai.py`):
+  Run: From `AI-Harness/AI`: `python -m pytest tests/test-scripts/test_p2_parse_route.py -v -s` → `10 passed`.
+  Manual check (AI service running from `AI-Harness/AI`: `python run_ai.py`):
 
-```powershell
-Invoke-RestMethod -Method Post -Uri http://localhost:8002/ai/parse -ContentType 'application/json' `
-  -Body '{"path":"AI-Harness/AI/tests/test-assets/p2-parsers/cooling-loop-diagram.svg"}' | ConvertTo-Json -Depth 5
+```bash
+curl -X POST http://localhost:8002/ai/parse \
+  -H 'Content-Type: application/json' \
+  -d '{"path":"AI-Harness/AI/tests/test-assets/p2-parsers/cooling-loop-diagram.svg"}' | jq .
 ```
 
   Expected service log:
@@ -1083,9 +1084,10 @@ INFO:     127.0.0.1:53122 - "POST /ai/parse HTTP/1.1" 200 OK
 
 ## 4. Full phase test run
 
-```powershell
-# from AI-Harness/
-.\.venv\Scripts\python -m pytest AI\tests\test-scripts -k "p2" -v -s
+From `AI-Harness/AI`:
+
+```bash
+python -m pytest tests/test-scripts -k "p2" -v -s
 ```
 
 Expected: `42 passed` (3 + 6 + 3 + 4 + 2 + 2 + 4 + 8 + 10), with no network access. Pull the network cable or set `HTTPS_PROXY=http://127.0.0.1:9` and the result must not change.

@@ -168,10 +168,10 @@ All commands are PowerShell, run from `AI-Harness/`, using the shared `.venv` (P
 
 - **Objective:** commit the fictional v1/v2 documents, the questions file, the core glossary and their SVGs.
 - **Files (already created):** the six paths in §1 "Test data".
-- **Tests:** overlap check (run from the repo root):
+- **Tests:** overlap check (run from repo root):
 
-```powershell
-.\AI-Harness\.venv\Scripts\python -c "import json,pathlib as p;q=json.loads(p.Path('Knowledge/User-Workspace/test-docs/usecase/questions.json').read_text());v1,v2,c=(p.Path(q[k]).read_text() for k in ('v1_file','v2_file','core_file'));bad=[f for x in q['questions'] for f in x['v1_expected'] if f in v2 or f in c]+[f for x in q['questions'] for f in x['v2_expected'] if f in v1 or f in c];print('bad',len(bad))"
+```bash
+python -c "import json,pathlib as p;q=json.loads(p.Path('Knowledge/User-Workspace/test-docs/usecase/questions.json').read_text());v1,v2,c=(p.Path(q[k]).read_text() for k in ('v1_file','v2_file','core_file'));bad=[f for x in q['questions'] for f in x['v1_expected'] if f in v2 or f in c]+[f for x in q['questions'] for f in x['v2_expected'] if f in v1 or f in c];print('bad',len(bad))"
 ```
 
   Expected: `bad 0`. Both SVGs parse with `xml.etree.ElementTree`.
@@ -1141,15 +1141,17 @@ if __name__ == "__main__":
     sys.exit(main())
 ```
 
-- **Tests:** `.\.venv\Scripts\python -m py_compile integration_tests\demo_use_cases.py` (no output) and `.\.venv\Scripts\python integration_tests\demo_use_cases.py --help` (prints usage). Manual run with both services up and a working key:
+- **Tests:** Compile check: `python -m py_compile integration_tests/demo_use_cases.py` (no output) and `python integration_tests/demo_use_cases.py --help` (prints usage). Manual run with both services up and a working key:
 
-```powershell
-# terminal 1
-cd backend; ..\.venv\Scripts\python run_backend.py
-# terminal 2
-cd AI; ..\.venv\Scripts\python run_ai.py
-# terminal 3 (from AI-Harness)
-.\.venv\Scripts\python integration_tests\demo_use_cases.py --user uc_demo --cleanup
+```bash
+# Terminal 1 (from AI-Harness/backend)
+python run_backend.py
+
+# Terminal 2 (from AI-Harness/AI)
+python run_ai.py
+
+# Terminal 3 (from AI-Harness)
+python integration_tests/demo_use_cases.py --user uc_demo --cleanup
 ```
 
   Expected tail:

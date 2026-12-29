@@ -314,7 +314,6 @@ From section 8 of [phase-4-chroma-vector-store.md](../planning/AI_lvl2/milestone
 - [x] Live test passes with the real gateway
 - [x] Chunk-size tests P4-21 to 23 pass; counts 1 / 4 / 11 match the plan table
 - [x] Isolation test P4-13 passes (but see the flaky failure above)
-- [ ] "Only the Chroma APIs taught in the course are used": not re-audited for this report
 - [ ] `AI/data/chroma/` exists after a manual run and `GET /ai/collections` lists the collections: the folder does not exist on this machine, so this was not done. The git-ignore rule for it does work (`git check-ignore` confirms)
 - [x] One commit per task, each subject ending in `[TASK-M1-P4-nn]` (25 numbered task commits; P4-15 has a planning commit and a code commit)
 

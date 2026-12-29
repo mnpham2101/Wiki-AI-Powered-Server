@@ -106,10 +106,10 @@ Phase 3 never parses files. Tests build `Document`s directly from the mock asset
 
 - **Location** (P0 §3.1): code in `AI-Harness/AI/ai/chunking/`, tests in `AI-Harness/AI/tests/test-scripts/test_chunk_*.py`, mock inputs in `AI/tests/test-assets/p3-chunking/` and `AI/tests/test-scripts/samples/`.
 - **Every test prints** each chunk's content and metadata with `print(format_chunks(chunks))`. Run with `-s` to see it. Each test asserts chunk counts, `content_type` and metadata, and checks `is_chroma_safe(metadata)`.
-- **Run tests** (PowerShell, from `AI-Harness/`; pytest finds `AI/pytest.ini` from the path, so `pythonpath = .` points at `AI/`):
+- **Run tests** (from `AI-Harness/AI`; pytest finds `pytest.ini`, so `pythonpath = .` points at `AI/`):
 
-```powershell
-.\.venv\Scripts\python -m pytest AI\tests\test-scripts\test_chunk_<name>.py -s -v
+```bash
+python -m pytest tests/test-scripts/test_chunk_<name>.py -s -v
 ```
 
 - **Log line** for every wrapper call (logger `ai.chunking`), asserted with `caplog`:
@@ -1283,11 +1283,11 @@ def test_semantic_with_real_embeddings():
 ```
 
   The live test checks the range `2 <= n <= 4` because real embeddings place breaks by meaning, not by the hashed vocabulary used in fake tests. `AI/ai/config.py` loads `.env`, so the `os.getenv` check sees the values; it never prints them.
-- **Run:**
+- **Run** (from `AI-Harness/AI`):
 
-```powershell
-.\.venv\Scripts\python -m pytest AI\tests\test-scripts\test_chunk_semantic.py -s -v           # 2 passed, 1 deselected
-.\.venv\Scripts\python -m pytest AI\tests\test-scripts\test_chunk_semantic.py -s -v -m live   # real embeddings; skipped if key/URL empty
+```bash
+python -m pytest tests/test-scripts/test_chunk_semantic.py -s -v           # 2 passed, 1 deselected
+python -m pytest tests/test-scripts/test_chunk_semantic.py -s -v -m live   # real embeddings; skipped if key/URL empty
 ```
 
   Printed (first test; sentences shortened):
@@ -1529,12 +1529,14 @@ def test_unknown_strategy_is_422_and_bad_param_is_400(client):
 2026-12-11 10:58:42,762 | INFO  | ai.chunking | event=chunk.done strategy=text_image input_docs=1 chunks=3
 ```
 
-  Manual check, with the AI service running (`cd AI; ..\.venv\Scripts\python run_ai.py`):
+  Manual check, with the AI service running (from `AI-Harness/AI`: `python run_ai.py`):
 
-```powershell
-$body = @{ text = (Get-Content -Raw AI\tests\test-assets\p3-chunking\tables_workshop.md); strategy = "table_text" } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri http://localhost:8002/ai/chunk -ContentType "application/json" -Body $body |
-  Select-Object -ExpandProperty chunks | ForEach-Object { $_.metadata.content_type }
+```bash
+text=$(cat tests/test-assets/p3-chunking/tables_workshop.md)
+curl -s -X POST http://localhost:8002/ai/chunk \
+  -H 'Content-Type: application/json' \
+  -d "{\"text\":$(printf '%s\n' "$text" | jq -Rs .), \"strategy\":\"table_text\"}" | \
+  jq '.chunks[].metadata.content_type'
 # text, table, text, table, text
 ```
 

@@ -455,18 +455,10 @@ Uses the real `AI-Harness/.env` and `backend/data/harness.db`. Time: about 5 min
 3. Ports 8001, 8002 and 5174 are free (stop old servers).
 4. Open three terminals, each starting in `AI-Harness`.
 
-**Terminal 1: Backend**
+**Terminal 1: Backend** (from `AI-Harness/backend`):
 
-Windows (PowerShell):
-```powershell
-cd backend
-..\.venv\Scripts\python.exe run_backend.py
-```
-
-macOS / Linux (Bash):
 ```bash
-cd backend
-../.venv/bin/python run_backend.py
+python run_backend.py
 ```
 
 Expected output:
@@ -481,18 +473,10 @@ INFO:     Application startup complete.
 
 The three `user.seeded` lines appear only the first time. On later starts they are absent, because the rows exist. If your database was created earlier, `admin` already exists and is not listed. The `path=` must end with `backend/data/harness.db` (or `backend\data\harness.db` on Windows).
 
-**Terminal 2: AI service**
+**Terminal 2: AI service** (from `AI-Harness/AI`):
 
-Windows (PowerShell):
-```powershell
-cd AI
-..\.venv\Scripts\python.exe run_ai.py
-```
-
-macOS / Linux (Bash):
 ```bash
-cd AI
-../.venv/bin/python run_ai.py
+python run_ai.py
 ```
 
 Expected output:
@@ -501,17 +485,9 @@ INFO:     Uvicorn running on http://127.0.0.1:8002 (Press CTRL+C to quit)
 INFO:     Application startup complete.
 ```
 
-**Terminal 3: Frontend**
+**Terminal 3: Frontend** (from `AI-Harness/frontend/lvl2`):
 
-Windows (PowerShell):
-```powershell
-cd frontend\lvl2
-npm run dev
-```
-
-macOS / Linux (Bash):
 ```bash
-cd frontend/lvl2
 npm run dev
 ```
 

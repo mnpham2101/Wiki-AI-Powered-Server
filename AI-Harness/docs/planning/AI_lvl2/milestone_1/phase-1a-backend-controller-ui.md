@@ -134,11 +134,11 @@ Nothing from Phase 0 is renamed. These additions are needed to make Phase 1A con
   `tmp_path` for `KNOWLEDGE_ROOT` and `SQLITE_PATH`. Mock documents come from
   `Knowledge/User-Workspace/test-docs/p1a/` and `Knowledge/User-Workspace/test-docs/test-assets/p1a/` (read-only; tests upload their
   bytes into the tmp workspace through the API or the service).
-- **Run tests** (PowerShell, from `AI-Harness/`):
-  ```powershell
-  Push-Location backend; ..\.venv\Scripts\python -m pytest tests\<file>.py -v; Pop-Location
+- **Run tests** (from `AI-Harness/backend`):
+  ```bash
+  python -m pytest tests/<file>.py -v
   ```
-  Full suite: `Push-Location backend; ..\.venv\Scripts\python -m pytest -v; Pop-Location`. Add `-o log_cli=true --log-cli-level=INFO` to see the log lines live.
+  Full suite: `python -m pytest -v`. Add `-o log_cli=true --log-cli-level=INFO` to see the log lines live.
 - **caplog gotcha:** `create_app()` calls `setup_logging(force=True)`, which removes root handlers. Always build the app in a
   **fixture** (setup phase), never inside the test body, or `caplog` misses the records.
 - **Commits:** subject as given per task, body + `Co-Authored-By` trailer per `CLAUDE.md`. One task = one commit.
@@ -1804,15 +1804,23 @@ event=user.deleted actor=admin user=alice role=editor folder_removed=True
   `app.files.service.{upload, list_files, get_file, get_owned, read_content, replace, delete}`,
   `app.curation.service.{request_review, list_pending, decide}`.
 
-- **Tests:** manual — `Push-Location backend; ..\.venv\Scripts\python run_backend.py` then open `http://localhost:8001/docs`; every row of the table appears in Swagger with the same method and path. Quick API smoke from a second PowerShell:
-  ```powershell
-  $admin = @{ "X-User-Id" = "admin" }
-  Invoke-RestMethod -Method Post http://localhost:8001/api/users -Headers $admin -ContentType "application/json" `
-    -Body '{"user_id":"alice","display_name":"Alice","role":"editor"}'
-  curl.exe -s -H "X-User-Id: alice" -F "file=@..\Knowledge\User-Workspace\test-docs\p1a\travel-policy-v1.md;filename=travel-policy.md" http://localhost:8001/api/files
-  Get-ChildItem ..\Knowledge\User-Workspace\alice -Recurse | Select-Object FullName
+- **Tests:** manual — From `AI-Harness/backend`: `python run_backend.py`, then open `http://localhost:8001/docs`; every row of the table appears in Swagger with the same method and path. Quick API smoke (from another terminal):
+  ```bash
+  # Create a user
+  curl -X POST http://localhost:8001/api/users \
+    -H 'X-User-Id: admin' \
+    -H 'Content-Type: application/json' \
+    -d '{"user_id":"alice","display_name":"Alice","role":"editor"}'
+  
+  # Upload a file
+  curl -s -H "X-User-Id: alice" \
+    -F "file=@../Knowledge/User-Workspace/test-docs/p1a/travel-policy-v1.md;filename=travel-policy.md" \
+    http://localhost:8001/api/files
+  
+  # List uploaded files
+  find ../Knowledge/User-Workspace/alice -type f
   ```
-  Clean up afterwards: `Remove-Item ..\Knowledge\User-Workspace\alice -Recurse` and delete `backend\data\harness.db`.
+  Clean up afterwards: `rm -rf ../Knowledge/User-Workspace/alice` and delete `backend/data/harness.db`.
 - **Dependencies:** P1A-04, P1A-06, P1A-08 · **Parallel:** yes (with P1A-09)
 - **Commit:** `docs(backend): add API reference and run guide [TASK-M1-P1A-10]`
 
@@ -1824,15 +1832,16 @@ event=user.deleted actor=admin user=alice role=editor folder_removed=True
 backend; the frontend layer is thin fetch wrappers and buttons. Adding vitest + jsdom + Testing Library would be the
 first test toolchain in the frontend and is more setup than the code it would test. Each frontend task is verified by:
 
-1. **Type-check + build:** `Push-Location frontend\lvl2; npm run build; Pop-Location` (`tsc && vite build`, strict mode, `noUnusedLocals`) → exits 0.
+1. **Type-check + build:** From `AI-Harness/frontend/lvl2`: `npm run build` (`tsc && vite build`, strict mode, `noUnusedLocals`) → exits 0.
 2. **Manual verification script** (exact steps per task below) with backend + Vite running:
 
-```powershell
-# Terminal A (from AI-Harness) — seed the admin with the mock login id of admin@wiki.local
-$env:SEED_ADMIN_ID = "user_001"
-Push-Location backend; ..\.venv\Scripts\python run_backend.py
-# Terminal B
-Push-Location frontend\lvl2; npm run dev        # http://localhost:5174
+```bash
+# Terminal A: Backend (from AI-Harness/backend)
+export SEED_ADMIN_ID="user_001"
+python run_backend.py
+
+# Terminal B: Frontend (from AI-Harness/frontend/lvl2)
+npm run dev        # http://localhost:5174
 ```
 
 The mock login (`AuthContext`) stores the user in `localStorage["wiki-ai-auth-user"]`; `http.ts` sends its `id` as

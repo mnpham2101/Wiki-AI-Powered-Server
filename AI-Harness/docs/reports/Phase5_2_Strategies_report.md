@@ -118,11 +118,11 @@ These are verified against the code and the tests.
 
 ### 1. Test — commands and expected results
 
-Run from `AI-Harness/AI` in PowerShell:
+Run from `AI-Harness/AI`:
 
-```powershell
-..\.venv\Scripts\python -m pytest tests\test-scripts\test_retrieval_dense.py -v -s
-..\.venv\Scripts\python -m pytest tests\test-scripts\test_retrieval_sparse.py -v -s
+```bash
+python -m pytest tests/test-scripts/test_retrieval_dense.py -v -s
+python -m pytest tests/test-scripts/test_retrieval_sparse.py -v -s
 ```
 
 - Add `--log-cli-level=INFO` to a command to see the log lines while the test runs

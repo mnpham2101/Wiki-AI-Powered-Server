@@ -479,11 +479,12 @@ filterwarnings =
     ignore:.*langchain.experimental.*:DeprecationWarning
 ```
 
-  Setup (PowerShell, from `AI-Harness/`):
+  Setup (from `AI-Harness/`):
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python -m pip install -r backend\requirements.txt -r AI\requirements.txt
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+pip install -r backend/requirements.txt -r AI/requirements.txt
 ```
 
 - **Tests:** `.\.venv\Scripts\python -c "import chromadb, langchain_text_splitters, langchain_experimental, langchain_community, tiktoken, pypdf, fastapi; print('deps ok')"` → `deps ok`. Plus a guard test that the backend stays AI-free:

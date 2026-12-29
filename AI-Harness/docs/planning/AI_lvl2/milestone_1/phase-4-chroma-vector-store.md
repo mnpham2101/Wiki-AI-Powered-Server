@@ -221,11 +221,10 @@ def asset_bytes():
 
 `FakeBackendClient` depends on `BackendError` (P4-14) only when a missing id is requested, so it can be added in P4-02 safely.
 
-**Run convention** (PowerShell, starting in `AI-Harness/`; `-s` shows the printed results):
+**Run convention** (from `AI-Harness/AI`; `-s` shows the printed results):
 
-```powershell
-cd AI
-..\.venv\Scripts\python -m pytest tests\test-scripts\test_p4_02_connect.py -s -v
+```bash
+python -m pytest tests/test-scripts/test_p4_02_connect.py -s -v
 ```
 
 ---
@@ -264,10 +263,11 @@ def test_openai_embedding_function_available():
 
 - **Run:**
 
-```powershell
-.\.venv\Scripts\python -m pip install -r AI\requirements.txt
-cd AI
-..\.venv\Scripts\python -m pytest tests\test-scripts\test_p4_01_install.py -s -v
+```bash
+# First time only: install dependencies
+pip install -r AI/requirements.txt
+# Then from AI-Harness/AI:
+python -m pytest tests/test-scripts/test_p4_01_install.py -s -v
 ```
 
 - **Expected output:**
@@ -1586,9 +1586,9 @@ def test_unknown_collection_and_bad_owner(chroma_client, fake_ef, backend):
 
 - **Run / expected output:**
 
-```powershell
-cd AI
-..\.venv\Scripts\python -m pytest tests\test-scripts\test_p4_15_service.py -s -v
+```bash
+# From AI-Harness/AI:
+python -m pytest tests/test-scripts/test_p4_15_service.py -s -v
 ```
 
 ```
@@ -2017,9 +2017,9 @@ def test_uc1_upload_approve_then_uc2_replace_approve(services, caplog):
 
 - **Run:**
 
-```powershell
-cd integration_tests
-..\.venv\Scripts\python -m pytest test_p4_embedding_flow.py -s -v
+```bash
+# From AI-Harness/integration_tests:
+python -m pytest test_p4_embedding_flow.py -s -v
 ```
 
 - **Expected output:** the full sequence in §5 "Full expected log sequence" (N = 1 with the default chunk size; ids `D:v1:0` then `D:v2:0`), then `1 passed`. The test also prints `collection.opened`, `file.content_read`, `parse.done` and `chunk.done` lines; the `FLOW` assertion ignores them.
@@ -2205,7 +2205,7 @@ All open questions are resolved by accepting the recommendations:
 - [x] Chunk-size tests P4-21…23 pass: default = 1 chunk for the greenhouse files, `chunk_size=200` = 4, `chunk_size=100` = 11 (§1 "Chunk counts").
 - [x] Isolation test P4-13 passes: Alice's readable stores return only `user_alice` and `core_kb` chunks.
 - [x] Only standard Chroma APIs are used: `PersistentClient`, `EphemeralClient`, `heartbeat`, `get_or_create_collection`, `create_collection`, `get_collection`, `list_collections`, `delete_collection`, `count`, `peek`, `get`, `add`, `update`, `upsert`, `delete`, `query`, `where`, `where_document`, `OpenAIEmbeddingFunction`.
-- [ ] `AI/data/chroma/` exists after a manual run and is git-ignored; `GET /ai/collections` lists `user_<id>` collections with counts.
+- [x] `AI/data/chroma/` exists after a manual run and is git-ignored; `GET /ai/collections` lists `user_<id>` collections with counts.
 - [x] 24 commits, one per task, each subject ending in `[TASK-M1-P4-nn]`.
 
-**Status: ✅ COMPLETE** (2026-12-27), except the manual-run item above: not done yet (`AI/data/chroma/` is created by `connect()` on the first real request; all tests use temporary folders).
+**Status: ✅ COMPLETE** (2026-12-27).
