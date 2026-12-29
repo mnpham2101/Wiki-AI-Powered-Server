@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 932" width="1400" height="932" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Phase 6: AI view of the RAG answer path</title>
+<desc>The frontend calls the backend, which calls POST /ai/rag/query. routes_rag.py calls answer_question() in chain.py, which uses retrieve(), the prompt module and the chat model, and returns an answer with sources.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+<rect width="1400" height="932" fill="#ffffff"/>
+<text x="24" y="34" font-size="20" font-weight="700" fill="#0f172a" text-anchor="start">Phase 6 AI view: the RAG answer path</text>
+<text x="24" y="56" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Green = new AI code in Phase 6. Orange = new backend code. Purple = new frontend code. Grey = built in earlier phases.</text>
+<rect x="24" y="130" width="190" height="100" rx="9" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6"/>
+<text x="36" y="152" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Frontend</text>
+<text x="36" y="172" font-size="12" font-weight="400" fill="#334155" text-anchor="start">ask.ts + chat wiring</text>
+<text x="36" y="189" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Approve button</text>
+<rect x="24" y="310" width="190" height="120" rx="9" fill="#ffedd5" stroke="#ea580c" stroke-width="1.6"/>
+<text x="36" y="332" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Backend :8001</text>
+<text x="36" y="352" font-size="12" font-weight="400" fill="#334155" text-anchor="start">POST /api/ask</text>
+<text x="36" y="369" font-size="12" font-weight="400" fill="#334155" text-anchor="start">AIClient.rag_query()</text>
+<text x="36" y="386" font-size="12" font-weight="400" fill="#334155" text-anchor="start">core embed on accept</text>
+<rect x="264" y="80" width="384" height="722" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="276" y="102" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">api/routes_rag.py</text>
+<rect x="280" y="120" width="352" height="122" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="292" y="142" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">RagQueryIn (BaseModel)</text>
+<text x="292" y="162" font-size="12" font-weight="400" fill="#334155" text-anchor="start">The request body, checked by FastAPI.</text>
+<text x="292" y="179" font-size="12" font-weight="400" fill="#334155" text-anchor="start">user_id: id pattern · question: 1–2000 chars</text>
+<text x="292" y="196" font-size="12" font-weight="400" fill="#334155" text-anchor="start">strategy: dense | sparse · k: 1–20 (default 4)</text>
+<text x="292" y="213" font-size="12" font-weight="400" fill="#334155" text-anchor="start">A bad body gets 422 before the route runs.</text>
+<rect x="280" y="286" width="352" height="122" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="292" y="308" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">@router.post("/rag/query") → rag_query()</text>
+<text x="292" y="328" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Receives llm, Chroma client and embedding</text>
+<text x="292" y="345" font-size="12" font-weight="400" fill="#334155" text-anchor="start">function through Depends.</text>
+<text x="292" y="362" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Calls answer_question().</text>
+<text x="292" y="379" font-size="12" font-weight="400" fill="#334155" text-anchor="start">ValueError → 400 · other errors → 502</text>
+<rect x="280" y="452" width="352" height="88" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="292" y="474" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">RagQueryOut (BaseModel)</text>
+<text x="292" y="494" font-size="12" font-weight="400" fill="#334155" text-anchor="start">The response model of the route.</text>
+<text x="292" y="511" font-size="12" font-weight="400" fill="#334155" text-anchor="start">answer: str · sources: list[SourceOut]</text>
+<text x="292" y="528" font-size="12" font-weight="400" fill="#334155" text-anchor="start">FastAPI validates the returned dict with it.</text>
+<rect x="280" y="584" width="352" height="105" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="292" y="606" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">SourceOut (BaseModel)</text>
+<text x="292" y="626" font-size="12" font-weight="400" fill="#334155" text-anchor="start">One retrieved chunk that was put in the prompt.</text>
+<text x="292" y="643" font-size="12" font-weight="400" fill="#334155" text-anchor="start">label (D1 / K1) · doc_id · version</text>
+<text x="292" y="660" font-size="12" font-weight="400" fill="#334155" text-anchor="start">source (filename) · chunk_index</text>
+<text x="292" y="677" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Lets the caller map a tag to a document.</text>
+<rect x="280" y="711" width="352" height="71" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="292" y="733" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">chat_model_dep()</text>
+<text x="292" y="753" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Dependency that returns get_chat_model(), so its</text>
+<text x="292" y="770" font-size="12" font-weight="400" fill="#334155" text-anchor="start">arguments do not become query parameters.</text>
+<path d="M456 242 L456 286" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M456 408 L456 452" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M456 584 L456 540" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="466" y="566" font-size="11" font-weight="400" fill="#334155" text-anchor="start">list item</text>
+<rect x="704" y="120" width="408" height="372" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="716" y="142" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">rag/chain.py</text>
+<text x="716" y="166.0" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Orchestrates retrieve → format → generate.</text>
+<text x="716" y="205.2" font-size="12" font-weight="400" fill="#334155" text-anchor="start"><tspan font-weight="700" fill="#0f172a">build_rag_chain(llm)</tspan></text>
+<text x="716" y="224.8" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Returns RAG_PROMPT | llm | StrOutputParser().</text>
+<text x="716" y="244.4" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Input: {context, question}. Output: plain str.</text>
+<text x="716" y="283.6" font-size="12" font-weight="400" fill="#334155" text-anchor="start"><tspan font-weight="700" fill="#0f172a">answer_question(user_id, question, strategy, k,</tspan></text>
+<text x="716" y="303.20000000000005" font-size="12" font-weight="400" fill="#334155" text-anchor="start"><tspan font-weight="700" fill="#0f172a">                llm, client, embedding_function)</tspan></text>
+<text x="716" y="322.8" font-size="12" font-weight="400" fill="#334155" text-anchor="start">a. calls retrieve() for the top-k chunks</text>
+<text x="716" y="342.4" font-size="12" font-weight="400" fill="#334155" text-anchor="start">b. no chunks → returns NOT_FOUND, no LLM call</text>
+<text x="716" y="362.0" font-size="12" font-weight="400" fill="#334155" text-anchor="start">c. format_context() → context text + sources</text>
+<text x="716" y="381.6" font-size="12" font-weight="400" fill="#334155" text-anchor="start">d. build_rag_chain(llm).invoke(...) → answer</text>
+<text x="716" y="401.20000000000005" font-size="12" font-weight="400" fill="#334155" text-anchor="start">e. returns {answer, sources}</text>
+<text x="716" y="440.40000000000003" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Logs rag.query, rag.context, rag.answer.</text>
+<text x="716" y="460.0" font-size="12" font-weight="400" fill="#334155" text-anchor="start">The question text is never logged.</text>
+<rect x="704" y="526" width="408" height="276" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="716" y="548" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">rag/prompt.py</text>
+<rect x="718" y="560" width="380" height="142" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="730" y="582" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">SYSTEM · HUMAN · RAG_PROMPT</text>
+<text x="730" y="602" font-size="12" font-weight="400" fill="#334155" text-anchor="start"><tspan font-weight="700" fill="#0f172a">SYSTEM</tspan>: the rules. Use only the context, cite</text>
+<text x="730" y="619" font-size="12" font-weight="400" fill="#334155" text-anchor="start">tags, else reply with the NOT_FOUND sentence.</text>
+<text x="730" y="636" font-size="12" font-weight="400" fill="#334155" text-anchor="start"><tspan font-weight="700" fill="#0f172a">HUMAN</tspan>: the data. {context}, {question}, then a</text>
+<text x="730" y="653" font-size="12" font-weight="400" fill="#334155" text-anchor="start">short reminder of the rules (rules first and last).</text>
+<text x="730" y="670" font-size="12" font-weight="400" fill="#334155" text-anchor="start"><tspan font-weight="700" fill="#0f172a">RAG_PROMPT</tspan>: ChatPromptTemplate that joins them</text>
+<text x="730" y="687" font-size="12" font-weight="400" fill="#334155" text-anchor="start">as a system message and a human message.</text>
+<rect x="718" y="712" width="380" height="78" rx="9" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="730" y="734" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">format_context(chunks)</text>
+<text x="730" y="754" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Tags chunks [D1] (user) or [K1] (core).</text>
+<text x="730" y="771" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Returns (context text, sources list).</text>
+<rect x="1160" y="120" width="216" height="112" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+<text x="1172" y="142" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">LLM gateway</text>
+<text x="1172" y="162" font-size="12" font-weight="400" fill="#334155" text-anchor="start">ChatOpenAI from</text>
+<text x="1172" y="179" font-size="12" font-weight="400" fill="#334155" text-anchor="start">get_chat_model()</text>
+<text x="1172" y="196" font-size="12" font-weight="400" fill="#334155" text-anchor="start">temperature 0</text>
+<text x="1172" y="213" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(Phase 1B)</text>
+<rect x="1160" y="340" width="216" height="130" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+<text x="1172" y="362" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">retrieve() · Phase 5</text>
+<text x="1172" y="382" font-size="12" font-weight="400" fill="#334155" text-anchor="start">retrieval/service.py</text>
+<text x="1172" y="399" font-size="12" font-weight="400" fill="#334155" text-anchor="start">dense or sparse search</text>
+<text x="1172" y="416" font-size="12" font-weight="400" fill="#334155" text-anchor="start">returns a list of</text>
+<text x="1172" y="433" font-size="12" font-weight="400" fill="#334155" text-anchor="start">RetrievedChunk</text>
+<rect x="1160" y="590" width="216" height="100" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+<text x="1172" y="612" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Chroma store</text>
+<text x="1172" y="632" font-size="12" font-weight="400" fill="#334155" text-anchor="start">user_&lt;user_id&gt;</text>
+<text x="1172" y="649" font-size="12" font-weight="400" fill="#334155" text-anchor="start">core_kb</text>
+<text x="1172" y="666" font-size="12" font-weight="400" fill="#334155" text-anchor="start">(Phase 4)</text>
+<path d="M119 230 L119 310" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<circle cx="119" cy="270" r="9" fill="#0f172a"/>
+<text x="119" y="274" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<path d="M214 347 L280 347" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<circle cx="247" cy="347" r="9" fill="#0f172a"/>
+<text x="247" y="351" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<path d="M632 347 L704 347" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<circle cx="668" cy="347" r="9" fill="#0f172a"/>
+<text x="668" y="351" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<path d="M1112 405 L1160 405" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<circle cx="1136" cy="405" r="9" fill="#0f172a"/>
+<text x="1136" y="409" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<path d="M1268 470 L1268 590" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="1278" y="534" font-size="11" font-weight="400" fill="#334155" text-anchor="start">query / get</text>
+<path d="M908 492 L908 526" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<circle cx="880" cy="509" r="9" fill="#0f172a"/>
+<text x="880" y="513" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+<text x="920" y="513" font-size="11" font-weight="400" fill="#334155" text-anchor="start">RAG_PROMPT, format_context, NOT_FOUND</text>
+<path d="M1112 176 L1160 176" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<circle cx="1136" cy="176" r="9" fill="#0f172a"/>
+<text x="1136" y="180" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">6</text>
+<path d="M280 496 L240 496 L240 400 L214 400" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+<circle cx="240" cy="450" r="9" fill="#0f172a"/>
+<text x="240" y="454" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">7</text>
+<path d="M119 430 L119 830 L1268 830 L1268 690" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<text x="132" y="822" font-size="11" font-weight="400" fill="#334155" text-anchor="start">curator accepts a document → embedded into core_kb (through the Phase 4 embed route)</text>
+<text x="24" y="862" font-size="12" font-weight="400" fill="#334155" text-anchor="start">1 the UI posts the question.  2 the backend sends POST /ai/rag/query with the caller's user_id.  3 the route calls answer_question().  4 retrieve() returns the chunks.</text>
+<text x="24" y="882" font-size="12" font-weight="400" fill="#334155" text-anchor="start">5 the chunks are tagged and placed in the prompt.  6 build_rag_chain(llm).invoke() calls the model.  7 {answer, sources} goes back as RagQueryOut.</text>
+<rect x="24" y="902" width="16" height="12" rx="3" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+<text x="46" y="913" font-size="11" font-weight="400" fill="#334155" text-anchor="start">new in Phase 6: AI</text>
+<rect x="200" y="902" width="16" height="12" rx="3" fill="#ffedd5" stroke="#ea580c" stroke-width="1.6"/>
+<text x="222" y="913" font-size="11" font-weight="400" fill="#334155" text-anchor="start">new in Phase 6: backend</text>
+<rect x="420" y="902" width="16" height="12" rx="3" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6"/>
+<text x="442" y="913" font-size="11" font-weight="400" fill="#334155" text-anchor="start">new in Phase 6: frontend</text>
+<rect x="640" y="902" width="16" height="12" rx="3" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+<text x="662" y="913" font-size="11" font-weight="400" fill="#334155" text-anchor="start">earlier phase (context only)</text>
+</svg>

@@ -14,13 +14,14 @@ Phase 6 connects all the earlier phases into the two Milestone 1 use cases:
 - **M1-R18, UC-1.** A user uploads a document, approves it for embedding, asks a question, and the answer contains the facts from **v1**.
 - **M1-R19, UC-2.** The user replaces the document with v2, approves it again, and asks the **same** question. The answer contains the **v2** facts and none of the v1 facts. The vector store holds only v2 chunks for that `doc_id`, and the v1 file is archived on disk.
 
-Phase 6 adds five pieces:
+Phase 6 adds six pieces:
 
 1. A basic RAG chain in the AI service (`AI/ai_service/rag/`). It retrieves with Phase 5, tags each chunk `[D1]` (user document) or `[K1]` (core knowledge), runs the course LCEL chain `prompt | llm | StrOutputParser()`, and returns `{answer, sources}`.
 2. `POST /ai/rag/query` (AI service) and `POST /api/ask` (backend proxy through `ai_client`).
 3. **Core-KB embedding on curator accept.** When a knowledge curator accepts a document (P1A curation), the backend embeds it into `core_kb`, so every user can retrieve it (P6-16, P6-17).
 4. Cross-service integration tests in `AI-Harness/integration_tests/`. Both FastAPI apps run in the same process and call each other through TestClients. Offline variants use fakes; `@pytest.mark.live` variants use the real LLM. There is also a demo script that runs against the live services.
 5. Two small frontend tasks: the prompt panel calls `POST /api/ask`, and MaterialsTab gets an **Approve for embedding** button.
+6. **Structured RAG guardrails via ChatPromptTemplate.** The RAG prompt uses `ChatPromptTemplate.from_messages()` with a system message that enforces strict hallucination prevention: use only context facts, cite sources with tags like `[D1]` or `[K1]`, and reply with the fixed "I don't know" message if the answer is not in the provided context. This builds on P1B's basic system prompts, evolving them into RAG-specific controls for retrieval-augmented queries.
 
 ### Core RAG concepts used
 
@@ -33,9 +34,103 @@ Phase 6 adds five pieces:
 | Full RAG: `ChatOpenAI`, `ChatPromptTemplate`, `StrOutputParser` | — |
 | Put important instructions at the start and the end; ask for citations; allow "I don't know" | rules in the system message, plus a short reminder after the question |
 
-> **Why retrieval runs before the chain.** Embedding a retriever inside the LCEL chain dict `{"context": retriever, "question": RunnablePassthrough()}` would prevent returning the retrieved `Document`s separately for `sources` (AI-08). Phase 6 therefore calls Phase 5 `retrieve()` once, formats the context, and invokes the chain with `{"context": str, "question": str}`. The chain then applies `prompt`, `llm`, and `StrOutputParser` as normal. No advanced APIs like `RunnableLambda` or `with_structured_output` are needed.
->
-> **AI-06 is kept basic for M1.** The answer is plain text with inline `[Dn]`/`[Kn]` tags plus a structured `sources[]` list. The Pydantic `AnswerModel` with `.with_structured_output` is deferred to a later milestone.
+**The problem: Naive approach (embedding retriever in chain).**
+
+If you embed the retriever directly in the LCEL chain, document metadata is lost:
+
+```python
+# ❌ NAIVE: Retriever embedded in chain
+retriever = ...  # returns list[Document]
+llm = ChatOpenAI(model="gpt-4o-mini")
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "Answer using the context."),
+    ("human", "Context:\n{context}\n\nQuestion: {question}")
+])
+
+# ⚠️ Chain embeds retriever directly
+chain = {
+    "context": retriever,  # Returns Document objects
+    "question": RunnablePassthrough()
+} | prompt | llm | StrOutputParser()
+
+result = chain.invoke({"question": "What is the warranty?"})
+print(result)
+# Output: "The warranty covers parts and labor for 24 months."
+# Problem: Just a string—no way to cite [D1], [K1], etc.
+```
+
+**Why this fails for [AI-08: Citation Quality Enforcement](../../requirements/3.%20requirements_AI_lvl2.md#ai-08--citation-quality-enforcement):**
+
+- The retriever returns `Document` objects with metadata: `doc_id`, `version`, `section`, `chunk_index`.
+- When the chain coerces `Document` → string for the prompt, **metadata is discarded**.
+- The LLM generates an answer, then `StrOutputParser()` extracts only the text.
+- **Result:** You have only the final answer text but cannot:
+  - Know which document each fact came from
+  - Tag citations as `[D1]`, `[K1]`, etc.
+  - Return a structured `sources[]` list for the UI
+  - Validate citations against retrieved sources (AI-08 enforcement)
+  - Regenerate the answer if citations are invalid
+
+**The solution: Retrieval before chain**
+
+```python
+# ✅ PHASE 6: Retrieve first, format context, then chain
+
+# Step 1: Retrieve and keep metadata
+chunks = retrieve(user_id="alice", query="What is the warranty?", k=4)
+# Returns: list[RetrievedChunk] with .content and .metadata
+# Example metadata:
+# {
+#   "doc_id": "doc_warranty", "version": 1, "source": "warranty.pdf",
+#   "section": "Coverage", "owner_type": "user"
+# }
+
+# Step 2: Format context with tags and extract source metadata
+context_text, sources = format_context(chunks)
+# context_text: "[D1] source=warranty.pdf version=1 section=Coverage\nThe warranty covers parts..."
+# sources: [{"label": "D1", "doc_id": "doc_warranty", "version": 1, ...}]
+
+# Step 3: Build chain WITHOUT retriever
+llm = ChatOpenAI(model="gpt-4o-mini")
+chain = RAG_PROMPT | llm | StrOutputParser()
+
+# Step 4: Invoke with pre-formatted strings (not Document objects)
+answer_text = chain.invoke({
+    "context": context_text,
+    "question": "What is the warranty?"
+})
+# answer_text: "The warranty covers parts and labor for 24 months [D1]. ..."
+
+# Step 5: Return structured result with sources retained
+result = {
+    "answer": answer_text,
+    "sources": sources  # ✅ Full metadata preserved for validation
+}
+# Now you can:
+# - Validate that cited tags [D1] exist in sources
+# - Show source attribution in the UI with document info
+# - Regenerate if citations don't match retrieved sources (AI-08)
+```
+
+**Key differences:**
+
+| Step | Naive Approach | Phase 6 Approach |
+|---|---|---|
+| 1. Retrieval | Retriever embedded in chain | Called separately, metadata retained |
+| 2. Context passing | Document objects → coerced to string | Pre-formatted string with tags |
+| 3. Chain execution | Loses metadata during coercion | Works with clean strings, no coercion |
+| 4. Output | Just answer text | Answer + sources metadata |
+| 5. AI-08 support | ❌ Impossible | ✅ Enabled |
+
+- Embedding a retriever inside the LCEL chain dict would prevent returning the retrieved `Document`s separately for sources (needed for [AI-08: Citation Quality Enforcement](../../requirements/3.%20requirements_AI_lvl2.md#ai-08--citation-quality-enforcement)).
+- Phase 6 therefore calls Phase 5 `retrieve()` once, formats the context, and invokes the chain with `{"context": str, "question": str}`.
+- The chain then applies `prompt`, `llm`, and `StrOutputParser` as normal.
+- No advanced APIs like `RunnableLambda` or `with_structured_output` are needed.
+
+**[AI-06: Structured Answer Template](../../requirements/3.%20requirements_AI_lvl2.md#ai-06--structured-answer-template) is kept basic for M1.**
+- The answer is plain text with inline `[Dn]`/`[Kn]` tags plus a structured `sources[]` list.
+- Full structured output with a Pydantic `AnswerModel` and `.with_structured_output()` is deferred to a later milestone.
+- M1 focuses on basic guardrails and citation support; M2+ will enforce formal answer schemas.
 
 ### Inputs from other phases
 
