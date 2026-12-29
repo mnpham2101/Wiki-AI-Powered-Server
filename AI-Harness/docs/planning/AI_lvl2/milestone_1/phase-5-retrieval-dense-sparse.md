@@ -136,7 +136,13 @@ The chunks are pre-chunked JSON, so Phase 5 tests do not depend on the Phase 2 p
 | Strategy | `score` | Range | Comparable across user + core? |
 |---|---|---|---|
 | dense | `1 − distance` on a cosine-space collection = cosine similarity | −1 … 1 (≈ 0 … 1 in practice), higher is better | Yes: same embedding function for both collections |
-| sparse | BM25 score from the retriever's own `BM25Okapi` | usually > 0 (can be ≤ 0 on a 1–2 chunk scope), unbounded, higher is better | Yes: **one** BM25 index is built over user + core together, so IDF is shared |
+| sparse | BM25 score from the retriever's own `BM25Okapi` | usually > 0 (can be ≤ 0 on a 1–2 chunk scope), unbounded, higher is better | Yes: see below |
+
+**Sparse scoring fairness across collections:**
+- One combined BM25 index built over user + core documents together (not separate indices)
+- IDF (Inverse Document Frequency) calculated once across all in-scope chunks
+- Result: a word's importance is consistent whether found in user docs or core KB
+- Scores are directly comparable because they share the same IDF values
 
 Scores are rounded to 4 decimals. Ties are broken by `chunk_id` so the order is reproducible. Dense always returns up to `k` nearest neighbours, even weak ones. Sparse returns only chunks that share at least one token with the query (their BM25 score is usually, but not always, above 0; see P5-04). P6 decides what to do with weak dense hits.
 
