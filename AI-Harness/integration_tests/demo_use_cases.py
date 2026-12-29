@@ -1,7 +1,7 @@
 """UC-1 then UC-2 against running services (backend :8001, AI :8002).
 
-Run from AI-Harness/ with both services started:
-    .\\.venv\\Scripts\\python integration_tests\\demo_use_cases.py --user uc_demo --strategy dense
+Run from AI-Harness/ with the virtual environment active and both services started:
+    python integration_tests/demo_use_cases.py --user uc_demo --strategy dense
 """
 import argparse
 import json

@@ -45,23 +45,32 @@ For full setup instructions and troubleshooting, see [AI-Harness/README.md](AI-H
 **Step 1:** One-time setup (virtual environment, packages, npm)
 - See [AI-Harness/README.md#setup--one-time-per-machine](AI-Harness/README.md#setup--one-time-per-machine)
 
-**Step 2:** Start three services in separate terminals from the `AI-Harness` folder
+**Step 2:** Make sure each new terminal shows `(.venv)` in the prompt. VS Code terminals do this for you. In any other terminal, activate it from the `AI-Harness` folder:
+
+```bash
+.\.venv\Scripts\Activate.ps1      # Windows PowerShell
+source .venv/bin/activate         # macOS / Linux
+```
+
+Details, other shells and errors: [AI-Harness/README.md#activate-the-virtual-environment](AI-Harness/README.md#activate-the-virtual-environment).
+
+**Then start three services** in separate terminals, each from the `AI-Harness` folder
 
 **Terminal 1 — Backend (port 8001)**
 ```bash
-cd AI-Harness/backend
-python run_backend.py          # Windows: python .\run_backend.py
+cd backend
+python run_backend.py
 ```
 
 **Terminal 2 — AI Service (port 8002)**
 ```bash
-cd AI-Harness/AI
-python run_ai.py               # Windows: python .\run_ai.py
+cd AI
+python run_ai.py
 ```
 
 **Terminal 3 — Frontend (port 5174)**
 ```bash
-cd AI-Harness/frontend/lvl2
+cd frontend/lvl2
 npm run dev
 ```
 

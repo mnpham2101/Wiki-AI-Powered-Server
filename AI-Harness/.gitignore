@@ -28,3 +28,6 @@ tmp/
 
 # Large binary assets
 *.mp4
+
+# Data folder used by the manual test guides
+manual-test-data/

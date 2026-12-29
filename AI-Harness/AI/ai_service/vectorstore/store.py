@@ -53,6 +53,9 @@ class UserDocumentStore:
         )
         log.info("event=embedding.added collection=%s doc_id=%s version=%d chunks=%d",
                  self.name, doc_id, version, len(ids))
+        for item_id, c in zip(ids, chunks):
+            log.info('event=embedding.chunk id=%s chars=%d preview="%s"',
+                     item_id, len(c.page_content), " ".join(c.page_content.split())[:80])
         return ids
 
     def get_document(self, doc_id: str) -> dict:

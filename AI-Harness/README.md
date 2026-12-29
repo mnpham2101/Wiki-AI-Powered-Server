@@ -147,92 +147,81 @@ python3 -m venv .venv
 npm install --prefix frontend/lvl2
 ```
 
-**All platforms (from AI-Harness/):**
+You only repeat the `pip install` step when `requirements.txt` changes. The `npm install` step only when `frontend/lvl2/package.json` changes.
+
+### Activate the virtual environment
+
+`python` must mean the project's Python, `AI-Harness/.venv`. The prompt then starts with `(.venv)`.
+
+**VS Code (nothing to type).** Open the repository root folder with the Python extension installed. The committed [.vscode/settings.json](../.vscode/settings.json) points VS Code at `AI-Harness/.venv`, and each **new** terminal activates it. If the prompt has no `(.venv)`, open the Command Palette → **Python: Select Interpreter** → pick `AI-Harness/.venv` once, then open a new terminal.
+
+**Any other terminal.** Activate once in each new terminal, from the `AI-Harness` folder:
+
+| Terminal | Command |
+|---|---|
+| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+| Windows Command Prompt | `.venv\Scripts\activate.bat` |
+| Git Bash on Windows | `source .venv/Scripts/activate` |
+| macOS / Linux | `source .venv/bin/activate` |
+
+- **PowerShell says "running scripts is disabled on this system":** run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then try again.
+- **Check:** `python -c "import sys; print(sys.prefix)"` prints a path ending in `.venv`.
+
+### Check the LLM keys
+
+[AI/scripts/check_llm_key.py](AI/scripts/check_llm_key.py) is a smoke test: it sends one small chat request and one embedding request to `LLM_BASE_URL` with the keys in `.env`. It never prints a key. No service needs to be running. Run it after you create or change `.env`, and before any test that calls the gateway.
+
+From the `AI-Harness` folder, with the virtual environment active:
+
 ```bash
-# Create virtual environment
-python3 -m venv .venv
-
-# Activate it (optional for the following commands, since we call it directly)
-# Windows: .\.venv\Scripts\activate.ps1
-# macOS/Linux: source .venv/bin/activate
-
-# Install Python dependencies
-# Windows: .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt -r AI\requirements.txt
-# macOS/Linux: .venv/bin/python -m pip install -r backend/requirements.txt -r AI/requirements.txt
-
-# Install frontend dependencies
-npm install --prefix frontend/lvl2
+cd AI
+python -m scripts.check_llm_key
 ```
 
-Activating the venv is optional. The run commands below call `.venv\Scripts\python.exe` (or `.venv/bin/python`) directly, so they work in any terminal. If you do want the shell to use it, run `.\.venv\Scripts\Activate.ps1` (Windows) or `source .venv/bin/activate` (macOS / Linux) first. Editors such as VS Code can also activate it for you, which is why `(.venv)` may already show in your prompt.
+Expected, with exit code 0:
 
-You only repeat the `pip install` step when `requirements.txt` changes. The `npm install` step only when `frontend/lvl2/package.json` changes.
+```
+chat:      OK  model=gpt-4o-mini reply='OK'
+embedding: OK  model=text-embedding-3-small dims=1536
+```
+
+A `FAILED` line names the error: `AuthenticationError` means a wrong key, `PermissionDeniedError` usually means the two keys are swapped, `APIConnectionError` means `LLM_BASE_URL` is unreachable.
 
 ### Start the services — three terminals
 
-Open three terminals. Each one starts from the `AI-Harness` folder. Start the backend and the AI service first, then the frontend. Stop any service with `Ctrl+C` in its terminal.
+Open three terminals. Each one starts from the `AI-Harness` folder; the first two need the [virtual environment](#activate-the-virtual-environment). Start the backend and the AI service first, then the frontend. Stop any service with `Ctrl+C` in its terminal.
 
 **Terminal 1: Backend (port 8001)**
 
-Windows (PowerShell):
-```powershell
-cd AI-Harness\backend
-..\.venv\Scripts\python.exe run_backend.py
-```
-
-macOS / Linux (Bash):
 ```bash
-cd AI-Harness/backend
-../.venv/bin/python run_backend.py
+cd backend
+python run_backend.py
 ```
 
 Ready when you see `Application startup complete` and `Uvicorn running on http://127.0.0.1:8001`.
 
 **Terminal 2: AI service (port 8002)**
 
-Windows (PowerShell):
-```powershell
-cd AI-Harness\AI
-..\.venv\Scripts\python.exe run_ai.py
-```
-
-macOS / Linux (Bash):
 ```bash
-cd AI-Harness/AI
-../.venv/bin/python run_ai.py
+cd AI
+python run_ai.py
 ```
 
 Ready when you see `Application startup complete` and `Uvicorn running on http://127.0.0.1:8002`.
 
 **Terminal 3: Frontend (port 5174)**
 
-Windows (PowerShell):
-```powershell
-cd AI-Harness\frontend\lvl2
-npm run dev
-```
-
-macOS / Linux (Bash):
 ```bash
-cd AI-Harness/frontend/lvl2
+cd frontend/lvl2
 npm run dev
 ```
 
 Ready when you see `VITE ready in ... ms` and `Local: http://localhost:5174/`. Then open **http://localhost:5174** in your browser.
 
-**Check that the services answer** (optional, from any terminal):
+**Check that the services answer** (optional): open these two addresses in the browser.
 
-Using `curl`:
-```bash
-curl http://127.0.0.1:8001/api/health   # backend: {"status":"ok","service":"backend"}
-curl http://127.0.0.1:8002/ai/health    # AI service: {"status":"ok","service":"ai",...}
-```
-
-Windows (PowerShell):
-```powershell
-Invoke-RestMethod http://127.0.0.1:8001/api/health
-Invoke-RestMethod http://127.0.0.1:8002/ai/health
-```
+- `http://127.0.0.1:8001/api/health` shows `{"status":"ok","service":"backend"}`
+- `http://127.0.0.1:8002/ai/health` shows `{"status":"ok","service":"ai",...}`
 
 If a port is already in use, change it in `AI-Harness/.env` (see Environment Setup). Keep `VITE_API_BASE_URL` equal to the backend port.
 
@@ -284,11 +273,7 @@ event=user.seeded user=curator role=knowledge_curator workspace=...
 
 The `user.seeded` lines appear only when an account is created.
 
-**Environment variable overrides:**
-- **Windows (PowerShell):** A variable set in the shell (`$env:SQLITE_PATH = "..."`) overrides `.env` for that terminal only. Clear it with `Remove-Item Env:SQLITE_PATH, Env:SEED_ADMIN_ID, Env:KNOWLEDGE_ROOT`.
-- **macOS/Linux (Bash):** A variable set in the shell (`export SQLITE_PATH="..."`) overrides `.env` for that terminal only. Clear it with `unset SQLITE_PATH SEED_ADMIN_ID KNOWLEDGE_ROOT`.
-
-If sign-in says a default user does not exist, check the `path=` in the backend log and verify it matches your `.env` settings. Environment variables take precedence over `.env`.
+A variable set in the shell overrides `.env` for that terminal only. If sign-in says a default user does not exist, open a new terminal and compare the `path=` in the backend log with `SQLITE_PATH` in `.env`.
 
 - To start with a clean database, stop the backend and delete the file. The next start recreates the default accounts.
 - Uploaded files are stored under `Knowledge/User-Workspace/<user id>/`. The database and these folders are git-ignored.
@@ -297,31 +282,13 @@ If sign-in says a default user does not exist, check the `path=` in the backend 
 
 ## Check That Chat Works
 
-With all three services running, open **http://localhost:5174**, sign in as `admin`, and send a prompt. To test without the browser:
-
-**Using curl (Unix/Linux/macOS):**
-```bash
-curl -s -X POST http://127.0.0.1:8001/api/chat \
-  -H "X-User-Id: admin" -H "Content-Type: application/json" \
-  -d '{"message":"In one sentence, what does a wiki do?"}'
-```
-
-**Windows (PowerShell):**
-```powershell
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8001/api/chat `
-  -Headers @{ "X-User-Id" = "admin" } -ContentType "application/json" `
-  -Body '{"message":"In one sentence, what does a wiki do?"}'
-```
-
-The answer has a `session_id` and a `reply`. Send the `session_id` back to continue the same conversation. The three terminals show:
+With all three services running, open **http://localhost:5174**, sign in, and ask a question about a document you have approved for embedding (**Profile → Materials**). With no indexed documents the answer is `I don't know based on the provided documents.` and the model is not called. The terminals show:
 
 | Terminal | Expected line |
 |---|---|
-| Frontend | `[api] <- POST /api/chat 200 ...ms` |
-| Backend | `event=ai.chat.proxied user=admin session=<id> turns=1` |
-| AI service | `event=chat.turn session=<id> turn=1 messages=3` |
-
-The full step-by-step check, with the expected log of every terminal, is in [phase-1b-fix-frontend-chat.md](docs/planning/AI_lvl2/milestone_1/phase-1b-fix-frontend-chat.md#6-manual-verification-three-terminals-and-the-browser).
+| Frontend | `[api] <- POST /api/ask 200 ...ms` |
+| Backend | `event=ask.answered user=<id> sources=<n>` |
+| AI service | `event=rag.answer user=<id> sources=<n> ...` |
 
 ### Troubleshooting
 
@@ -415,6 +382,7 @@ AI-Harness/
 │   │   ├── config.py     # AISettings from .env (LLM keys, models)
 │   │   ├── llm/          # LLM client, chat, embeddings (Phase 1B+)
 │   │   └── logging_setup.py
+│   ├── scripts/          # check_llm_key.py (LLM key smoke test)
 │   ├── tests/            # Pytest suite
 │   ├── requirements.txt
 │   ├── pytest.ini

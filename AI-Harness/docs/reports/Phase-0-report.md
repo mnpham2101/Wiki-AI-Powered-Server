@@ -148,11 +148,7 @@ cd backend
 
 **Verify LLM keys:**
 
-```powershell
-cd AI
-..\.venv\Scripts\python -m scripts.check_llm_key
-# Output: chat OK, embedding OK
-```
+The reusable smoke test [check_llm_key.py](../../AI/scripts/check_llm_key.py) checks the chat key and the embedding key. How to run it and read its output: [AI-Harness/README.md → Check the LLM keys](../../README.md#check-the-llm-keys).
 
 ## What's Ready for Phase 1
 

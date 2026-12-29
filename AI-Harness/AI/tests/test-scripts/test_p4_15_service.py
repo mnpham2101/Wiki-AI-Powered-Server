@@ -49,6 +49,18 @@ def test_uc1_then_uc2(chroma_client, fake_ef, backend, asset_bytes, caplog):
     assert seq == EVENTS + EVENTS
 
 
+def test_each_stored_chunk_is_logged_with_size_and_preview(chroma_client, fake_ef, backend, caplog):
+    caplog.set_level("INFO")
+    svc = EmbeddingService(chroma_client, fake_ef, backend)
+    svc.embed_document("user", "alice", "D1", 1, "greenhouse-policy.md")
+    items = svc.collection_items("user_alice", "D1")
+    lines = [r.getMessage() for r in caplog.records if "event=embedding.chunk " in r.getMessage()]
+    assert len(lines) == len(items["ids"])
+    for chunk_id, text in zip(items["ids"], items["documents"]):
+        preview = " ".join(text.split())[:80]
+        assert f'event=embedding.chunk id={chunk_id} chars={len(text)} preview="{preview}"' in lines
+
+
 P2_ASSETS = Path(__file__).resolve().parents[1] / "test-assets" / "p2-parsers"
 
 
