@@ -144,7 +144,12 @@ The chunks are pre-chunked JSON, so Phase 5 tests do not depend on the Phase 2 p
 - Result: a word's importance is consistent whether found in user docs or core KB
 - Scores are directly comparable because they share the same IDF values
 
-Scores are rounded to 4 decimals. Ties are broken by `chunk_id` so the order is reproducible. Dense always returns up to `k` nearest neighbours, even weak ones. Sparse returns only chunks that share at least one token with the query (their BM25 score is usually, but not always, above 0; see P5-04). P6 decides what to do with weak dense hits.
+**Score handling:**
+- Scores rounded to 4 decimals
+- Ties broken by `chunk_id` for reproducible ordering
+- **Dense:** always returns up to `k` nearest neighbours, even weak ones
+- **Sparse:** returns only chunks that share at least one token with query (BM25 score usually, but not always, > 0; see P5-04)
+- **P6:** decides what to do with weak dense hits
 
 ### 2.5 APIs beyond the notes (flagged)
 
