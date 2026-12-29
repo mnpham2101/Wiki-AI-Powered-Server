@@ -2,20 +2,22 @@
 
 ## Objective
 
-One controlled, curated knowledge platform with an AI harness that can be shipped on its own. It aims to answer user questions based on:
+A controlled, curated knowledge platform with an AI harness that answers user questions based on:
 
-- **Uploaded documents** — processed and indexed by the AI harness, private to the user who uploaded them.
-- **Curated knowledge base** — reviewed documents stored in the `Knowledge/` folder, available to all users' queries by default.
+- **Uploaded documents** — indexed privately by user; isolated from other users
+- **Curated knowledge base** — reviewed documents in `Knowledge/Core-KB/`; shared with all users
 
-To prevent hallucination, the AI should return "no information found" when neither the uploaded documents nor the knowledge base contain a relevant answer.
+**Key design principle:** Prevent hallucination by returning "no information found" when neither the uploaded documents nor the knowledge base contain a relevant answer.
 
-For the detailed goals, their status and a comparison with Jira, Confluence, NotebookLM and Notion, see [Project Goals and Comparison](AI-Harness/docs/requirements/0.%20project_goals_and_comparison.md). The current milestone is described in the [Milestone 2 plan](AI-Harness/docs/planning/AI_lvl2/milestone_2/README.md).
+For detailed goals and comparisons with Jira, Confluence, NotebookLM, and Notion, see [Project Goals and Comparison](AI-Harness/docs/requirements/0.%20project_goals_and_comparison.md).
 
-Additional objectives:
+**Current status:** Milestone 1 — Document upload, curation workflow, isolated retrieval, and basic RAG answering. See [Milestone 1 plan](AI-Harness/docs/planning/AI_lvl2/milestone_1/README.md).
 
-- **Daily tips & suggested reads** — AI generates tips of the day and short articles reworded from the knowledge base and human-approved documents, presented as suggested reading on the front page.
-- **Consistent answer style** — AI responds with a defined structure and tone, trained to deliver concise, accurate, and well-explained engineering knowledge.
-- **Server-hosted, scalable** — runs on a server with the capacity to support up to 1,000 concurrent users.
+**Future objectives** (Milestone 2+):
+
+- Daily tips & suggested reads from the knowledge base
+- Consistent AI answer style (structure, tone, terminology)
+- Server scalability for 1,000+ concurrent users
 
 ## Repository structure
 
@@ -29,56 +31,68 @@ For internal implementation details of the AI harness, see [AI-Harness/README.md
 
 ## Usage
 
-**Prerequisites:**
+### Prerequisites
 
-- Internet connection (LLM calls go to Google Gemini / OpenAI cloud APIs)
-- Valid API key from [Google AI Studio](https://aistudio.google.com) or [OpenAI](https://platform.openai.com)
+- **Python 3.12** and **Node.js 18+** (see [AI-Harness/README.md#prerequisites](AI-Harness/README.md#prerequisites) for download links and package manager options)
+- Internet connection (LLM calls to OpenAI APIs)
+- Valid OpenAI API key from [platform.openai.com](https://platform.openai.com)
 - `AI-Harness/.env` configured with your key (copy from `AI-Harness/.env.example`)
 
-For full setup instructions, environment file format, and API reference, see [AI-Harness/README.md](AI-Harness/README.md).
+For full setup instructions and troubleshooting, see [AI-Harness/README.md](AI-Harness/README.md).
 
-The first run on a machine needs one-time setup (virtual environment, packages, `npm install`), described in [AI-Harness/README.md](AI-Harness/README.md#setup--one-time-per-machine).
+### Quick Start
 
-**Start the three services**, each in its own terminal from the `AI-Harness` folder:
+**Step 1:** One-time setup (virtual environment, packages, npm)
+- See [AI-Harness/README.md#setup--one-time-per-machine](AI-Harness/README.md#setup--one-time-per-machine)
 
-```powershell
-# Terminal 1: backend (port 8001)
-cd AI-Harness\backend
-..\.venv\Scripts\python.exe run_backend.py
+**Step 2:** Start three services in separate terminals from the `AI-Harness` folder
 
-# Terminal 2: AI service (port 8002)
-cd AI-Harness\AI
-..\.venv\Scripts\python.exe run_ai.py
+**Terminal 1 — Backend (port 8001)**
+```bash
+cd AI-Harness/backend
+python run_backend.py          # Windows: python .\run_backend.py
+```
 
-# Terminal 3: frontend (port 5174)
-cd AI-Harness\frontend\lvl2
+**Terminal 2 — AI Service (port 8002)**
+```bash
+cd AI-Harness/AI
+python run_ai.py               # Windows: python .\run_ai.py
+```
+
+**Terminal 3 — Frontend (port 5174)**
+```bash
+cd AI-Harness/frontend/lvl2
 npm run dev
 ```
 
-Then open **http://localhost:`<VITE_DEV_PORT>`/** in your browser. The port is set by `VITE_DEV_PORT` in `AI-Harness/.env` (default `5174`). On Mac/Linux, replace `..\.venv\Scripts\python.exe` with `../.venv/bin/python`.
+**Step 3:** Open browser and sign in
+- Go to **http://localhost:5174** (or the `VITE_DEV_PORT` set in `.env`)
+- Sign in with one of the mock accounts below
 
 ## User Roles & Privileges
 
-The AI Harness supports role-based access with five user types — each with different permissions for querying, uploading, reviewing, and administration.
+Five role-based access levels, each with different permissions:
 
-**Who can do what:**
-
-- **system_admin**: Full platform control — user management, AI guardrails, token budgets, system monitoring
-- **workspace_admin**: Manage team members, view workspace statistics
-- **knowledge_curator**: Review/approve user documents into core knowledge base, and manages daily tips or article written from core knowledge base
-- **editor**: Upload personal documents for AI knowledge, full query and chat access, see token usage
-- **viewer**: Query AI and browse knowledge base only (read-only, no uploads)
+| Role | Permissions |
+|------|-------------|
+| **system_admin** | User management, system monitoring, AI guardrails |
+| **workspace_admin** | Team member management, workspace statistics |
+| **knowledge_curator** | Review and approve documents into core knowledge base |
+| **editor** | Upload personal documents, query AI, see token usage |
+| **viewer** | Query AI and browse knowledge base (read-only) |
 
 ## Mock Accounts for Testing
 
-Use these credentials for local development and testing:
+Use these credentials for local development and testing. **No password verification yet** — just enter the user ID to sign in:
 
-| Email | Password | Role | Purpose |
-|-------|----------|------|---------|
-| admin@wiki.local | admin123 | system_admin | Full platform access, user management |
-| wsadmin@wiki.local | admin123 | workspace_admin | Workspace management, team oversight |
-| editor@wiki.local | editor123 | editor | Document uploads and queries |
-| viewer@wiki.local | viewer123 | viewer | Read-only access to queries |
+| User ID | Role | Purpose |
+|---------|------|---------|
+| `admin` | system_admin | Full platform access, user management |
+| `curator` | knowledge_curator | Document review and approval |
+| `editor` | editor | Document uploads and queries |
+| `viewer` | viewer | Read-only query access |
+
+The backend creates these accounts automatically on first run. You can add more users via the admin panel.
 
 ## Credits
 

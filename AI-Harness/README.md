@@ -63,11 +63,74 @@ Change port numbers only if they conflict with other services. `VITE_API_BASE_UR
 
 ### Prerequisites
 
-- **Python 3.12** (backend and AI service), available as `python` on your PATH
-- **Node.js 18+** (frontend)
+#### Python 3.12
+
+**Option 1: GUI installer (all platforms)**
+- [Download Python 3.12](https://www.python.org/downloads/)
+- Run the installer and check **"Add python.exe to PATH"**
+- Verify: `python --version` should print `Python 3.12.x`
+
+**Option 2: Package manager (faster if already installed)**
+- **Windows (Chocolatey):** `choco install python`
+- **macOS (Homebrew):** `brew install python@3.12`
+- **Linux (Ubuntu/Debian):** `sudo apt-get install python3.12 python3.12-venv`
+- **Linux (Fedora/RHEL):** `sudo dnf install python3.12`
+
+#### Node.js 18+ (includes npm)
+
+**Option 1: GUI installer (all platforms) — Recommended for first-time setup**
+- [Download Node.js LTS](https://nodejs.org/) (18.x or 20.x)
+- Run the installer (Windows/macOS) or follow the guide (Linux)
+- Verify in a **new terminal:** `node --version` and `npm --version`
+
+**Option 2: Package manager (faster if already installed)**
+- **Windows (Chocolatey):** `choco install nodejs` or `choco install nodejs-lts`
+- **Windows (Windows Package Manager):** `winget install OpenJS.NodeJS`
+- **macOS (Homebrew):** `brew install node`
+- **Linux (Ubuntu/Debian):** `sudo apt-get install nodejs npm`
+- **Linux (Fedora/RHEL):** `sudo dnf install nodejs npm`
+- **Linux (Arch):** `sudo pacman -S nodejs npm`
+
+Then verify in a **new terminal:** `node --version` and `npm --version`
+
+> **Important:** After installing Node.js, **open a new terminal window/tab** before running `npm install`. The installer updates your PATH, but existing terminals don't see the change until restarted.
+
+#### Configuration file
+
 - The `AI-Harness/.env` file from [Environment Setup](#environment-setup) above
 
 ### Setup — One-time per machine
+
+#### Quick Install (if you have package managers)
+
+**Windows (PowerShell with Chocolatey):**
+```powershell
+choco install python nodejs
+cd AI-Harness
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt -r AI\requirements.txt
+npm install --prefix frontend\lvl2
+```
+
+**macOS (with Homebrew):**
+```bash
+brew install python@3.12 node
+cd AI-Harness
+python3 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.txt -r AI/requirements.txt
+npm install --prefix frontend/lvl2
+```
+
+**Linux (Ubuntu/Debian):**
+```bash
+sudo apt-get update && sudo apt-get install -y python3.12 python3.12-venv nodejs npm
+cd AI-Harness
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.txt -r AI/requirements.txt
+npm install --prefix frontend/lvl2
+```
+
+#### Full Setup (GUI installers)
 
 The Python packages for all services live in one virtual environment, `AI-Harness/.venv`. It is git-ignored, so a fresh clone does not contain it: create it on each machine.
 
@@ -220,6 +283,16 @@ The answer has a `session_id` and a `reply`. Send the `session_id` back to conti
 The full step-by-step check, with the expected log of every terminal, is in [phase-1b-fix-frontend-chat.md](docs/planning/AI_lvl2/milestone_1/phase-1b-fix-frontend-chat.md#6-manual-verification-three-terminals-and-the-browser).
 
 ### Troubleshooting
+
+#### Setup errors
+
+| What you see | Check |
+|---|---|
+| `'npm' is not recognized` | Node.js is not installed or not in your PATH. Download from [nodejs.org](https://nodejs.org/), run the installer, then open a **new terminal** (the PATH updates only in new terminal windows) |
+| `'python' is not recognized` | Python is not in your PATH. Download from [python.org](https://www.python.org/), run the installer, check the "Add Python to PATH" box |
+| `pip install` fails with permission errors | You may need to run PowerShell as Administrator, or use `python -m pip install --user` instead |
+
+#### Runtime errors
 
 | What you see | Check |
 |---|---|
