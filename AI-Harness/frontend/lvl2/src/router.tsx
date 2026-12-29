@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { CommonPage } from '@/pages/CommonPage';
 import { useAuth } from '@/context/AuthContext';
+import { UserSession } from '@/context/UserSession';
 import type { UserRole } from '@/types';
 
 const LoginPage = lazy(() => import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage })));
@@ -44,7 +45,7 @@ export const router = createBrowserRouter([
   },
   {
     path: '/',
-    element: <AuthGuard><CommonPage /></AuthGuard>,
+    element: <AuthGuard><UserSession><CommonPage /></UserSession></AuthGuard>,
     children: [
       { index: true, element: <Lazy><WelcomeView /></Lazy> },
       { path: 'chat', element: <Lazy><ResponseContentView /></Lazy> },
