@@ -16,7 +16,11 @@ Phase 5 adds the package `AI/ai_service/retrieval/`. It finds the chunks that be
 | **dense** | Chroma `collection.query(query_texts=…, n_results=k, where=…)`; score = `1 − cosine distance` | Paraphrases: same meaning, different words |
 | **sparse** | `BM25Retriever` (`langchain_community.retrievers`) built from `collection.get()` | Exact codes, rare words, proper nouns |
 
-Every search runs over exactly two collections: the requesting user's `user_<user_id>` and the shared `core_kb` (Phase 0 D6). The two result lists are merged, sorted by score, cut to `k`, and each result is tagged with `owner_type` (`user` or `core`). Another user's collection is never opened. This puts the [Knowledge Isolation Principle](../../../requirements/1.%20requirements_overall_lvl2.md) and AI-23.6 into code for Milestone 1.
+**Search scope and isolation:**
+- Every search runs over exactly two collections: user's `user_<user_id>` + shared `core_kb` (Phase 0 D6)
+- Another user's collection is never opened
+- Result processing: merge + sort by score → cut to `k` → tag with `owner_type` (`user` or `core`)
+- Enforces [Knowledge Isolation Principle](../../../requirements/1.%20requirements_overall_lvl2.md) and AI-23.6 in code
 
 The phase exposes the functions to Phase 6 and adds `POST /ai/retrieve` (Phase 0 §3.4) for manual inspection and tests.
 
@@ -40,7 +44,11 @@ Out of scope (later milestones, see AI-03): hybrid search, RRF fusion, reranking
 | Log line `event=retrieve.done strategy=… user=… k=… results=…` | P6 logs, tests |
 | Mock corpus `AI/tests/test-assets/p5-retrieval/` | this phase's tests, reusable by P6 |
 
-**No backend change is needed.** Phase 6 calls `POST /ai/rag/query`, and the RAG code calls `retrieve()` inside the AI service. A backend `ai_client.retrieve` wrapper would have no caller, so Phase 5 does not add one (open question 1 in §7).
+**Backend integration:**
+- Phase 6 calls `POST /ai/rag/query` (not retrieve directly)
+- RAG code calls `retrieve()` inside the AI service (in-process)
+- No backend `ai_client.retrieve` wrapper needed (would have no caller)
+- **Result:** No backend change required (see open question 1 in §7)
 
 ### Data flow
 
@@ -118,18 +126,33 @@ The chunks are pre-chunked JSON, so Phase 5 tests do not depend on the Phase 2 p
 
 ### 2.3 Why the offline expectations are deterministic
 
-**Sparse (exact).** BM25 is plain arithmetic over word counts. The tokenizer (`[a-z0-9]+(?:-[a-z0-9]+)*`, lower-cased) keeps `ZX-4471` as one token `zx-4471`. That token occurs in exactly one of alice's 8 in-scope chunks (4 alice + 4 core), so its IDF is `log((8 − 1 + 0.5)/(1 + 0.5)) ≈ 1.61` and that chunk scores ≈ 1.472. Every other chunk shares no word with the query and is dropped. The scores below are exact `rank_bm25` defaults (`k1=1.5, b=0.75, epsilon=0.25`).
+**Sparse (exact) scoring:**
+- BM25 is plain arithmetic over word counts
+- Tokenizer (`[a-z0-9]+(?:-[a-z0-9]+)*`, lower-cased): keeps codes like `ZX-4471` as one token `zx-4471`
+- IDF calculation: token appears in 1 of 8 chunks → IDF ≈ 1.61
+- Result: alice's matching chunk scores ≈ 1.472, all others (no shared word) dropped
+- Scores are exact using `rank_bm25` defaults (`k1=1.5, b=0.75, epsilon=0.25`)
 
 > Small-corpus pitfall: with `N` documents, a token in `n` of them has IDF `log((N − n + 0.5)/(n + 0.5))`. With 2 documents and `n = 1` this is `log(1) = 0`, so the match scores 0. The corpus therefore keeps at least 7 chunks in every scope.
 
-**Dense (rank only, with margins).** The Phase 1B `FakeEmbeddingFunction` is a bag-of-words hash into 64 dimensions, L2-normalised. The cosine similarity of two fake vectors is then the word overlap divided by the vector lengths. A query that shares several words with one chunk and few with the others ranks that chunk first. This is keyword overlap, not meaning. Two consequences:
+**Dense (rank only, with margins):**
+- `FakeEmbeddingFunction`: bag-of-words hash into 64 dimensions, L2-normalised
+- Cosine similarity: word overlap ÷ vector lengths
+- Behavior: query sharing several words with one chunk ranks it first
+- **Limitation:** keyword overlap, not semantic meaning
+
+**Consequences:**
 
 1. Offline dense cases (D1–D4, F1–F2) are paraphrases that **still share words** with the target. They prove the plumbing: embedding, `collection.query`, distance → score, merge, tag, filter, isolation. They do not prove semantic understanding.
 2. Hash collisions (64 buckets) add noise, and the exact scores depend on the hash P1B picks. During planning the cases were simulated with 12 plausible fakes (md5, sha1, sha256, crc32 × three tokenizers). The expected top chunk was the same in all 12, with a minimum winning margin of 0.058 cosine. The tests therefore assert **ranks, never exact dense scores**.
 
    *Requirement on P1B:* the fake must use a stable hash (`hashlib`), not Python's built-in `hash()`, which changes between processes (`PYTHONHASHSEED`).
 
-**Contrast that the fake can guarantee.** Query P1 ("How soon after shopping should I claim reimbursement?") shares **no** token with any chunk in alice's scope. BM25 scores every chunk 0 and no chunk shares a word with the query, so sparse returns `[]`. This is an exact offline assertion of "sparse misses paraphrases". The other half, "dense finds it anyway", needs real embeddings: it is case P2, asserted only in the live test (P5-07).
+**Strategy contrast (Query P1: "How soon after shopping should I claim reimbursement?"):**
+- **Sparse behavior:** shares **no** token with any chunk → BM25 scores all chunks 0 → returns `[]`
+  - Proves: sparse misses paraphrases (exact offline assertion)
+- **Dense behavior:** "dense finds it anyway" despite zero word overlap
+  - Needs real embeddings: case P2, asserted only in live test (P5-07)
 
 ### 2.4 Score semantics
 
