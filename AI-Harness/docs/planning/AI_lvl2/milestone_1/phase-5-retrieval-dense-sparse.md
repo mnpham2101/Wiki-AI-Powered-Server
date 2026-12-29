@@ -113,6 +113,10 @@ AI/tests/test-assets/p5-retrieval/
 └── README.md
 ```
 
+**Module view (as built, package `ai_service`):**
+
+![Phase 5 AI module view: classes, key functions and modules, their callers and dependencies](../../../assets/phase-5-report-ai-module.svg)
+
 ### 2.2 Mock corpus (already created)
 
 The chunks are pre-chunked JSON, so Phase 5 tests do not depend on the Phase 2 parsers or the Phase 3 chunkers. Every chunk id follows `"{doc_id}:v{version}:{chunk_index}"` and every metadata value is `str | int` (Phase 0 §3.7).
