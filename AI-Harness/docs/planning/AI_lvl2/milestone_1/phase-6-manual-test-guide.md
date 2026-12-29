@@ -20,29 +20,60 @@ Seven tests that confirm the two Milestone 1 use cases work end to end: UC-1 (up
 
 **1. Start all servers.**
 
-Terminal A (PowerShell, from `AI-Harness/`):
+Terminal A (from `AI-Harness/`):
 
+**Windows (PowerShell):**
 ```powershell
 $env:KNOWLEDGE_ROOT = "$env:TEMP\p6-manual\Knowledge"
 $env:SQLITE_PATH    = "$env:TEMP\p6-manual\harness.db"
 $env:CHROMA_PATH    = "$env:TEMP\p6-manual\chroma"
 $env:SEED_ADMIN_ID  = "user_001"
-Push-Location backend; ..\.venv\Scripts\python run_backend.py
+cd backend
+..\.venv\Scripts\python run_backend.py
 ```
 
-Terminal B (PowerShell, from `AI-Harness/`):
+**macOS / Linux (Bash):**
+```bash
+export KNOWLEDGE_ROOT="/tmp/p6-manual/Knowledge"
+export SQLITE_PATH="/tmp/p6-manual/harness.db"
+export CHROMA_PATH="/tmp/p6-manual/chroma"
+export SEED_ADMIN_ID="user_001"
+cd backend
+../.venv/bin/python run_backend.py
+```
 
+Terminal B (from `AI-Harness/`):
+
+**Windows (PowerShell):**
 ```powershell
 $env:CHROMA_PATH    = "$env:TEMP\p6-manual\chroma"
 $env:KNOWLEDGE_ROOT = "$env:TEMP\p6-manual\Knowledge"
 $env:SQLITE_PATH    = "$env:TEMP\p6-manual\harness.db"
-Push-Location AI; ..\.venv\Scripts\python -m ai_service.api.app
+cd AI
+..\.venv\Scripts\python run_ai.py
+```
+
+**macOS / Linux (Bash):**
+```bash
+export CHROMA_PATH="/tmp/p6-manual/chroma"
+export KNOWLEDGE_ROOT="/tmp/p6-manual/Knowledge"
+export SQLITE_PATH="/tmp/p6-manual/harness.db"
+cd AI
+../.venv/bin/python run_ai.py
 ```
 
 Terminal C (from `AI-Harness/`):
 
+**Windows (PowerShell):**
 ```powershell
-Push-Location frontend\lvl2; npm run dev
+cd frontend\lvl2
+npm run dev
+```
+
+**macOS / Linux (Bash):**
+```bash
+cd frontend/lvl2
+npm run dev
 ```
 
 Open **http://localhost:5174**.
@@ -54,7 +85,7 @@ You need three users:
 - **bob** (editor): his own separate documents
 - **carol** (curator): reviews and accepts documents for core_kb
 
-For logins, use the users from Phase 1A tests or create them manually in Admin → Users.
+Create all three accounts as described in [Phase 4, Setup step 2](phase-4-manual-test-guide.md#setup). Sign in with the User ID; the password is not checked.
 
 Prepare test documents on your Desktop (copy from test-assets):
 - `falcon-maintenance-policy-v1.md` (Phase 6 test data)
@@ -67,8 +98,12 @@ Questions to ask:
 - **C1:** "What is a Quiet Hold?" (core_kb, should be "11-minute cool-down")
 
 **3. Open File Explorer** to monitor folders:
-- `%TEMP%\p6-manual\Knowledge\User-Workspace\user_alice\archive\` (to see v1 archived)
-- `%TEMP%\p6-manual\Knowledge\Core-KB\` (to see accepted documents)
+- **Windows:**
+  - `%TEMP%\p6-manual\Knowledge\User-Workspace\alice\archive\` (to see v1 archived)
+  - `%TEMP%\p6-manual\Knowledge\Core-KB\` (to see accepted documents)
+- **macOS/Linux:**
+  - `/tmp/p6-manual/Knowledge/User-Workspace/alice/archive/` (to see v1 archived)
+  - `/tmp/p6-manual/Knowledge/Core-KB/` (to see accepted documents)
 
 ---
 
@@ -138,7 +173,7 @@ This test demonstrates the second use case: replacing a document updates the ans
 
 **Expect**
 - **Screen**: row now shows **v2**, preview shows new facts (e.g., "every 45 days" not "every 30 days").
-- **Explorer**: old file `v1/falcon-maintenance-policy-v1.md` appears in `archive/`.
+- **File browser**: old file `v1/falcon-maintenance-policy-v1.md` appears in the archive subfolder of alice's workspace.
 - **Backend log**: `event=file.replaced user=alice version=2 archived=...`
 
 **Step 2: Ask the same question (before approving v2)**
@@ -182,7 +217,9 @@ This test confirms that old files are archived and old Chroma chunks are deleted
 
 **Step 1: Check the archive folder**
 
-1. Open File Explorer at `%TEMP%\p6-manual\Knowledge\User-Workspace\user_alice\archive\v1\`.
+1. Open File Explorer or terminal file browser:
+   - **Windows:** `%TEMP%\p6-manual\Knowledge\User-Workspace\alice\archive\v1\`
+   - **macOS/Linux:** `/tmp/p6-manual/Knowledge/User-Workspace/alice/archive/v1/`
 
 **Expect**
 - **File exists**: `falcon-maintenance-policy-v1.md` is in the `v1/` subfolder.
@@ -190,12 +227,27 @@ This test confirms that old files are archived and old Chroma chunks are deleted
 
 **Step 2: Inspect Chroma directly**
 
-2. Open a PowerShell terminal and run:
+2. Open a terminal in the AI-Harness folder and run:
 
+**Windows (PowerShell):**
 ```powershell
-cd C:\Users\YourName\Documents\Work\Wiki-AI-Server\AI
+cd AI
 $env:CHROMA_PATH = "$env:TEMP\p6-manual\chroma"
 ..\.venv\Scripts\python -c "
+from ai_service.vectorstore.client import connect
+client = connect()
+col = client.get_collection('user_alice')
+docs = col.get(include=['metadatas'])
+for id, meta in zip(docs['ids'], docs['metadatas']):
+    print(f'{id}: version={meta[\"version\"]}')
+"
+```
+
+**macOS/Linux (Bash):**
+```bash
+cd AI
+export CHROMA_PATH="/tmp/p6-manual/chroma"
+../.venv/bin/python -c "
 from ai_service.vectorstore.client import connect
 client = connect()
 col = client.get_collection('user_alice')
@@ -343,9 +395,18 @@ This test uses real OpenAI embeddings and chat models. Requires `LLM_BASE_URL`, 
 
 **Step 1: Run the demo script**
 
+From the `AI-Harness/` directory:
+
+**Windows (PowerShell):**
 ```powershell
-cd C:\Users\YourName\Documents\Work\Wiki-AI-Server\integration_tests
+cd integration_tests
 ..\.venv\Scripts\python demo_use_cases.py
+```
+
+**macOS/Linux (Bash):**
+```bash
+cd integration_tests
+../.venv/bin/python demo_use_cases.py
 ```
 
 **Expect**
@@ -380,7 +441,9 @@ RESULT: PASS
 ## Clean-up
 
 1. Stop Terminal A, B, and C with `Ctrl+C`.
-2. Delete the folder `%TEMP%\p6-manual` and test documents from Desktop.
+2. Delete the temp folder and test documents from Desktop:
+   - **Windows:** `%TEMP%\p6-manual`
+   - **macOS/Linux:** `/tmp/p6-manual`
 3. Log out in the browser.
 
 ## Results
@@ -424,7 +487,7 @@ RESULT: PASS
 
 **Issue: Frontend "Ask" panel doesn't appear**
 - Check that the backend can reach the AI service: look for `event=ask.started` in the backend log when you submit a question.
-- Ensure `AI_SERVICE_URL` in backend config points to the AI service (default: `http://localhost:8000`).
+- Ensure `AI_SERVICE_URL` in backend config points to the AI service (default: `http://localhost:8002`).
 
 **Issue: "Approve for embedding" button doesn't appear**
 - This is part of P6-15 (frontend task). Check that the Materials tab was updated with the button.

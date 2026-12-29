@@ -17,16 +17,23 @@ Two tests that confirm the Phase 1B behaviors work end to end against the **real
 
 **1. Check the keys.** `AI-Harness/.env` must have `LLM_API_KEY`, `EMBEDDING_API_KEY` and `LLM_BASE_URL` filled in. Quick check (from `AI-Harness/`):
 
+**Windows (PowerShell):**
 ```powershell
 cd AI; ..\.venv\Scripts\python -m ai_service.llm.client
+```
+
+**macOS / Linux (Bash):**
+```bash
+cd AI && ../.venv/bin/python -m ai_service.llm.client
 ```
 
 Expect `chat: ok=True …` and `embedding: ok=True …`. If not, fix `.env` before going on.
 
 **2. Start the servers.** The backend uses a throw-away folder, so the repo's data is not touched.
 
-Terminal A (from `AI-Harness/`). Keep it visible: this is the **backend log**.
+**Terminal A** (from `AI-Harness/`). Keep it visible: this is the **backend log**.
 
+Windows (PowerShell):
 ```powershell
 $env:KNOWLEDGE_ROOT = "$env:TEMP\p1b-manual\Knowledge"
 $env:SQLITE_PATH    = "$env:TEMP\p1b-manual\harness.db"
@@ -34,10 +41,24 @@ $env:SEED_ADMIN_ID  = "user_001"
 cd backend; ..\.venv\Scripts\python run_backend.py
 ```
 
-Terminal B (from `AI-Harness/`). Keep it visible: this is the **AI log**.
+macOS / Linux (Bash):
+```bash
+export KNOWLEDGE_ROOT="/tmp/p1b-manual/Knowledge"
+export SQLITE_PATH="/tmp/p1b-manual/harness.db"
+export SEED_ADMIN_ID="user_001"
+cd backend && ../.venv/bin/python run_backend.py
+```
 
+**Terminal B** (from `AI-Harness/`). Keep it visible: this is the **AI log**.
+
+Windows (PowerShell):
 ```powershell
 cd AI; ..\.venv\Scripts\python run_ai.py
+```
+
+macOS / Linux (Bash):
+```bash
+cd AI && ../.venv/bin/python run_ai.py
 ```
 
 **3. Prepare the helper.** Terminal C (from `AI-Harness/`):
@@ -152,8 +173,14 @@ INFO:     127.0.0.1:… - "POST /api/chat HTTP/1.1" 401 Unauthorized
 
 ## Cleanup
 
-Stop terminals A and B (Ctrl+C). The throw-away data is in `%TEMP%\p1b-manual`; delete it when you are done.
+Stop terminals A and B (Ctrl+C). The throw-away data is in a temporary folder; delete it when you are done.
 
+**Windows (PowerShell):**
 ```powershell
 Remove-Item -Recurse -Force "$env:TEMP\p1b-manual"
+```
+
+**macOS / Linux (Bash):**
+```bash
+rm -rf /tmp/p1b-manual
 ```

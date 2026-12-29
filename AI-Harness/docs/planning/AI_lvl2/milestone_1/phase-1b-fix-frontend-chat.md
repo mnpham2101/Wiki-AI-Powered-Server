@@ -447,46 +447,81 @@ Uses the real `AI-Harness/.env` and `backend/data/harness.db`. Time: about 5 min
 ### Setup
 
 1. `AI-Harness/.env` has `SEED_ADMIN_ID=admin`, the three URLs on `127.0.0.1`, and `LLM_API_KEY` and `LLM_BASE_URL` filled in.
-2. In each terminal, `$env:SQLITE_PATH` and `$env:SEED_ADMIN_ID` are **empty** (`echo $env:SQLITE_PATH`). If not, clear them with `Remove-Item Env:SQLITE_PATH, Env:SEED_ADMIN_ID, Env:KNOWLEDGE_ROOT`, or use a new terminal. This is the shell override that caused the bug.
+2. In each terminal, the environment variables `SQLITE_PATH` and `SEED_ADMIN_ID` are **empty**:
+   - **Windows (PowerShell):** Run `echo $env:SQLITE_PATH` to check; if set, clear with `Remove-Item Env:SQLITE_PATH, Env:SEED_ADMIN_ID, Env:KNOWLEDGE_ROOT` or use a new terminal.
+   - **macOS / Linux (Bash):** Run `echo $SQLITE_PATH` to check; if set, clear with `unset SQLITE_PATH SEED_ADMIN_ID KNOWLEDGE_ROOT` or use a new terminal.
+   
+   This is the shell override that caused the bug.
 3. Ports 8001, 8002 and 5174 are free (stop old servers).
 4. Open three terminals, each starting in `AI-Harness`.
 
 **Terminal 1: Backend**
+
+Windows (PowerShell):
 ```powershell
 cd backend
 ..\.venv\Scripts\python.exe run_backend.py
 ```
+
+macOS / Linux (Bash):
+```bash
+cd backend
+../.venv/bin/python run_backend.py
+```
+
+Expected output:
 ```
 INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)
-… | INFO  | backend.db | event=db.initialized path=…\AI-Harness\backend\data\harness.db seed_admin=admin
+… | INFO  | backend.db | event=db.initialized path=.../AI-Harness/backend/data/harness.db seed_admin=admin
 … | INFO  | backend.users | event=user.seeded user=curator role=knowledge_curator workspace=…
 … | INFO  | backend.users | event=user.seeded user=editor role=editor workspace=…
 … | INFO  | backend.users | event=user.seeded user=viewer role=viewer workspace=…
 INFO:     Application startup complete.
 ```
-The three `user.seeded` lines appear only the first time. On later starts they are absent, because the rows exist. If your database was created earlier, `admin` already exists and is not listed. The `path=` must be `backend\data\harness.db`.
+
+The three `user.seeded` lines appear only the first time. On later starts they are absent, because the rows exist. If your database was created earlier, `admin` already exists and is not listed. The `path=` must end with `backend/data/harness.db` (or `backend\data\harness.db` on Windows).
 
 **Terminal 2: AI service**
+
+Windows (PowerShell):
 ```powershell
 cd AI
 ..\.venv\Scripts\python.exe run_ai.py
 ```
+
+macOS / Linux (Bash):
+```bash
+cd AI
+../.venv/bin/python run_ai.py
+```
+
+Expected output:
 ```
 INFO:     Uvicorn running on http://127.0.0.1:8002 (Press CTRL+C to quit)
 INFO:     Application startup complete.
 ```
 
 **Terminal 3: Frontend**
+
+Windows (PowerShell):
 ```powershell
 cd frontend\lvl2
 npm run dev
 ```
+
+macOS / Linux (Bash):
+```bash
+cd frontend/lvl2
+npm run dev
+```
+
+Expected output:
 ```
   VITE v6.x.x  ready in … ms
   ➜  Local:   http://localhost:5174/
 ```
 
-Open **http://localhost:5174**. If an old login is shown, log out.
+Open **http://localhost:5174** in your browser. If an old login is shown, log out.
 
 ### Test 1: Sign in as admin and send one prompt
 
@@ -575,10 +610,10 @@ INFO:     127.0.0.1:… - "GET /api/users/ghost HTTP/1.1" 401 Unauthorized
 |---|---|---|
 | Terminal 3 prints nothing after Send | step 1: browser | Hard refresh (Ctrl+F5). Check you are signed in. |
 | Terminal 3: `[api] !! … connect ECONNREFUSED …` | step 2: Vite → backend | Terminal 1 running? Is `VITE_API_BASE_URL` the backend's port? Restart `npm run dev` after editing `.env`. |
-| Sign-in says `not in the backend database` for `admin` | step 3: identity | Terminal 1's `db.initialized path=` must be `backend\data\harness.db`. If it is a `%TEMP%` path, a shell variable overrides `.env`: clear `SQLITE_PATH` / `SEED_ADMIN_ID` and restart. |
+| Sign-in says `not in the backend database` for `admin` | step 3: identity | Terminal 1's `db.initialized path=` must end with `backend/data/harness.db`. If it shows a temp path (`/tmp/...` or `%TEMP%...`), a shell variable overrides `.env`: clear `SQLITE_PATH` / `SEED_ADMIN_ID` and restart. |
 | Terminal 1: `event=ai.unreachable`, bubble `Error: 503: AI service unreachable` | step 3: backend → AI | Terminal 2 running on the port in `AI_SERVICE_URL`? |
 | Bubble `Error: 503: cannot verify user: backend unreachable` | step 4: AI → backend | Is `BACKEND_URL` the backend's port? |
-| Terminal 2: `event=chat.failed … status=502` or `503` with an `LLM …` detail | step 5: AI → LLM | `LLM_API_KEY` / `LLM_BASE_URL`; run `cd AI; ..\.venv\Scripts\python -m ai_service.llm.client` |
+| Terminal 2: `event=chat.failed … status=502` or `503` with an `LLM …` detail | step 5: AI → LLM | Check `LLM_API_KEY` and `LLM_BASE_URL`. Test with: **Windows:** `cd AI; ..\.venv\Scripts\python -m ai_service.llm.client` · **macOS/Linux:** `cd AI && ../.venv/bin/python -m ai_service.llm.client` |
 | Works, but terminal 3 shows ~6000 ms | steps 3–4 on `localhost` | Change the three URLs in `.env` to `127.0.0.1`, restart terminals 1 and 2. |
 
 ---

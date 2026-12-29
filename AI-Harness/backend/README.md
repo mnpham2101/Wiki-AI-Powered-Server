@@ -7,13 +7,34 @@ Frontend and AI-service developers: find your endpoint in section 2, send `X-Use
 
 From `AI-Harness/`:
 
+**Windows (PowerShell):**
 ```powershell
-Push-Location backend; ..\.venv\Scripts\python run_backend.py
+cd backend
+..\.venv\Scripts\python run_backend.py
+```
+
+**macOS / Linux (Bash):**
+```bash
+cd backend
+../.venv/bin/python run_backend.py
 ```
 
 `run_backend.py` starts uvicorn on `127.0.0.1:$BACKEND_PORT` with reload. Swagger UI: `http://localhost:8001/docs`.
 Health check: `GET /api/health` returns `{"status":"ok","service":"backend"}` (no header needed).
-Tests: `Push-Location backend; ..\.venv\Scripts\python -m pytest`.
+
+**Tests:**
+
+**Windows (PowerShell):**
+```powershell
+cd backend
+..\.venv\Scripts\python -m pytest
+```
+
+**macOS / Linux (Bash):**
+```bash
+cd backend
+../.venv/bin/python -m pytest
+```
 
 `.env` keys read by `app/config.py` (file: `AI-Harness/.env`; relative paths resolve against `AI-Harness/`):
 
@@ -144,21 +165,64 @@ Callable from other backend code (for example a later `ai_proxy`); the routes ar
 - `app.files.service`: `upload, list_files, get_file, get_owned, read_content, replace, delete`
 - `app.curation.service`: `request_review, list_pending, read_snapshot, decide` (plus helpers `validate_core_version, core_base_name, core_filename`)
 
-## 8. Quick smoke (PowerShell, from `AI-Harness/`, backend running; `..\Knowledge` is the default `KNOWLEDGE_ROOT`)
+## 8. Quick smoke (from `AI-Harness/`, backend running; `../Knowledge` is the default `KNOWLEDGE_ROOT`)
 
+**Unix/Linux/macOS (Bash):**
+```bash
+curl -s -X POST http://127.0.0.1:8001/api/users \
+  -H "X-User-Id: admin" -H "Content-Type: application/json" \
+  -d '{"user_id":"alice","display_name":"Alice","role":"editor"}'
+
+curl -s -X POST http://127.0.0.1:8001/api/users \
+  -H "X-User-Id: admin" -H "Content-Type: application/json" \
+  -d '{"user_id":"carol","display_name":"Carol","role":"knowledge_curator"}'
+
+DOC_ID=$(curl -s -X POST http://127.0.0.1:8001/api/files \
+  -H "X-User-Id: alice" \
+  -F "file=@../Knowledge/User-Workspace/test-docs/p1a/travel-policy-v1.md" | jq -r '.doc_id')
+
+curl -s -X POST "http://127.0.0.1:8001/api/files/$DOC_ID/curation" \
+  -H "X-User-Id: alice" -H "Content-Type: application/json" \
+  -d '{"core_version":"11.12"}'
+
+curl -s http://127.0.0.1:8001/api/curation \
+  -H "X-User-Id: carol"
+
+curl -s -X POST "http://127.0.0.1:8001/api/curation/$DOC_ID/accept" \
+  -H "X-User-Id: carol" -H "Content-Type: application/json" \
+  -d '{"reason":"ok"}'
+
+find ../Knowledge/User-Workspace/alice ../Knowledge/Core-KB -type f
+```
+
+**Windows (PowerShell):**
 ```powershell
 $admin = @{ "X-User-Id" = "admin" }
-Invoke-RestMethod -Method Post http://localhost:8001/api/users -Headers $admin -ContentType "application/json" `
+Invoke-RestMethod -Method Post http://127.0.0.1:8001/api/users -Headers $admin -ContentType "application/json" `
   -Body '{"user_id":"alice","display_name":"Alice","role":"editor"}'
-Invoke-RestMethod -Method Post http://localhost:8001/api/users -Headers $admin -ContentType "application/json" `
+Invoke-RestMethod -Method Post http://127.0.0.1:8001/api/users -Headers $admin -ContentType "application/json" `
   -Body '{"user_id":"carol","display_name":"Carol","role":"knowledge_curator"}'
-$doc = curl.exe -s -H "X-User-Id: alice" -F "file=@..\Knowledge\User-Workspace\test-docs\p1a\travel-policy-v1.md;filename=travel-policy.md" http://localhost:8001/api/files | ConvertFrom-Json
-Invoke-RestMethod -Method Post "http://localhost:8001/api/files/$($doc.doc_id)/curation" -Headers @{ "X-User-Id" = "alice" } `
-  -ContentType "application/json" -Body '{"core_version":"11.12"}'   # travel-policy.md has no version; omit the body for a file named like X_v11.12.md
-Invoke-RestMethod http://localhost:8001/api/curation -Headers @{ "X-User-Id" = "carol" }
-Invoke-RestMethod -Method Post "http://localhost:8001/api/curation/$($doc.doc_id)/accept" -Headers @{ "X-User-Id" = "carol" } `
+$doc = curl.exe -s -H "X-User-Id: alice" -F "file=@..\Knowledge\User-Workspace\test-docs\p1a\travel-policy-v1.md;filename=travel-policy.md" http://127.0.0.1:8001/api/files | ConvertFrom-Json
+Invoke-RestMethod -Method Post "http://127.0.0.1:8001/api/files/$($doc.doc_id)/curation" -Headers @{ "X-User-Id" = "alice" } `
+  -ContentType "application/json" -Body '{"core_version":"11.12"}'
+Invoke-RestMethod http://127.0.0.1:8001/api/curation -Headers @{ "X-User-Id" = "carol" }
+Invoke-RestMethod -Method Post "http://127.0.0.1:8001/api/curation/$($doc.doc_id)/accept" -Headers @{ "X-User-Id" = "carol" } `
   -ContentType "application/json" -Body '{"reason":"ok"}'
 Get-ChildItem ..\Knowledge\User-Workspace\alice, ..\Knowledge\Core-KB -Recurse | Select-Object FullName
 ```
 
-Clean up: `Remove-Item ..\Knowledge\User-Workspace\alice, ..\Knowledge\User-Workspace\carol -Recurse`, delete `..\Knowledge\Core-KB\travel-policy_v11.12.md` and `..\Knowledge\Core-KB\registry.json`, and delete `backend\data\harness.db`.
+Clean up:
+
+**Unix/Linux/macOS (Bash):**
+```bash
+rm -rf ../Knowledge/User-Workspace/alice ../Knowledge/User-Workspace/carol
+rm -f ../Knowledge/Core-KB/travel-policy_v11.12.md ../Knowledge/Core-KB/registry.json
+rm -f backend/data/harness.db
+```
+
+**Windows (PowerShell):**
+```powershell
+Remove-Item ..\Knowledge\User-Workspace\alice, ..\Knowledge\User-Workspace\carol -Recurse
+Remove-Item ..\Knowledge\Core-KB\travel-policy_v11.12.md, ..\Knowledge\Core-KB\registry.json
+Remove-Item backend\data\harness.db
+```

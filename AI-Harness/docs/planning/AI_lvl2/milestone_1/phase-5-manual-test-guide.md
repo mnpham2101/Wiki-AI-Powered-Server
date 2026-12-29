@@ -19,39 +19,65 @@ Six tests that confirm Phase 5 retrieval (dense and sparse strategies) work end 
 
 **1. Start the servers** (from your Phase 4 manual tests, if you ran them).
 
-Terminal A (PowerShell, from `AI-Harness/`):
+Terminal A (from `AI-Harness/`):
 
+**Windows (PowerShell):**
 ```powershell
 $env:KNOWLEDGE_ROOT = "$env:TEMP\p5-manual\Knowledge"
 $env:SQLITE_PATH    = "$env:TEMP\p5-manual\harness.db"
 $env:CHROMA_PATH    = "$env:TEMP\p5-manual\chroma"
 $env:SEED_ADMIN_ID  = "user_001"
-Push-Location backend; ..\.venv\Scripts\python run_backend.py
+cd backend
+..\.venv\Scripts\python run_backend.py
 ```
 
-Terminal B (PowerShell, from `AI-Harness/`):
+**macOS / Linux (Bash):**
+```bash
+export KNOWLEDGE_ROOT="/tmp/p5-manual/Knowledge"
+export SQLITE_PATH="/tmp/p5-manual/harness.db"
+export CHROMA_PATH="/tmp/p5-manual/chroma"
+export SEED_ADMIN_ID="user_001"
+cd backend
+../.venv/bin/python run_backend.py
+```
 
+Terminal B (from `AI-Harness/`):
+
+**Windows (PowerShell):**
 ```powershell
 $env:CHROMA_PATH    = "$env:TEMP\p5-manual\chroma"
 $env:KNOWLEDGE_ROOT = "$env:TEMP\p5-manual\Knowledge"
 $env:SQLITE_PATH    = "$env:TEMP\p5-manual\harness.db"
-Push-Location AI; ..\.venv\Scripts\python -m ai_service.api.app
+cd AI
+..\.venv\Scripts\python run_ai.py
+```
+
+**macOS / Linux (Bash):**
+```bash
+export CHROMA_PATH="/tmp/p5-manual/chroma"
+export KNOWLEDGE_ROOT="/tmp/p5-manual/Knowledge"
+export SQLITE_PATH="/tmp/p5-manual/harness.db"
+cd AI
+../.venv/bin/python run_ai.py
 ```
 
 Terminal C (from `AI-Harness/`):
 
+**Windows (PowerShell):**
 ```powershell
-Push-Location frontend\lvl2; npm run dev
+cd frontend\lvl2
+npm run dev
+```
+
+**macOS / Linux (Bash):**
+```bash
+cd frontend/lvl2
+npm run dev
 ```
 
 Open **http://localhost:5174**.
 
-**2. Use the same test files and logins as Phase 4.**
-
-| Login | User id |
-|---|---|
-| `editor_a@wiki.local` | `user_alice` |
-| `editor_b@wiki.local` | `user_bob` |
+**2. Create the accounts and use the same test files as Phase 4.** Create `alice` and `bob` as described in [Phase 4, Setup step 2](phase-4-manual-test-guide.md#setup). This database is separate from the Phase 4 one, so create them even if you ran Phase 4. Sign in with the User ID; the password is not checked.
 
 **3. Install `jq` for pretty JSON output** (optional, makes curl results readable):
 
@@ -63,11 +89,11 @@ choco install jq   # or download from https://jqlang.github.io/jq/download/
 
 ## Test 1 — Set up: upload documents and approve for embedding
 
-This test ensures documents are stored in Chroma before retrieval. Skip if you already ran Phase 4 tests.
+This test ensures documents are stored in Chroma before retrieval. Run it even if you ran Phase 4: the servers above use new temporary folders.
 
-1. Log in as **editor_a@wiki.local** → **Profile** → **Materials** → upload `greenhouse-policy-v1.md` → **Approve for embedding**.
+1. Log in as **alice** → **Profile** → **Materials** → upload `greenhouse-policy-v1.md` → **Approve for embedding**.
 2. Upload `greenhouse-policy-v2.md` and approve (this creates version 2 of the same document).
-3. Log out. Log in as **editor_b@wiki.local** → upload `harbor-ferry-schedule.md` → **Approve for embedding**.
+3. Log out. Log in as **bob** → upload `harbor-ferry-schedule.md` → **Approve for embedding**.
 
 **Expect**
 
@@ -90,8 +116,8 @@ Dense retrieval searches by embedding similarity. It ranks chunks by cosine dist
 
 ```powershell
 # Using curl + jq
-curl -s http://localhost:8000/ai/retrieve `
-  -H "X-User-Id: user_alice" `
+curl -s http://localhost:8002/ai/retrieve `
+  -H "X-User-Id: alice" `
   -H "Content-Type: application/json" `
   -d '{
     "query": "How many minutes does the lamp warm up?",
@@ -105,8 +131,8 @@ curl -s http://localhost:8000/ai/retrieve `
 - **HTTP 200** with a list of 1–3 results (fewer if fewer than `k` chunks in scope).
 - **Top result** should be from Alice's collection (greenhouse-policy v2 contains the lamp information: "twenty minutes").
 - **Score:** `0.5–0.9` range (higher is better; exact value depends on the embedding function's seed).
-- **Owner:** `owner_type: "user"`, `owner_id: "user_alice"`.
-- **AI service log**: `event=retrieve.done strategy=dense user=user_alice k=3 results=1 (or 3)`.
+- **Owner:** `owner_type: "user"`, `owner_id: "alice"`.
+- **AI service log**: `event=retrieve.done strategy=dense user=alice k=3 results=1 (or 3)`.
 
 **Console output (illustrative)**
 
@@ -122,7 +148,7 @@ curl -s http://localhost:8000/ai/retrieve `
         "version": 2,
         "source": "greenhouse-policy-v2.md",
         "owner_type": "user",
-        "owner_id": "user_alice"
+        "owner_id": "alice"
       }
     },
     {
@@ -140,7 +166,7 @@ curl -s http://localhost:8000/ai/retrieve `
       "score": 0.2156,
       "metadata": {
         "owner_type": "user",
-        "owner_id": "user_alice"
+        "owner_id": "alice"
       }
     }
   ]
@@ -156,8 +182,8 @@ Sparse retrieval uses BM25 to rank chunks by word overlap. It is best for exact 
 **Query:** "MV Quillon Pier 9" (Bob's search for his ferry schedule)
 
 ```powershell
-curl -s http://localhost:8000/ai/retrieve `
-  -H "X-User-Id: user_bob" `
+curl -s http://localhost:8002/ai/retrieve `
+  -H "X-User-Id: bob" `
   -H "Content-Type: application/json" `
   -d '{
     "query": "MV Quillon Pier 9",
@@ -170,9 +196,9 @@ curl -s http://localhost:8000/ai/retrieve `
 
 - **Top result** should be Bob's harbor-ferry-schedule chunk (contains "Quillon" and "Pier 9").
 - **Score:** `0.5–2.0` range (BM25 is unbounded; higher is better).
-- **Owner:** `user`, `owner_id: "user_bob"`.
+- **Owner:** `user`, `owner_id: "bob"`.
 - **Result count:** 1–3 (sparse returns only chunks that share at least one word with the query).
-- **AI service log**: `event=retrieve.done strategy=sparse user=user_bob k=3 results=1`.
+- **AI service log**: `event=retrieve.done strategy=sparse user=bob k=3 results=1`.
 
 **Console output (illustrative)**
 
@@ -185,7 +211,7 @@ curl -s http://localhost:8000/ai/retrieve `
       "score": 1.4723,
       "metadata": {
         "owner_type": "user",
-        "owner_id": "user_bob"
+        "owner_id": "bob"
       }
     }
   ]
@@ -201,8 +227,8 @@ This test confirms the Knowledge Isolation Principle. Alice's search never sees 
 **Query:** "MV Quillon ferry" (Alice searches for a ferry — should NOT find Bob's private document)
 
 ```powershell
-curl -s http://localhost:8000/ai/retrieve `
-  -H "X-User-Id: user_alice" `
+curl -s http://localhost:8002/ai/retrieve `
+  -H "X-User-Id: alice" `
   -H "Content-Type: application/json" `
   -d '{
     "query": "MV Quillon ferry",
@@ -213,16 +239,16 @@ curl -s http://localhost:8000/ai/retrieve `
 
 **Expect**
 
-- **Result:** No hits from `user_bob` (Bob's harbor-ferry-schedule is not returned).
-- **Results:** All entries have `owner_id: "user_alice"` or `owner_id: ""` (core_kb only).
+- **Result:** No hits from `bob` (Bob's harbor-ferry-schedule is not returned).
+- **Results:** All entries have `owner_id: "alice"` or `owner_id: ""` (core_kb only).
 - **HTTP 200** (even if results are empty; this is normal).
-- **AI service log**: `event=retrieve.done strategy=sparse user=user_alice k=5 results=0 (or more from alice/core only)`.
+- **AI service log**: `event=retrieve.done strategy=sparse user=alice k=5 results=0 (or more from alice/core only)`.
 
 **Verification**: Run the same query as Bob and confirm he gets his ferry chunk:
 
 ```powershell
-curl -s http://localhost:8000/ai/retrieve `
-  -H "X-User-Id: user_bob" `
+curl -s http://localhost:8002/ai/retrieve `
+  -H "X-User-Id: bob" `
   -H "Content-Type: application/json" `
   -d '{
     "query": "MV Quillon ferry",
@@ -231,7 +257,7 @@ curl -s http://localhost:8000/ai/retrieve `
   }' | jq '.results[0].metadata.owner_id'
 ```
 
-**Expected output:** `"user_bob"` (Bob sees his own chunk; Alice does not).
+**Expected output:** `"bob"` (Bob sees his own chunk; Alice does not).
 
 ---
 
@@ -242,8 +268,8 @@ The `/ai/retrieve` route accepts a `where` filter. This test searches only the u
 **Query:** "How many minutes" (Alice's search, filtered to `owner_type: "user"`)
 
 ```powershell
-curl -s http://localhost:8000/ai/retrieve `
-  -H "X-User-Id: user_alice" `
+curl -s http://localhost:8002/ai/retrieve `
+  -H "X-User-Id: alice" `
   -H "Content-Type: application/json" `
   -d '{
     "query": "How many minutes",
@@ -258,13 +284,13 @@ curl -s http://localhost:8000/ai/retrieve `
 - **All results** have `owner_type: "user"` (no core_kb chunks).
 - **Top result** should still be the lamp warmup chunk (highest score from Alice's collection).
 - **Result count:** 1 (only Alice's one chunk matches the filter).
-- **AI service log**: `event=retrieve.done strategy=dense user=user_alice k=3 results=1`.
+- **AI service log**: `event=retrieve.done strategy=dense user=alice k=3 results=1`.
 
 **Compare to unfiltered** (run the same query without the `where` filter):
 
 ```powershell
-curl -s http://localhost:8000/ai/retrieve `
-  -H "X-User-Id: user_alice" `
+curl -s http://localhost:8002/ai/retrieve `
+  -H "X-User-Id: alice" `
   -H "Content-Type: application/json" `
   -d '{
     "query": "How many minutes",
@@ -284,8 +310,8 @@ This test shows that dense search merges and sorts results from both the user's 
 **Query:** "paid vacation days per year" (Shared in core_kb policy, not in user collections)
 
 ```powershell
-curl -s http://localhost:8000/ai/retrieve `
-  -H "X-User-Id: user_alice" `
+curl -s http://localhost:8002/ai/retrieve `
+  -H "X-User-Id: alice" `
   -H "Content-Type: application/json" `
   -d '{
     "query": "paid vacation days per year",
@@ -299,7 +325,7 @@ curl -s http://localhost:8000/ai/retrieve `
 - **Top result** should be from `core_kb` (the holiday policy is stored there, not in Alice's collection).
 - **owner_type**: mixed (some `"user"`, some `"core"`).
 - **Scores sorted** in descending order: highest score first (regardless of owner).
-- **AI service log**: `event=retrieve.done strategy=dense user=user_alice k=5 results=...`.
+- **AI service log**: `event=retrieve.done strategy=dense user=alice k=5 results=...`.
 
 **Example output**
 
@@ -316,13 +342,13 @@ curl -s http://localhost:8000/ai/retrieve `
       "rank": 2,
       "score": 0.3401,
       "owner": "user",
-      "owner_id": "user_alice"
+      "owner_id": "alice"
     },
     {
       "rank": 3,
       "score": 0.2847,
       "owner": "user",
-      "owner_id": "user_alice"
+      "owner_id": "alice"
     }
   ]
 }
@@ -339,8 +365,8 @@ This test uses the real OpenAI embeddings (requires `EMBEDDING_API_KEY` and `LLM
 **Query:** "How soon after shopping should I claim reimbursement?" (paraphrase; dense finds it, sparse doesn't)
 
 ```powershell
-curl -s http://localhost:8000/ai/retrieve `
-  -H "X-User-Id: user_alice" `
+curl -s http://localhost:8002/ai/retrieve `
+  -H "X-User-Id: alice" `
   -H "Content-Type: application/json" `
   -d '{
     "query": "How soon after shopping should I claim reimbursement?",
@@ -354,13 +380,13 @@ curl -s http://localhost:8000/ai/retrieve `
 - **Dense returns** the expense policy chunk from core_kb (even though the question shares no word with it).
 - **Sparse returns** `[]` (no shared words; BM25 scores 0).
 - **Score:** `0.70–0.85` range (real embedding semantic similarity).
-- **AI service log**: `event=retrieve.done strategy=dense user=user_alice k=1 results=1`.
+- **AI service log**: `event=retrieve.done strategy=dense user=alice k=1 results=1`.
 
 **Compare sparse** (same query, sparse strategy):
 
 ```powershell
-curl -s http://localhost:8000/ai/retrieve `
-  -H "X-User-Id: user_alice" `
+curl -s http://localhost:8002/ai/retrieve `
+  -H "X-User-Id: alice" `
   -H "Content-Type: application/json" `
   -d '{
     "query": "How soon after shopping should I claim reimbursement?",
@@ -376,7 +402,9 @@ curl -s http://localhost:8000/ai/retrieve `
 ## Clean-up
 
 1. Stop Terminal A, B, and C with `Ctrl+C`.
-2. Delete the folder `%TEMP%\p5-manual`.
+2. Delete the folder:
+   - **Windows:** `%TEMP%\p5-manual`
+   - **macOS/Linux:** `/tmp/p5-manual`
 
 ## Results
 
@@ -406,7 +434,7 @@ curl -s http://localhost:8000/ai/retrieve `
 - Wait a few seconds: embedding takes 1–2 seconds per document.
 
 **Issue: "Cannot connect to AI service"**
-- Ensure Terminal B (AI service) is running and listening on `http://localhost:8000`.
+- Ensure Terminal B (AI service) is running and listening on `http://localhost:8002`.
 - Check that the backend can reach it: look for `event=embedding.requested` in the backend log when you click Approve.
 
 **Issue: Results include chunks from another user**

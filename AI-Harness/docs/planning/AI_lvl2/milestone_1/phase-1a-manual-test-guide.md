@@ -25,19 +25,38 @@ suite (`pytest`). Time: about 20 minutes. Run the tests **in order**.
 
 **1. Start the servers.** The backend uses a throw-away folder (`%TEMP%\p1a-manual`), so the repo's `Knowledge/` folder is not touched.
 
-Terminal A (PowerShell, from `AI-Harness/`). Keep it visible: this is the **backend log**.
+Terminal A (from `AI-Harness/`). Keep it visible: this is the **backend log**.
 
+**Windows (PowerShell):**
 ```powershell
 $env:KNOWLEDGE_ROOT = "$env:TEMP\p1a-manual\Knowledge"
 $env:SQLITE_PATH    = "$env:TEMP\p1a-manual\harness.db"
 $env:SEED_ADMIN_ID  = "user_001"
-Push-Location backend; ..\.venv\Scripts\python run_backend.py
+cd backend
+..\.venv\Scripts\python run_backend.py
+```
+
+**macOS / Linux (Bash):**
+```bash
+export KNOWLEDGE_ROOT="/tmp/p1a-manual/Knowledge"
+export SQLITE_PATH="/tmp/p1a-manual/harness.db"
+export SEED_ADMIN_ID="user_001"
+cd backend
+../.venv/bin/python run_backend.py
 ```
 
 Terminal B (from `AI-Harness/`):
 
+**Windows (PowerShell):**
 ```powershell
-Push-Location frontend\lvl2; npm run dev
+cd frontend\lvl2
+npm run dev
+```
+
+**macOS / Linux (Bash):**
+```bash
+cd frontend/lvl2
+npm run dev
 ```
 
 Open **http://localhost:5174**.

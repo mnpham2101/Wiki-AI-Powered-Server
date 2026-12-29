@@ -112,20 +112,17 @@ python -m venv .venv
 npm install --prefix frontend\lvl2
 ```
 
-**macOS (with Homebrew):**
+**macOS/Linux (Bash with Homebrew or apt):**
 ```bash
+# macOS
 brew install python@3.12 node
+
+# Linux (Ubuntu/Debian)
+sudo apt-get update && sudo apt-get install -y python3.12 python3.12-venv nodejs npm
+
+# All platforms — from AI-Harness/
 cd AI-Harness
 python3 -m venv .venv
-.venv/bin/python -m pip install -r backend/requirements.txt -r AI/requirements.txt
-npm install --prefix frontend/lvl2
-```
-
-**Linux (Ubuntu/Debian):**
-```bash
-sudo apt-get update && sudo apt-get install -y python3.12 python3.12-venv nodejs npm
-cd AI-Harness
-python3.12 -m venv .venv
 .venv/bin/python -m pip install -r backend/requirements.txt -r AI/requirements.txt
 npm install --prefix frontend/lvl2
 ```
@@ -150,6 +147,23 @@ python3 -m venv .venv
 npm install --prefix frontend/lvl2
 ```
 
+**All platforms (from AI-Harness/):**
+```bash
+# Create virtual environment
+python3 -m venv .venv
+
+# Activate it (optional for the following commands, since we call it directly)
+# Windows: .\.venv\Scripts\activate.ps1
+# macOS/Linux: source .venv/bin/activate
+
+# Install Python dependencies
+# Windows: .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt -r AI\requirements.txt
+# macOS/Linux: .venv/bin/python -m pip install -r backend/requirements.txt -r AI/requirements.txt
+
+# Install frontend dependencies
+npm install --prefix frontend/lvl2
+```
+
 Activating the venv is optional. The run commands below call `.venv\Scripts\python.exe` (or `.venv/bin/python`) directly, so they work in any terminal. If you do want the shell to use it, run `.\.venv\Scripts\Activate.ps1` (Windows) or `source .venv/bin/activate` (macOS / Linux) first. Editors such as VS Code can also activate it for you, which is why `(.venv)` may already show in your prompt.
 
 You only repeat the `pip install` step when `requirements.txt` changes. The `npm install` step only when `frontend/lvl2/package.json` changes.
@@ -159,13 +173,15 @@ You only repeat the `pip install` step when `requirements.txt` changes. The `npm
 Open three terminals. Each one starts from the `AI-Harness` folder. Start the backend and the AI service first, then the frontend. Stop any service with `Ctrl+C` in its terminal.
 
 **Terminal 1: Backend (port 8001)**
+
+Windows (PowerShell):
 ```powershell
-# Windows PowerShell
 cd AI-Harness\backend
 ..\.venv\Scripts\python.exe run_backend.py
 ```
+
+macOS / Linux (Bash):
 ```bash
-# macOS / Linux
 cd AI-Harness/backend
 ../.venv/bin/python run_backend.py
 ```
@@ -173,13 +189,15 @@ cd AI-Harness/backend
 Ready when you see `Application startup complete` and `Uvicorn running on http://127.0.0.1:8001`.
 
 **Terminal 2: AI service (port 8002)**
+
+Windows (PowerShell):
 ```powershell
-# Windows PowerShell
 cd AI-Harness\AI
 ..\.venv\Scripts\python.exe run_ai.py
 ```
+
+macOS / Linux (Bash):
 ```bash
-# macOS / Linux
 cd AI-Harness/AI
 ../.venv/bin/python run_ai.py
 ```
@@ -187,13 +205,15 @@ cd AI-Harness/AI
 Ready when you see `Application startup complete` and `Uvicorn running on http://127.0.0.1:8002`.
 
 **Terminal 3: Frontend (port 5174)**
+
+Windows (PowerShell):
 ```powershell
-# Windows PowerShell
 cd AI-Harness\frontend\lvl2
 npm run dev
 ```
+
+macOS / Linux (Bash):
 ```bash
-# macOS / Linux
 cd AI-Harness/frontend/lvl2
 npm run dev
 ```
@@ -201,12 +221,20 @@ npm run dev
 Ready when you see `VITE ready in ... ms` and `Local: http://localhost:5174/`. Then open **http://localhost:5174** in your browser.
 
 **Check that the services answer** (optional, from any terminal):
-```powershell
-Invoke-RestMethod http://127.0.0.1:8001/api/health   # backend: {"status":"ok","service":"backend"}
-Invoke-RestMethod http://127.0.0.1:8002/ai/health    # AI service: {"status":"ok","service":"ai",...}
+
+Using `curl`:
+```bash
+curl http://127.0.0.1:8001/api/health   # backend: {"status":"ok","service":"backend"}
+curl http://127.0.0.1:8002/ai/health    # AI service: {"status":"ok","service":"ai",...}
 ```
 
-If a port is already in use, change it in `AI-Harness\.env` (see Environment Setup). Keep `VITE_API_BASE_URL` equal to the backend port.
+Windows (PowerShell):
+```powershell
+Invoke-RestMethod http://127.0.0.1:8001/api/health
+Invoke-RestMethod http://127.0.0.1:8002/ai/health
+```
+
+If a port is already in use, change it in `AI-Harness/.env` (see Environment Setup). Keep `VITE_API_BASE_URL` equal to the backend port.
 
 ---
 
@@ -250,13 +278,18 @@ The backend creates these accounts the first time it starts, and adds any that a
 The backend opens the file in `SQLITE_PATH` (default `backend/data/harness.db`). Its first log line shows which file it opened:
 
 ```
-event=db.initialized path=...\AI-Harness\backend\data\harness.db seed_admin=admin
+event=db.initialized path=.../AI-Harness/backend/data/harness.db seed_admin=admin
 event=user.seeded user=curator role=knowledge_curator workspace=...
 ```
 
 The `user.seeded` lines appear only when an account is created.
 
-- A variable set in the shell (`$env:SQLITE_PATH = "..."`) overrides `.env` for that terminal only. If sign-in says a default user does not exist, check the `path=` above and clear it with `Remove-Item Env:SQLITE_PATH, Env:SEED_ADMIN_ID, Env:KNOWLEDGE_ROOT`.
+**Environment variable overrides:**
+- **Windows (PowerShell):** A variable set in the shell (`$env:SQLITE_PATH = "..."`) overrides `.env` for that terminal only. Clear it with `Remove-Item Env:SQLITE_PATH, Env:SEED_ADMIN_ID, Env:KNOWLEDGE_ROOT`.
+- **macOS/Linux (Bash):** A variable set in the shell (`export SQLITE_PATH="..."`) overrides `.env` for that terminal only. Clear it with `unset SQLITE_PATH SEED_ADMIN_ID KNOWLEDGE_ROOT`.
+
+If sign-in says a default user does not exist, check the `path=` in the backend log and verify it matches your `.env` settings. Environment variables take precedence over `.env`.
+
 - To start with a clean database, stop the backend and delete the file. The next start recreates the default accounts.
 - Uploaded files are stored under `Knowledge/User-Workspace/<user id>/`. The database and these folders are git-ignored.
 
@@ -266,6 +299,14 @@ The `user.seeded` lines appear only when an account is created.
 
 With all three services running, open **http://localhost:5174**, sign in as `admin`, and send a prompt. To test without the browser:
 
+**Using curl (Unix/Linux/macOS):**
+```bash
+curl -s -X POST http://127.0.0.1:8001/api/chat \
+  -H "X-User-Id: admin" -H "Content-Type: application/json" \
+  -d '{"message":"In one sentence, what does a wiki do?"}'
+```
+
+**Windows (PowerShell):**
 ```powershell
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8001/api/chat `
   -Headers @{ "X-User-Id" = "admin" } -ContentType "application/json" `
