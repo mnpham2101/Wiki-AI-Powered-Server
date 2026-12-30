@@ -41,6 +41,60 @@ The diagram covers the Users, Files and Curation services. It does not show the 
 - **Simple chat model, single process.** One stateless LLM with client-managed history (retrieve, build the prompt, call the model) answers each question. There is no tool calling or multi-step planning, and each service runs as one process.
 - **Core knowledge and user knowledge are separate.** A user's documents stay in `user_<id>`. A document accepted by a curator is copied into `core_kb`, which every user can search. Answers tag them `[D]` and `[K]`.
 
+## Core AI Technology
+
+Libraries and APIs are listed in order of first use along the data path: parse, chunk, embed and store, retrieve, answer. "Parsing tools" are program code; the model does not call any of them.
+
+The first words of **Usage** say whether the running web app (upload, approve, ask) reaches the API:
+
+- **App**: used by the web app.
+- **Preview**: runs only through the chunk preview, which stores nothing.
+- **Unused**: implemented, but the web app never reaches it.
+- **Tests**: used only by automated tests.
+
+| Library | API | Usage |
+|---|---|---|
+| **LangChain** | `Document` | **App.** Common object for text and metadata, from parser to retrieval |
+| | `PyPDFLoader` | **App.** Loads a PDF as one `Document` per page |
+| | `RecursiveCharacterTextSplitter` | **App.** Cuts PDF and SVG text into chunks of 1000 characters with 200 overlap |
+| | `RecursiveCharacterTextSplitter.from_language`, `Language.MARKDOWN` | **App.** Cuts Markdown and HTML at section headings (1000 characters, no overlap) |
+| | `from_language` with programming languages (Python, JS, TS, Java, Go, Rust, C++ and others) | **Preview.** Cuts source code along its own syntax |
+| | `TokenTextSplitter` | **Preview.** Cuts by token count |
+| | `SemanticChunker` | **Preview.** Cuts where the meaning of sentences changes |
+| | `OpenAIEmbeddings` | **Preview.** Embeds sentences for `SemanticChunker` only; stored chunks are embedded through Chroma |
+| | `BM25Retriever` | **Unused.** Sparse (keyword) retrieval; the web app always asks for dense |
+| | `ChatPromptTemplate` | **App.** Prompt with the rules, the retrieved context and the question |
+| | `ChatOpenAI` | **App.** Chat completion that writes the answer (default `gpt-4o-mini`) |
+| | `StrOutputParser` | **App.** Turns the model reply into plain text; chained as `prompt \| llm \| parser` |
+| | `FakeListChatModel` | **Tests.** Stands in for the chat model |
+| **pypdf** | PDF text extraction, `PdfReadError` | **App.** Runs inside `PyPDFLoader`; the project code catches its read errors |
+| **Beautiful Soup** | `BeautifulSoup` | **App.** Extracts title and text from HTML |
+| | `UnicodeDammit` | **Unused.** Detects the encoding of a fetched web page |
+| **Parsing and chunking tools (this project)** | `parse_pdf` | **App.** Wraps `PyPDFLoader` and adds source and page metadata |
+| | `parse_markdown` (`re`, `ElementTree`) | **App.** Keeps the text and records title, images and inline SVG |
+| | `parse_html` (Beautiful Soup) | **App.** Drops scripts and styles, keeps visible text |
+| | `parse_svg` (`ElementTree`) | **App.** Reads title, description and text labels |
+| | `parse_website` | **Unused.** Fetches a public web page and parses its HTML |
+| | Table, text-and-image and mixed-code chunkers (`re`) | **Preview.** Keep tables, images and code blocks apart from prose |
+| **Chroma** | `PersistentClient` | **App.** Vector database stored on disk |
+| | `OpenAIEmbeddingFunction` | **App.** Embeds chunks and questions (default `text-embedding-3-small`) |
+| | `get_or_create_collection` | **App.** Opens `user_<id>` or `core_kb` with cosine distance |
+| | `collection.get` | **App.** Finds a document's old chunks and verifies the new ones |
+| | `collection.delete` | **App.** Removes the old chunks when a document is embedded again; removing a file does not call it |
+| | `collection.add` | **App.** Stores chunk text and metadata |
+| | `get_collection` | **App.** Opens the collections to search, without creating them |
+| | `collection.count` | **App.** Skips empty collections and limits the number of results |
+| | `collection.query` | **App.** Dense retrieval: the nearest 4 chunks from `user_<id>` and `core_kb` |
+| | `list_collections` | **Unused.** Inspection of stored data |
+| | `create_collection`, `delete_collection`, `update`, `upsert`, `peek` | **Unused.** Wrapped in the project code only |
+| | `EphemeralClient` | **Tests.** In-memory database |
+| **rank_bm25** | `BM25Okapi` (`get_scores`) | **Unused.** Scores the sparse results from `BM25Retriever` |
+| **OpenAI SDK** | `OpenAI`, `chat.completions.create` | **Unused.** Multi-turn chat from Phase 1B, with retry on rate limits |
+| | `embeddings.create` | **Unused.** Manual connection check only |
+| **tiktoken** | `encoding_for_model`, `get_encoding` | **Preview.** Counts tokens for token chunking; also trims the history of the unused multi-turn chat |
+| **Pydantic** | `BaseModel`, `Field` | **App.** Validates the AI service's input and output, such as question length and `k` from 1 to 20. Not used for structured model output |
+| | `model_validator` | **Unused.** Rejects a chunk overlap that is not smaller than the chunk size; the web app never sends chunk settings |
+
 ## Milestone 1 limitations
 
 ### Phase 2: parsing tools still lose information
