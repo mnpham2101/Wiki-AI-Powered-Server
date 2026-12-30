@@ -108,6 +108,75 @@ Rules that follow from this:
 
 How this project builds the function from the env file is described in [Phase 4.1](Phase4_1_Chroma_Steps_report.md).
 
+### BaseModel: validation at API boundaries
+
+**BaseModel** (from Pydantic) is a base class that adds automatic validation, type conversion and serialization to Python data classes. In Phase 4, it is used to validate all HTTP requests entering the AI service routes before the handler runs.
+
+**Purpose:** When untrusted data (a JSON request) arrives at an API route, BaseModel validates it against declared field types and constraints. Invalid requests are rejected with a 422 status code before any processing occurs.
+
+**Example from Phase 4:**
+
+```python
+from pydantic import BaseModel
+
+class EmbedRequest(BaseModel):
+    owner_type: str                    # Required string
+    doc_id: str                        # Required string
+    version: int                       # Required integer
+    filename: str                      # Required string
+    source_user_id: str | None = None  # Optional
+
+# Valid request
+req = EmbedRequest(owner_type="user", doc_id="D1", version=1, filename="doc.md")  # ✅
+
+# Invalid request
+req = EmbedRequest(owner_type="user", doc_id="D1", version="not-a-number", filename="doc.md")
+# ❌ ValidationError: 'version' field requires an integer
+```
+
+**Example with constraints (Phase 4.3e):**
+
+```python
+from pydantic import BaseModel, Field
+
+class EmbedRequest(BaseModel):
+    chunk_size: int | None = Field(default=None, ge=1)      # ≥ 1 if provided
+    chunk_overlap: int | None = Field(default=None, ge=0)   # ≥ 0 if provided
+```
+
+**Without BaseModel** (manual validation, error-prone):
+
+```python
+class EmbedRequest:  # No BaseModel inheritance
+    def __init__(self, owner_type, doc_id, version, filename, source_user_id=None):
+        # Manual validation (easy to forget or get wrong)
+        if not isinstance(owner_type, str):
+            raise ValueError("owner_type must be a string")
+        if not isinstance(doc_id, str):
+            raise ValueError("doc_id must be a string")
+        if not isinstance(version, int):
+            raise ValueError("version must be an integer")
+        if not isinstance(filename, str):
+            raise ValueError("filename must be a string")
+        
+        # Every validation has to be written and tested manually
+        # Every error is a custom string
+        # No automatic type conversion (string "1" stays string, not converted to int)
+        
+        self.owner_type = owner_type
+        self.doc_id = doc_id
+        self.version = version
+        self.filename = filename
+        self.source_user_id = source_user_id
+```
+
+**Why BaseModel is better:**
+- ✅ Declarative: declare fields once, validation is automatic
+- ✅ Consistent errors: all validation errors follow the same format and are automatically 422
+- ✅ Type conversion: `'1'` (string) → `1` (int) automatically
+- ✅ FastAPI integration: invalid requests return 422 without any handler code
+- ✅ Self-documenting: field types and bounds are visible in the code
+
 ---
 
 ## Architecture Scope Overview (HLD)
