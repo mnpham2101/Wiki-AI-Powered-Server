@@ -44,7 +44,7 @@ Phase 6 also closes an output-handling gap that exists today: chat replies are r
 | Output | Used by |
 |---|---|
 | `POST /ai/assistant`, `POST /api/assistant` | frontend, demo |
-| `orchestration/assistant.py::Assistant.run(ctx, session_id, message)` | `/ai/assistant`; later entry points |
+| `orchestration/assistant.py::Assistant.run(ctx, session_id, message)` | `/ai/assistant`; the P7 prompt router (through `/api/converse`) |
 | `tools/registry.py` (`ToolSpec` with `roles`, `max_arg_chars`), `tools/local_tools.py`, `tools/draft.py`, glossary JSON | P5 (`ToolSpec` contract C9), later phases |
 | `verification/tool_guard.py`, `verification/drafts.py`, `verification/output_numbers.py` | assistant |
 | `documents.origin` column; `POST /api/files` accepts `origin=assistant` | Materials list, audit views |
@@ -386,7 +386,7 @@ def upload(conn, root, owner, filename, data, max_bytes=DEFAULT_MAX_BYTES, origi
 Frontend (`frontend/lvl2`):
 
 - `src/api/assistant.ts` — `askAssistant(sessionId, message)`; `src/api/files.ts` — `uploadFile(file, { origin })`.
-- Chat input bar gets a toggle "Assistant (tools)", shown only when `/api/me/limits` says `assistant_enabled` (P4-06); the choice is kept per session in component state.
+- Chat input bar gets a toggle "Assistant (tools)", shown only when `/api/me/limits` says `assistant_enabled` (P4-06); the choice is kept per session in component state. Phase 7B (P7-18) later replaces this toggle with an Auto / Chat / Assistant selector.
 - `MessageBubble` shows, under an assistant reply, a compact list "Looked up: glossary_lookup ✓, can_bus_load ✓, wiki_list_my_documents ✗ (rejected)" and, when `verification.ok` is false, a warning line with the issue text. `limit_hit` shows "Stopped at the step limit".
 - `DraftCard` (one per draft): title, kind, file name, a preview (Markdown and Mermaid rendered through §2.6; PlantUML as source), and buttons **Save to my workspace** and, for a Mermaid draft that rendered, **Save as SVG**. Save builds a `File` from `draft.content` (or from the sanitised SVG string) and calls `uploadFile(file, { origin: "assistant" })`, then shows the saved file name and version from the response. A 409/422 from the backend is shown as is. The card is labelled "Generated draft".
 - The Materials list shows "generated" next to files with `origin === "assistant"`.

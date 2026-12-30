@@ -32,7 +32,7 @@ Limits are per role with optional per-user overrides, so the system admin can gi
 | Output | Used by |
 |---|---|
 | Tables `usage_limits`, `user_limit_overrides`, `usage_ledger` | P5, P6, P7 |
-| `backend/app/limits/service.py::admit`, `effective_limits`, `SlidingWindowRateLimiter` | `/api/chat`, P5 `ask_wiki`, P6 `/api/assistant`, P7 agent reviews (`kind="review"`) |
+| `backend/app/limits/service.py::admit`, `effective_limits`, `SlidingWindowRateLimiter` | `/api/chat`, P5 `ask_wiki`, P6 `/api/assistant`, P7 agent reviews (`kind="review"`), P7 router turns (`kind="converse"`, `require_assistant`) |
 | `backend/app/usage/repo.py::record`, `quota_status` | same |
 | `GET /api/me/usage`, `GET /api/admin/usage`, `PUT /api/admin/limits/{role}`, `PUT /api/admin/users/{user_id}/limits` | frontend, demo |
 | `AI/ai_service/operations/usage.py::UsageMeter`, `operations/tracing.py` | P3-05, P6, P7 |
@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS usage_ledger (
   user_id           TEXT NOT NULL,
   role              TEXT NOT NULL,
   request_id        TEXT NOT NULL,
-  endpoint          TEXT NOT NULL,             -- chat | assistant | mcp.ask_wiki | review
+  endpoint          TEXT NOT NULL,             -- chat | assistant | mcp.ask_wiki | review | route
   outcome           TEXT NOT NULL,             -- answered | partial | blocked:<reason> | rejected:<limit> | error
   model             TEXT NOT NULL DEFAULT '',
   llm_calls         INTEGER NOT NULL DEFAULT 0,
@@ -107,7 +107,7 @@ Rejected requests (`rejected:rate`, `rejected:quota`) are written to the ledger 
 ```
 admit(db, user, kind, message_chars, now)
   limits = effective_limits(db, user)
-  if kind == "assistant" and not limits.assistant_enabled → 403 "assistant mode is not enabled for your role"
+  if kind == "assistant" → require_assistant(limits)    → 403 "assistant mode is not enabled for your role"
   if kind == "review" and user.role != knowledge_curator → 403 "only knowledge curators run agent reviews"
   if kind != "review" and message_chars > limits.max_message_chars
                                                          → 422 "message too long (max N characters)"
@@ -118,7 +118,7 @@ admit(db, user, kind, message_chars, now)
   return limits, used
 ```
 
-Kinds: `chat`, `assistant` (P6), `mcp.ask_wiki` (P5), `review` (P7, M2-R4.8). A review is admitted once when it starts; it runs many model calls in the background, and its single ledger row (`endpoint="review"`, all calls summed) is written when it ends, so the token quota applies to the next request after it.
+Kinds: `chat`, `assistant` (P6), `mcp.ask_wiki` (P5), `review` (P7, M2-R4.8), `converse` (P7 router, M2-R4.8). A `converse` turn is admitted once, before routing, with the same rate, length and quota checks as `chat`; the router's dispatcher then calls `require_assistant(limits)` for an assistant part, without a second rate-limit hit. Ledger rows with `endpoint="route"` (the router's own model call) count toward `tokens_per_day` but not toward `requests_per_day`. A review is admitted once when it starts; it runs many model calls in the background, and its single ledger row (`endpoint="review"`, all calls summed) is written when it ends, so the token quota applies to the next request after it.
 
 The rate limiter is in-process (`dict[user_id, deque[timestamps]]` + lock, injectable clock). With one backend worker in M2 this is exact; multi-worker needs Redis (M3, BE-11).
 
@@ -206,7 +206,7 @@ def effective_limits(db, user: dict) -> Limits:
 ### TASK-M2-P4-02 — Per-user rate limiter and `admit`
 
 - **Traces:** M2-R4.2, M2-R4.8
-- **Objective:** `SlidingWindowRateLimiter` and the `admit` function (rate part + message length + assistant flag + review role rule); `/api/chat` calls it.
+- **Objective:** `SlidingWindowRateLimiter` and the `admit` function (rate part + message length + assistant flag + review role rule + `converse` kind); `/api/chat` calls it.
 - **Files:** create `backend/app/limits/service.py`, `backend/tests/test_limits_service.py`; modify `backend/app/errors.py` (add `TooManyRequests(429)` with `retry_after_s`, handler sets `Retry-After`), `backend/app/ai_proxy/routes_chat.py`.
 - **Changes:**
 
@@ -240,8 +240,8 @@ RATE = SlidingWindowRateLimiter()
 
 def admit(db, user: dict, kind: str, message_chars: int, limiter: SlidingWindowRateLimiter = RATE):
     limits = effective_limits(db, user)
-    if kind == "assistant" and not limits.assistant_enabled:
-        raise Forbidden("assistant mode is not enabled for your role")
+    if kind == "assistant":
+        require_assistant(limits)
     if kind == "review" and user["role"] != "knowledge_curator":
         raise Forbidden("only knowledge curators run agent reviews")
     if kind != "review" and message_chars > limits.max_message_chars:
@@ -250,21 +250,26 @@ def admit(db, user: dict, kind: str, message_chars: int, limiter: SlidingWindowR
     if not ok:
         raise TooManyRequests("too many requests, slow down", limit="rate", retry_after_s=retry)
     return limits
+
+
+def require_assistant(limits) -> None:
+    if not limits.assistant_enabled:
+        raise Forbidden("assistant mode is not enabled for your role")
 ```
 
 The limiter is provided through a dependency (`get_rate_limiter`) so tests inject one with a fake clock.
 
-- **Tests:** n allowed, (n+1)th → 429 with `Retry-After`; after the window → allowed again; users are independent; long message → 422 and no AI call (fake AI records nothing); viewer on `assistant` → 403; editor on `review` → 403; curator on `review` with `message_chars=0` → admitted and counted by the rate limiter.
+- **Tests:** n allowed, (n+1)th → 429 with `Retry-After`; after the window → allowed again; users are independent; long message → 422 and no AI call (fake AI records nothing); viewer on `assistant` → 403; editor on `review` → 403; curator on `review` with `message_chars=0` → admitted; `converse` with a too-long message → 422; `require_assistant` on a role with `assistant_enabled=no` → 403 and counted by the rate limiter.
 - **Verify:** backend suite green.
 - **Commit:** `feat(limits): add per-user rate limit at admission [TASK-M2-P4-02]`
 
 ### TASK-M2-P4-03 — Daily request and token quotas
 
-- **Traces:** M2-R4.3
+- **Traces:** M2-R4.3, M2-R4.8
 - **Objective:** `admit` also checks the day's ledger totals.
 - **Files:** modify `backend/app/limits/service.py`, `backend/app/usage/repo.py` (`quota_status(db, user_id, day, limits)`); tests.
-- **Changes:** `quota_status` sums `prompt_tokens + completion_tokens` and counts rows with `outcome NOT LIKE 'rejected:%'` for `day = today_utc()`; `admit` raises `TooManyRequests(limit="requests_per_day"|"tokens_per_day", retry_after_s=seconds_to_utc_midnight)`.
-- **Tests:** pre-insert ledger rows to 100% → 429 with the right `limit`; rows from yesterday do not count; rejected rows do not count; reset time correct with a fixed clock.
+- **Changes:** `quota_status` sums `prompt_tokens + completion_tokens` and counts rows with `outcome NOT LIKE 'rejected:%'` and `endpoint != 'route'` for `day = today_utc()`; `admit` raises `TooManyRequests(limit="requests_per_day"|"tokens_per_day", retry_after_s=seconds_to_utc_midnight)`.
+- **Tests:** pre-insert ledger rows to 100% → 429 with the right `limit`; rows from yesterday do not count; rejected rows do not count; `route` rows add tokens but no request; reset time correct with a fixed clock.
 - **Verify:** backend suite green.
 - **Commit:** `feat(limits): enforce daily request and token quotas [TASK-M2-P4-03]`
 

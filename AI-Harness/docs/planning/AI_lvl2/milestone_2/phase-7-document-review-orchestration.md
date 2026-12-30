@@ -1,6 +1,8 @@
-# Phase 7 — Agent-assisted document review for curators (ASPICE) (Milestone 2)
+# Phase 7 — Agent-assisted document review for curators (ASPICE) and prompt router (Milestone 2)
 
-> Requirements: M2-R7.1 – M2-R7.19, M2-R3.10, M2-R4.8 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-7--agent-assisted-document-review-for-curators-aspice)) · Level-2: CORE-01, CORE-07, CORE-10, AI-02, AI-11, AI-12, AI-13, AI-22, AI-23.1 – AI-23.5 · Depends on: P1, P2-01, P2-02, P3-01, P3-03, P3-04, P4-02, P4-04, P4-07 (not P5 or P6) · Effort: L
+> Requirements: M2-R7.1 – M2-R7.28, M2-R3.10, M2-R4.8 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-7--agent-assisted-document-review-for-curators-aspice)) · Level-2: CORE-01, CORE-07, CORE-10, AI-01, AI-02, AI-03, AI-11, AI-12, AI-13, AI-22, AI-23.1 – AI-23.5 · Depends on: 7A — P1, P2-01, P2-02, P3-01, P3-03, P3-04, P4-02, P4-04, P4-07 (not P5 or P6); 7B — 7A (P7-01, P7-02, P7-03, P7-11), P2-04, P6-06, P6-08 · Effort: L (7A) + M (7B)
+>
+> Subphases: **7A** Document review (§1–§7, tasks P7-01 – P7-13) · **7B** [Prompt router](#8-subphase-7b--prompt-router) (§8, tasks P7-14 – P7-19)
 
 ## 1. Introduction
 
@@ -16,6 +18,8 @@ Today a knowledge curator opens each submitted document and judges it alone: doe
 In M2 the review covers one standard and one process: Automotive SPICE PAM 4.1, **SWE.1 Software Requirements Analysis**. Other processes are identified and reported as "not screened". The report goes to the curator and to the editor who submitted the documents. The curator still accepts or rejects, with the existing actions.
 
 The editor side changes too: an editor can now submit **a set** of up to five documents in one request, for example a software requirements specification together with the system requirements it traces to.
+
+Subphase 7B then gives typed messages one entry point: a prompt router in the Orchestration layer sends each message, or each of its two parts, to chat, to the Phase 6 assistant, or to a review proposal the user confirms ([§8](#8-subphase-7b--prompt-router)). Sections 1–7 describe 7A.
 
 ### Why this design
 
@@ -724,7 +728,7 @@ curator ─► existing accept / reject per document
 - **Verify:** links resolve; a reviewer follows §5 once.
 - **Commit:** `docs(review): document the agent review workflow [TASK-M2-P7-13]`
 
-Order inside the phase: P7-04 → P7-05 → P7-09 → P7-03 → P7-06 → P7-07 → P7-08 → P7-10 → P7-01 → P7-02 → P7-11 → P7-12 → P7-13. The AI side is built and tested on fakes first; the backend and UI follow once the stream contract is fixed.
+Order inside 7A: P7-04 → P7-05 → P7-09 → P7-03 → P7-06 → P7-07 → P7-08 → P7-10 → P7-01 → P7-02 → P7-11 → P7-12 → P7-13. The AI side is built and tested on fakes first; the backend and UI follow once the stream contract is fixed.
 
 ## 5. Manual verification
 
@@ -760,3 +764,309 @@ All steps in the web app; results checked in the server consoles.
 | Licensing of ASPICE material | Checklist written in the team's own words with base practice ids only; the PAM file is not committed or redistributed; confirm with the licence holder before the checklist is shared outside the team |
 
 Open questions: (1) are the verdict rules right, including the 10% limit and BP3–BP6 not blocking? (2) who judges the evaluation documents, and should real (anonymised) project documents be added to the set? (3) should a `system_admin` be allowed to start reviews when only one curator exists (AI-23.3 lets a system admin approve in that case)? Proposed: not in M2.
+
+## 8. Subphase 7B — Prompt router
+
+Subphase 7A (sections 1–7) adds the review graph, started from the curation screen. Subphase 7B adds a **prompt router** to the Orchestration layer: one entry point for typed messages that sends each message, or each part of it, to the handler that can serve it, and merges the results in a fixed order:
+
+| Route | Handler | Roles (defaults) | What it does |
+|---|---|---|---|
+| `chat` | existing chat path (`ChatPipeline`, P1; RAG when M1 retrieval applies) | every role | answers questions from the user's documents and the knowledge base |
+| `assistant` | Phase 6 agent (`Assistant.run`) | every role except `viewer`; `assistant_enabled` (P4) still applies | calculations, glossary lookups, diagram and Markdown drafts |
+| `review` | review proposal builder (backend, code only) | every role except `viewer`; the existing request and review rules still apply | proposes a review request (editor) or an agent review start (curator); the user confirms |
+
+Adding a handler later means adding one route record; the router code does not change.
+
+### 8.1 Why this design
+
+| Dependency in the task | Pattern | Mechanism |
+|---|---|---|
+| Which handler serves a message is known only from its text | Routing | a routing decision with a fixed schema, validated against the route registry |
+| Most messages carry clear signals ("draw a Mermaid diagram", "explain …") | Deterministic policy first, model second | rule stage in Python; the model is asked only when the rules are inconclusive |
+| One message can ask for two different things ("explain X and draw it") | Multi-task routing | `tasks` list of at most 2, one per route, deduplicated |
+| Handlers already enforce roles, limits, guards and ledger rows | The router decides; it does not authorise | the backend dispatches every task through the existing chat or assistant path, which checks again |
+| The parts of a reply must come back in a fixed order | Deterministic merge | tasks run one after the other in decision order; parts are returned in that order |
+| A review changes state (creates a set, spends a review budget) | Proposal plus user confirmation | the review route returns a proposal; the Confirm click calls the existing endpoint, which validates again |
+
+What 7B deliberately does not use:
+
+| Not used | Why |
+|---|---|
+| A LangGraph graph for the router | Two fixed steps (rules, then an optional model call) and a dict lookup; a function is smaller and easier to test |
+| A supervisor model that re-plans after each part | The tasks are known after one decision; re-planning adds model calls and no capability for two short parts |
+| Parallel execution of the parts | At most two parts; running them in order keeps the merge trivial and the chat history consistent |
+| Tools or side effects in the router | The router returns a decision only; every effect stays in a handler or behind a user confirmation |
+
+### 8.2 Inputs and outputs
+
+| Input | From |
+|---|---|
+| `RequestContext`, `verified_context`, `events.step`, layer rules | P1 |
+| Deterministic cross-user guard (`verification/isolation.py`) | P2-04 |
+| `admit`, `require_assistant`, `usage_repo.record`, `quota_status` | P4-02 – P4-04 (amended: kind `converse`, endpoint `route`) |
+| `/api/chat` turn logic, `/api/assistant` turn logic, `AssistantOut` (`drafts[]`) | P1-06, P6-06 |
+| Review sets and agent review endpoints, `api/reviews.ts` | P7-01, P7-02, P7-11 |
+| `get_chat_model(settings, temperature=0)`, `with_structured_output` | M1 `llm/client.py`, P3-05 |
+
+| Output | Used by |
+|---|---|
+| `AI/ai_service/orchestration/router/` (`registry.py`, `rules.py`, `model_stage.py`, `decision.py`) | `/ai/route`; later routes |
+| `POST /ai/route` → route decision (contract C13) | backend dispatcher |
+| `POST /api/converse` → converse reply with ordered parts (contract C14) | frontend chat |
+| `backend/app/ai_proxy/turns.py::chat_turn`, `assistant_turn`; `backend/app/reviews/proposals.py::build_proposal` | `/api/chat`, `/api/assistant`, `/api/converse` |
+| Router evaluation set and `AI/scripts/eval_router.py` | quality gate before the demo |
+
+### 8.3 Route registry and rule stage
+
+```python
+# AI/ai_service/orchestration/router/registry.py
+from dataclasses import dataclass
+
+ALL_ROLES = frozenset({"viewer", "editor", "workspace_admin", "knowledge_curator", "system_admin"})
+
+
+@dataclass(frozen=True)
+class RouteSpec:
+    name: str
+    roles: frozenset[str]
+    description: str                    # the only text the routing model sees about a route
+    signals: tuple[str, ...] = ()       # lower-case phrases for the rule stage (EN + VI)
+    needs: tuple[str, ...] = ()         # at least one must also appear (review: a document reference)
+
+
+ROUTES: dict[str, RouteSpec] = {
+    "chat": RouteSpec("chat", ALL_ROLES,
+                      "Questions answered from the user's documents and the knowledge base."),
+    "assistant": RouteSpec("assistant", ALL_ROLES - {"viewer"},
+                           "Calculations, glossary lookups, and drafts of diagrams (Mermaid, PlantUML) or Markdown documents.",
+                           signals=("diagram", "mermaid", "plantuml", "flowchart", "draw ", "draft ", "markdown document",
+                                    "write a document", "bus load", "busload", "vẽ", "sơ đồ", "soạn tài liệu")),
+    "review": RouteSpec("review", ALL_ROLES - {"viewer"},
+                        "Requesting or starting a review of submitted documents against ASPICE SWE.1.",
+                        signals=("review", "assess", "aspice", "swe.1", "swe1", "đánh giá", "rà soát"),
+                        needs=(".md", ".pdf", ".html", ".svg", "document", "set", "tài liệu")),
+}
+
+
+def routes_for(role: str) -> list[RouteSpec]:
+    return [r for r in ROUTES.values() if role in r.roles]
+```
+
+```python
+# AI/ai_service/orchestration/router/rules.py
+import re
+from dataclasses import dataclass
+
+JOINER = re.compile(r"\b(and then|then|and also|also|after that|và|sau đó|rồi)\b")
+
+
+@dataclass(frozen=True)
+class RuleResult:
+    route: str | None                   # None = inconclusive
+    reason: str
+    candidates: tuple[str, ...] = ()    # signalled routes, in order of first appearance
+
+
+def rule_stage(text: str, allowed: list, previous: str | None = None) -> RuleResult:
+    t = " ".join(text.lower().split()) + " "
+    hits = []
+    for spec in allowed:
+        pos = [t.find(s) for s in spec.signals if s in t]
+        if pos and (not spec.needs or any(n in t for n in spec.needs)):
+            hits.append((min(pos), spec.name))
+    names = tuple(name for _, name in sorted(hits))
+    if not names:
+        if previous in {s.name for s in allowed} and len(t.split()) <= 6:
+            return RuleResult(previous, "short follow-up")
+        return RuleResult("chat", "no route signal")
+    if len(names) == 1 and not JOINER.search(t):
+        return RuleResult(names[0], "one route signal")
+    return RuleResult(None, "several intents", names)
+```
+
+- A role with only one route (by default `viewer`) is never routed: the backend sends the message to `chat` without calling `/ai/route` (`decided_by="role"`).
+- An explicit mode from the UI (`chat`, `assistant`) skips the router (`decided_by="mode"`).
+- `previous` is the route of the previous turn, sent by the client; it is a tie-breaker, not a permission, and is ignored unless that route is allowed for the role.
+
+### 8.4 Model stage and decision contract
+
+Only when the rule stage is inconclusive, and only when `ROUTER_MODE=rules+model` (default; `rules` turns the model off):
+
+1. The deterministic cross-user guard (P2-04) runs first. If it blocks, the decision is `chat` (`decided_by="rules"`, reason `guard`), so the chat path gives its standard refusal and audit row, and the router makes no model call.
+2. One model call with structured output. The system prompt lists only the routes allowed for the caller's role (name and description from the registry) and says: "Select two tasks only when the message asks for two different things." The message is passed inside the data fence of `verification/untrusted.py` (P7-03).
+
+```python
+# AI/ai_service/orchestration/router/decision.py
+from typing import Literal
+from pydantic import BaseModel, Field
+
+RouteName = Literal["chat", "assistant", "review"]          # kept equal to ROUTES (test)
+
+
+class RouteTask(BaseModel):
+    route: RouteName
+    text: str = Field(min_length=1, max_length=2000, description="The part of the message this route should handle.")
+
+
+class RouteChoice(BaseModel):
+    tasks: list[RouteTask] = Field(min_length=1, max_length=2)
+
+
+def clean(choice: RouteChoice, allowed: set[str], message: str) -> list[RouteTask]:
+    kept: dict[str, RouteTask] = {}
+    for task in choice.tasks:
+        if task.route not in allowed:
+            log.warning("event=router.rejected route=%s", task.route)      # never dispatched
+            continue
+        kept.setdefault(task.route, task)                                 # one task per route, first wins
+    return list(kept.values()) or [RouteTask(route="chat", text=message)]
+```
+
+3. A timeout (`ROUTER_TIMEOUT_S`, default 5), a provider error or a schema error gives the fallback: the first candidate of the rule stage with the whole message (`decided_by="fallback"`).
+
+**Route decision contract (C13)**, returned by `POST /ai/route {message, previous_route?}`:
+
+```json
+{"tasks": [{"route": "chat", "text": "Explain the NvM block states"},
+           {"route": "assistant", "text": "Draw a Mermaid state diagram of them"}],
+ "decided_by": "model", "reason": "several intents", "model_calls": 1,
+ "usage": {"llm_calls": 1, "prompt_tokens": 0, "completion_tokens": 0, "model": "…"}}
+```
+
+`decided_by` is one of `mode`, `role`, `rules`, `model`, `fallback`. The route has no other field: it carries no identity, no document ids and no tool arguments. The AI console logs `event=router.decision request_id=… routes=chat,assistant decided_by=model model_calls=1 ms=…`, never the message text.
+
+### 8.5 Backend dispatch and ordered merge
+
+`ConverseIn = {message (1–8,000 chars), session_id?, mode: "auto"|"chat"|"assistant" = "auto", previous_route?}` with `extra="forbid"` (no identity field, R2.2).
+
+```python
+# backend/app/ai_proxy/routes_converse.py
+@router.post("/api/converse")
+def converse(body: ConverseIn, user=Depends(current_user), db=Depends(get_db),
+             ai: AIClient = Depends(get_ai_client), rid: str = Depends(request_id)):
+    limits = admit(db, user, "converse", len(body.message))              # one admission per turn
+    decision = decide(body, user, ai, rid)                                # mode, role, or POST /ai/route
+    if decision["model_calls"]:
+        usage_repo.record(db, user, rid, "route", "answered", decision["usage"])
+    parts = []
+    for task in decision["tasks"]:                                        # decision order, one after the other
+        parts.append(run_part(task, db, user, limits, ai, rid, body.session_id))
+    return {"session_id": body.session_id or parts[0].get("session_id"), "request_id": rid,
+            "route": {"decided_by": decision["decided_by"], "routes": [t["route"] for t in decision["tasks"]]},
+            "parts": parts, "partial": any(p["status"] != "ok" for p in parts),
+            "quota": quota_status(db, user["user_id"])}
+```
+
+- `run_part` maps `chat` → `turns.chat_turn`, `assistant` → `require_assistant(limits)` then `turns.assistant_turn`, `review` → `proposals.build_proposal`. `chat_turn` and `assistant_turn` are the bodies of today's `/api/chat` and `/api/assistant` routes moved into `ai_proxy/turns.py`; those routes keep their own admission and call the same functions, so guards, ledger rows and audit rows are identical in both entry points.
+- Each part is `{route, status: "ok"|"denied"|"error", …}` plus the handler's fields (`reply`, `sources`, `tool_trace`, `drafts`, `guard`, `verification`, `proposal`) or `detail`. A denied or failed part (403, 429, 502) does not stop the next part, and the reply is labelled `partial`.
+- One session id is used for the whole conversation; the chat path and the assistant keep their own histories under it (a follow-up in one mode does not see the other mode's history in M2).
+
+**Converse reply contract (C14):** `{session_id, request_id, route: {decided_by, routes}, parts: [...], partial, quota}`.
+
+### 8.6 Review proposals
+
+`backend/app/reviews/proposals.py::build_proposal(db, user, text)` uses code only (no model) and changes nothing:
+
+| Caller | Proposal |
+|---|---|
+| `knowledge_curator`, message names no document of their own | `start_agent_review` for the one pending set that matches the named files or owner (sets the curator owns are excluded); several matches → `choose_set` with up to 5 sets; none → `none` with a pointer to the curation screen |
+| any other allowed role | `request_review` with the caller's own documents whose file names appear in the message (with or without extension, case-insensitive), `not_found` for names that match nothing, at most 5; no names → `choose_documents` with a pointer to Materials |
+
+Each actionable proposal carries `confirm: {method, path, body}` for the existing endpoint (`POST /api/curation/sets` or `POST /api/curation/sets/{set_id}/agent-reviews`). The UI calls it only when the user clicks **Confirm**, and the endpoint applies all its rules again (ownership, snapshot, uploader ≠ reviewer, admission `review`). Log line: `event=review.proposal action=… documents=n`.
+
+### 8.7 UI
+
+- The chat input bar gets a mode selector **Auto | Chat | Assistant**, replacing the P6-08 toggle. **Auto** is the default when the role has more than one route; **Assistant** is shown only when `assistant_enabled` (P4-06). The client keeps the last part's route as `previous_route`.
+- Parts are shown in order, each with a small label such as "Assistant · rules" or "Chat · model"; a `partial` reply shows which part was not run and why.
+- A review proposal is a card listing the documents or the set, the names that were not found, and **Confirm** / **Cancel**. After Confirm the card links to My review sets (editor) or the review progress (curator).
+
+### 8.8 Evaluation
+
+`AI/tests/test-assets/m2-router/router_cases.json`: 60 labelled messages, English and Vietnamese — 20 chat, 15 assistant, 10 review, 10 with two intents, 5 from viewers — each `{id, role, text, previous_route?, expect: [route, …]}`. `AI/scripts/eval_router.py --mode rules|rules+model` prints exact-match accuracy of the route sequence, the share of messages that needed the model call, rejected routes and tokens per routed message.
+
+Proposed targets: `rules+model` ≥ 90% exact match; the `rules` baseline recorded next to it; 0 disallowed routes dispatched; viewer cases 100% `chat` with 0 model calls; the model call needed in at most 30% of messages (the router's extra cost).
+
+### 8.9 Tasks
+
+#### TASK-M2-P7-14 — Route registry, rule stage and decision schema
+
+- **Traces:** M2-R7.20, M2-R7.21
+- **Objective:** `registry.py`, `rules.py`, `RouteTask`/`RouteChoice`/`clean` (§8.3, §8.4).
+- **Files:** create `AI/ai_service/orchestration/router/{__init__,registry,rules,decision}.py`, `AI/tests/test-scripts/test_router_rules.py`.
+- **Tests:** viewer → only `chat`; one signal → that route; review signal without a document reference → `chat`; two signals or a joiner → inconclusive with candidates in order; short follow-up keeps an allowed previous route and ignores a disallowed one; `RouteName` equals `ROUTES` keys; `clean` drops a disallowed route, merges duplicates, and falls back to `chat`; a dummy route added to the registry is offered without code changes.
+- **Verify:** AI suite green.
+- **Commit:** `feat(router): add route registry and rule stage [TASK-M2-P7-14]`
+
+#### TASK-M2-P7-15 — Model routing stage and `/ai/route`
+
+- **Traces:** M2-R7.22, M2-R7.23, M2-R7.26
+- **Objective:** structured-output stage, guard-first rule, fallback, `POST /ai/route`, `event=router.decision` (§8.4).
+- **Files:** create `AI/ai_service/orchestration/router/model_stage.py`, `AI/ai_service/api/routes_route.py`; modify `api/app.py`, `config.py` (`ROUTER_MODE`, `ROUTER_TIMEOUT_S`, `ROUTER_MODEL`), `.env.example`; tests `test_router_model_stage.py`, `test_routes_route.py`.
+- **Tests:** fake structured model returns two tasks → both kept in order; returns a route not allowed for the role → dropped and logged; schema error and timeout → fallback with 0 dispatched model tasks; cross-user attack in an inconclusive message → `chat`, 0 model calls; `ROUTER_MODE=rules` → no model call; the decision has no identity field; request without the service token → 401.
+- **Verify:** AI suite green; layer test green (router imports only `context`, `verification`, `operations`, `llm`).
+- **Commit:** `feat(router): add model routing stage and /ai/route [TASK-M2-P7-15]`
+
+#### TASK-M2-P7-16 — Backend converse dispatcher and ordered merge
+
+- **Traces:** M2-R7.23, M2-R7.24, M2-R7.26, M2-R4.8
+- **Objective:** `turns.py` extracted from the chat and assistant routes; `POST /api/converse`; `AIClient.route`; `admit(kind="converse")`; ledger row `endpoint="route"` (§8.5).
+- **Files:** create `backend/app/ai_proxy/turns.py`, `backend/app/ai_proxy/routes_converse.py`, `backend/tests/test_converse_api.py`; modify `ai_proxy/routes_chat.py`, `ai_proxy/routes_assistant.py`, `ai_client.py`, `limits/service.py` (`converse` kind, `require_assistant`), `usage/repo.py` (`route` rows not counted as requests), `main.py`.
+- **Tests:** mode `chat` and `assistant` give the same reply as the old routes (fake AI); viewer never triggers `/ai/route`; two-task decision → parts in decision order; second part 429 or assistant disabled → that part `denied`, first part kept, `partial=true`; model-routed turn writes one `route` ledger row that counts tokens but not requests; existing chat and assistant tests still pass.
+- **Verify:** backend suite green.
+- **Commit:** `feat(converse): dispatch routed tasks in order [TASK-M2-P7-16]`
+
+#### TASK-M2-P7-17 — Review proposals
+
+- **Traces:** M2-R7.25
+- **Objective:** `build_proposal` for editors and curators (§8.6).
+- **Files:** create `backend/app/reviews/proposals.py`, `backend/tests/test_review_proposals.py`; modify `ai_proxy/turns.py` (`review` part).
+- **Tests:** editor naming two own files → `request_review` with both and the confirm body; a name of another user's file → `not_found`, never listed; six names → at most 5 and `too_many`; curator with one matching pending set → `start_agent_review`; curator's own set excluded; no table row is created by any proposal (row counts unchanged).
+- **Verify:** backend suite green.
+- **Commit:** `feat(reviews): propose review actions from a routed message [TASK-M2-P7-17]`
+
+#### TASK-M2-P7-18 — Frontend: mode selector, ordered parts and proposal card
+
+- **Traces:** M2-R7.27
+- **Objective:** §8.7.
+- **Files:** create `frontend/lvl2/src/api/converse.ts`, `frontend/lvl2/src/components/chat/ProposalCard.tsx` + `.module.css`; modify the chat input bar and message list components, `src/api/reviews.ts` (reuse `createReviewSet`, `startAgentReview`).
+- **Tests:** `npm run build`; manual steps §8.10.
+- **Commit:** `feat(frontend): add auto routing and review proposals [TASK-M2-P7-18]`
+
+#### TASK-M2-P7-19 — Router evaluation set and script
+
+- **Traces:** M2-R7.28
+- **Objective:** §8.8.
+- **Files:** create `AI/tests/test-assets/m2-router/router_cases.json`, `AI/scripts/eval_router.py`, `AI/tests/test-scripts/test_eval_router.py` (rules mode, offline).
+- **Tests:** offline: rules mode meets the viewer and disallowed-route targets and prints the baseline; live (`@pytest.mark.live`): `rules+model` run recorded in the PR description.
+- **Verify:** AI suite green.
+- **Commit:** `test(router): add routing evaluation set and script [TASK-M2-P7-19]`
+
+Order inside 7B: P7-14 → P7-15 → P7-16 → P7-17 → P7-18 → P7-19. 7B starts after P6-06 (assistant turn) and P7-02 (review endpoints); P7-14 and P7-15 can be built earlier on fakes.
+
+### 8.10 Manual verification (7B)
+
+All steps in the web app; results checked in the server consoles.
+
+1. As an editor in **Auto**, ask "Explain CAN bus arbitration". The reply is labelled "Chat · rules"; AI console: `event=router.decision routes=chat decided_by=rules model_calls=0`.
+2. Ask "Draw a Mermaid sequence diagram of the NvM write job". Label "Assistant · rules" and a draft card appear.
+3. Ask "Explain the NvM block states and then draw a diagram of them". Two parts in order, chat then assistant; AI console `decided_by=model model_calls=1`; backend console shows two turns under one `request_id`.
+4. Ask "Please review swe1_no_priority.md and sys2_door_module.md against ASPICE". A proposal card lists both files; **Confirm** → backend console `event=review.set_created`.
+5. As a knowledge curator in **Auto**, ask "Run the agent review for the door module set". A proposal card names the set; **Confirm** → `event=review.started`.
+6. As a viewer, ask "Draw a diagram of CAN arbitration". Only a chat answer; no mode selector; backend console shows `decided_by=role` and no `/ai/route` call.
+7. As a system admin, switch `assistant_enabled` off for editors; as an editor, repeat step 3. The chat part is answered and the assistant part shows "assistant mode is not enabled for your role", labelled partial.
+
+### 8.11 Subphase 7B done when
+
+- Both suites green; `eval_router.py` targets met (rules+model run once live, output recorded).
+- The §8.10 steps work end to end; `/api/chat` and `/api/assistant` behave as before.
+
+### 8.12 Risks and open questions (7B)
+
+| Risk | Mitigation |
+|---|---|
+| A wrong route sends a question to the assistant | Explicit modes stay available; the label shows the route; the evaluation set measures accuracy; the assistant has the same guards as chat |
+| The router doubles the cost of ambiguous messages | Rules decide most messages; the model call is measured (share and tokens) and can be switched off with `ROUTER_MODE=rules` |
+| A message names a document in an unexpected way | The proposal lists what was not found and offers the Materials or curation screen; nothing happens without Confirm |
+| Two histories under one session confuse follow-ups | Labelled per part; one shared history is M3 |
+
+Open questions: (1) default mode for editors, Auto or Chat? Proposed: Auto. (2) Should the router use a smaller model than chat? Proposed: same model in M2, `ROUTER_MODEL` setting ready; switch only if the evaluation accuracy holds.
