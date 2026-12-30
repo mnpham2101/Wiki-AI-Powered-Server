@@ -34,11 +34,11 @@ The diagram covers the Users, Files and Curation services. It does not show the 
 | `llm/` | Chat and embedding model clients, chat sessions |
 | `api/` | HTTP routes under `/ai` |
 
-## Features
+## Core Features
 
 - **Questions about uploaded documents.** Upload (`.md`, `.pdf`, `.html`, `.svg`), approve for embedding, then ask. The answer cites its sources. If nothing relevant is found, the system is instructed to say it does not know.
 - **Multiple users with separate workspaces.** A search opens only the asking user's collection and the shared one, and the file API shows a user only their own files. This separation assumes the user id is genuine: sign-in checks no password.
-- **Single agent, single process.** One fixed chain (retrieve, build the prompt, call the model) answers each question. There is no tool calling or multi-step planning, and each service runs as one process.
+- **Simple chat model, single process.** One stateless LLM with client-managed history (retrieve, build the prompt, call the model) answers each question. There is no tool calling or multi-step planning, and each service runs as one process.
 - **Core knowledge and user knowledge are separate.** A user's documents stay in `user_<id>`. A document accepted by a curator is copied into `core_kb`, which every user can search. Answers tag them `[D]` and `[K]`.
 
 ## Milestone 1 limitations
