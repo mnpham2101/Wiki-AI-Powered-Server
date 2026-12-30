@@ -1,6 +1,6 @@
 # Phase 3 — Guardrail: answer only the topics the server covers, switchable by admin (Milestone 2)
 
-> Requirements: M2-R3.1 – M2-R3.9 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-3--guardrail-answer-only-the-topics-the-server-covers-admin-switchable)) · Level-2: AI-11 (query guardrail, polite rejection), AI-23.1 (`configure_guardrails` → `system_admin`), BE-05 §5.4, AI-23.5 · Course: W3 *Guardrails* (deterministic vs model-based, guard before model), W1 *LangChain* (structured output `with_structured_output`), W1 *Cost & ROI* (cheap path first, routing), W2 *RAGAS* habit of baseline vs optimised measurement · Depends on: P1, P2-01 (audit), P2-02 (service token) · Effort: M
+> Requirements: M2-R3.1 – M2-R3.9 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-3--guardrail-answer-only-the-topics-the-server-covers-admin-switchable)) · Level-2: AI-11 (query guardrail, polite rejection), AI-23.1 (`configure_guardrails` → `system_admin`), BE-05 §5.4, AI-23.5 · Depends on: P1, P2-01 (audit), P2-02 (service token) · Effort: M
 
 ## 1. Introduction
 
@@ -12,7 +12,7 @@ The AI server is a domain wiki. An open chat endpoint will also write poems, deb
 - `autosar`: AUTOSAR Classic/Adaptive only (BSW modules, RTE, SWC, ARXML, COM stack, diagnostics stack);
 - `open`: no topic restriction (guard off).
 
-The design follows the course rule "deterministic first, model second":
+The design follows the rule "deterministic first, model second":
 
 1. **Keyword stage** (code only, ~0 ms, $0): strong terms decide *on topic*; only ambiguous terms → *inconclusive*; nothing → *off topic*. Greetings, meta questions and short follow-ups of an on-topic turn are allowed.
 2. **LLM-judge stage** (optional): only for inconclusive prompts, using structured output on the cheap chat model.
@@ -25,7 +25,7 @@ The profile lives in the backend (SQLite), is edited by `system_admin`, audited,
 |---|---|
 | `ChatPipeline(input_guards=…)`, `GuardVerdict`, `build_system_prompt(topic=…)`, `RequestContext` | P1 |
 | `audit_repo.append`, `internal_only`, service token | P2-01, P2-02 |
-| `get_chat_model(override, settings)` (LangChain `ChatOpenAI` on the course gateway) | M1 P1B (`llm/client.py`) |
+| `get_chat_model(override, settings)` (LangChain `ChatOpenAI` on the model gateway) | M1 P1B (`llm/client.py`) |
 | Session history (`ChatSession.messages`) | P1-03 |
 | Admin UI `frontend/lvl2/src/components/admin/ConfigPanel.tsx` | M1 P1A frontend |
 
@@ -36,7 +36,7 @@ The profile lives in the backend (SQLite), is edited by `system_admin`, audited,
 | `topic_profiles` table + admin API `/api/admin/topics*` + `GET /api/internal/topic-policy` | AI service, frontend, P5 (`get_active_topics`) |
 | `context/topic_policy.py::TopicPolicyCache` | P3-04, P6 |
 | `verification/topic.py::TopicGuard` (keyword + judge) | `ChatPipeline`, P6 assistant |
-| `AI/tests/test-assets/m2-guardrails/topic_cases_<profile>.json`, `AI/scripts/eval_topic_guard.py` | CI, workshop demo |
+| `AI/tests/test-assets/m2-guardrails/topic_cases_<profile>.json`, `AI/scripts/eval_topic_guard.py` | CI, demo |
 
 ## 2. Plan
 
@@ -51,7 +51,7 @@ The profile lives in the backend (SQLite), is edited by `system_admin`, audited,
 | 5 | Refusal | n/a | profile refusal + allowed topics; no answer model call | Polite, informative, cheap (AI-11 text) | R3.6 |
 | 6 | Prompt | none | `topic` prompt section from the active profile | Defence in depth when a prompt passes as inconclusive-allowed | R3.6 |
 | 7 | UI | none | Config panel: list, activate (system_admin only) | The switch the user asked for | R3.7 |
-| 8 | Measurement | none | per-profile eval set + script; target ≥ 90% accuracy, ≤ 10% false refusal | Course habit: measure baseline before tuning | R3.8 |
+| 8 | Measurement | none | per-profile eval set + script; target ≥ 90% accuracy, ≤ 10% false refusal | Measure the baseline before tuning | R3.8 |
 | 9 | No evidence [gated] | M1 P6 replies "I don't know…" only when retrieval returns nothing | chunks under `RAG_MIN_SCORE` are dropped; none left → "No information found", no model call | Search usually returns something, even for an unrelated question | R3.9 |
 
 ### 2.1 Data model and admin API
@@ -120,7 +120,7 @@ Keyword matching details (each one has a test):
 - Multi-word terms (`iso 26262`, `adaptive platform`) match as phrases.
 - The previous-turn rule reads the last user message from the session (`ChatSession.messages`) and a per-session flag `last_on_topic` set by the pipeline.
 
-Judge (structured output, course W1):
+Judge (structured output):
 
 ```python
 class TopicVerdict(BaseModel):

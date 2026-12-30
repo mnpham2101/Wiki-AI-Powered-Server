@@ -1,6 +1,6 @@
 # Phase 2 — Guardrail: a user cannot query another user's workspace (Milestone 2)
 
-> Requirements: M2-R2.1 – M2-R2.9 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-2--guardrail-a-user-cannot-query-another-users-workspace)) · Level-2: [Knowledge Isolation Principle](../../../requirements/1.%20requirements_overall_lvl2.md#knowledge-isolation-principle), AI-23.5, AI-23.6, BE-05 §5.2 · Course: W1 *Harness Architecture* (workshop case B "show me my colleague's leave balance"; "tool has too many rights → identity from the session, backend checks identity, parameters and rights"), W3 *AI Governance, Risk, Security & Reliability* ([`01-ai-governance-risk-security-reliability.pdf`](lvl2_course_materials/01-ai-governance-risk-security-reliability.pdf): channel-based input inspection, guard before model, audit evidence), OWASP LLM02 *Sensitive Information Disclosure*, ASI03 *Identity and Privilege Abuse* · Depends on: P1 · Effort: S
+> Requirements: M2-R2.1 – M2-R2.9 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-2--guardrail-a-user-cannot-query-another-users-workspace)) · Level-2: [Knowledge Isolation Principle](../../../requirements/1.%20requirements_overall_lvl2.md#knowledge-isolation-principle), AI-23.5, AI-23.6, BE-05 §5.2 · References: OWASP LLM02 *Sensitive Information Disclosure*, ASI03 *Identity and Privilege Abuse* · Depends on: P1 · Effort: S
 
 ## 1. Introduction
 
@@ -8,7 +8,7 @@
 
 The Knowledge Isolation Principle says that a query from user A retrieves only core knowledge and A's own private context, "even if User A is a `system_admin`", and that violations are security defects. M1 enforces part of this: session ids are owner-checked, and the M1 P5 plan opens only `user_<id>` and `core_kb`. Three gaps remain:
 
-1. **The service boundary trusts a header.** Anyone who can reach port 8002 can send `X-User-Id: alice` and act as Alice (M1 X11). The course's harness rule is that identity comes from the trusted session, never from a caller-chosen value.
+1. **The service boundary trusts a header.** Anyone who can reach port 8002 can send `X-User-Id: alice` and act as Alice (M1 X11). The harness rule is that identity comes from the trusted session, never from a caller-chosen value.
 2. **The M1 RAG contracts take `user_id` in the body** (`/ai/retrieve`, `/ai/rag/query`), so the scope is whatever the caller writes.
 3. **No guard reads the prompt.** "What did editor upload?" goes straight to the model. With RAG in place the model cannot see Bob's data, but it can still guess, describe or leak names; the requirement (AI-23.6) is to refuse and audit.
 
@@ -49,14 +49,14 @@ Phase 2 closes them in four layers, so one bypass is not enough:
 |---|---|---|---|---|---|
 | 1 | AI service boundary | any caller with `X-User-Id` | `X-Service-Token` required on `/ai/*` (except health) when `AI_SERVICE_TOKEN` is set; `hmac.compare_digest` | A direct call to :8002 can no longer impersonate a user | R2.1 |
 | 2 | AI → backend calls | `X-User-Id` only | plus `X-Service-Token` | The backend can tell its own AI service from a browser | R2.1 |
-| 3 | Identity in bodies | allowed in M1 P5/P6 contracts | request models use `model_config = ConfigDict(extra="forbid")`; `user_id` field → 422 | Scope cannot be chosen by the caller (course W1 "v0 bug") | R2.2 |
+| 3 | Identity in bodies | allowed in M1 P5/P6 contracts | request models use `model_config = ConfigDict(extra="forbid")`; `user_id` field → 422 | Scope cannot be chosen by the caller | R2.2 |
 | 4 | Knowing other users | AI service knows only the caller | cached `UserDirectory` from `GET /api/internal/directory` | The guard can recognise "Bob's documents" without a model call | R2.3 |
-| 5 | Prompt inspection | none | `CrossUserGuard` (regex, EN + VI) as the first input guard | Course W3: block direct attacks in the user channel before the model | R2.4 |
+| 5 | Prompt inspection | none | `CrossUserGuard` (regex, EN + VI) as the first input guard | Block direct attacks in the user channel before the model | R2.4 |
 | 6 | Refusal | n/a | 200 + standard refusal + `guard.reason="cross_user"`; no model call | Clear, non-technical message (AI-23.1); no token cost | R2.5 |
 | 7 | Audit | logs only | SQLite `audit_log`, triggers block UPDATE/DELETE; backend writes a row when the AI envelope says `cross_user` | Immutable evidence (AI-23.5); the backend owns the DB | R2.6 |
 | 8 | Prompt scope | none | `scope` section with the caller's display name | Defence in depth if a prompt slips past the guard (AI-23.6) | R2.7 |
 | 9 | Retrieval scope [gated] | `retrieve(user_id, …)` | `retrieve(scope: RetrievalScope, …)`; answer sources checked against scope | Wrong-scope retrieval becomes a type error, not a review finding | R2.8 |
-| 10 | Regression | none | 40-case JSON set run in CI | Proves the guard and catches regressions (course W3 security regression) | R2.9 |
+| 10 | Regression | none | 40-case JSON set run in CI | Proves the guard and catches regressions | R2.9 |
 
 ### 2.1 Service token and identity rule
 

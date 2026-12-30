@@ -1,12 +1,12 @@
 # Phase 4 — User limitations, usage ledger and tracing (Milestone 2)
 
-> Requirements: M2-R4.1 – M2-R4.7 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-4--user-limitations-usage-ledger-and-tracing)) · Level-2: AI-13 (token tracking per user, budgets, warn at 80%, LangSmith), AI-22 (per-user rate caps), BE-05 §5.3 (usage dashboard), §5.4 (`configure_token_budgets` → system_admin), §5.6 (rate limiting per user) · Course: W1 *Agent Cost and ROI Estimation* ("cost of one chat = sum of every model call in it: input × price + output × price"; levers: routing, caching, loop limits, token budget), W1 *Harness Operations with LangSmith* (trace, run, env-only setup), W3 *Agentic AI System Cost Monitoring and Optimization* (budgets before overspend, attribution per user/session, local fallback when remote tracing is down), OWASP LLM *Unbounded Consumption* · Depends on: P1, P2-01 · Effort: S
+> Requirements: M2-R4.1 – M2-R4.7 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-4--user-limitations-usage-ledger-and-tracing)) · Level-2: AI-13 (token tracking per user, budgets, warn at 80%, LangSmith), AI-22 (per-user rate caps), BE-05 §5.3 (usage dashboard), §5.4 (`configure_token_budgets` → system_admin), §5.6 (rate limiting per user) · References: OWASP LLM *Unbounded Consumption* · Depends on: P1, P2-01 · Effort: S
 
 ## 1. Introduction
 
 ### What this phase changes and why
 
-The workshop's case C is an assistant that "keeps calling again with no stopping point". The course answer has two halves: **limits** (loop limits, token budget, timeouts) and **measurement** (trace, tokens, latency, cost per turn). Today the harness has neither for users: one user can send unlimited requests, and the only stop is the gateway's own "budget exhausted" 403, which stops everyone at once.
+An assistant that keeps calling again with no stopping point needs two things: **limits** (loop limits, token budget, timeouts) and **measurement** (trace, tokens, latency, cost per turn). Today the harness has neither for users: one user can send unlimited requests, and the only stop is the gateway's own "budget exhausted" 403, which stops everyone at once.
 
 Phase 4 adds, without new infrastructure:
 
@@ -34,7 +34,7 @@ Limits are per role with optional per-user overrides, so the system admin can gi
 | Tables `usage_limits`, `user_limit_overrides`, `usage_ledger` | P5, P6 |
 | `backend/app/limits/service.py::admit`, `effective_limits`, `SlidingWindowRateLimiter` | `/api/chat`, P5 `ask_wiki`, P6 `/api/assistant` |
 | `backend/app/usage/repo.py::record`, `quota_status` | same |
-| `GET /api/me/usage`, `GET /api/admin/usage`, `PUT /api/admin/limits/{role}`, `PUT /api/admin/users/{user_id}/limits` | frontend, workshop demo |
+| `GET /api/me/usage`, `GET /api/admin/usage`, `PUT /api/admin/limits/{role}`, `PUT /api/admin/users/{user_id}/limits` | frontend, demo |
 | `AI/ai_service/operations/usage.py::UsageMeter`, `operations/tracing.py` | P3-05, P6 |
 
 ## 2. Plan
@@ -46,11 +46,11 @@ Limits are per role with optional per-user overrides, so the system admin can gi
 | 1 | Limits | none | `usage_limits` per role + `user_limit_overrides` | Admin-tunable budgets (AI-13, BE-05 §5.4) | R4.1 |
 | 2 | Rate | unlimited | in-memory sliding window per user (60 s) in the backend; 429 + `Retry-After` | Stops bursts before they cost anything (AI-22) | R4.2 |
 | 3 | Daily quota | none | requests/day and tokens/day from the ledger (UTC day); 429 with reset time | One user cannot drain the shared gateway budget | R4.3 |
-| 4 | Message size | 8,000 chars for everyone | per-role `max_message_chars` (≤ 8,000) → 422 | Cheapest token control (course: cut context) | R4.3 |
-| 5 | Usage numbers | discarded | `usage` envelope; `usage_ledger` row per request incl. blocked ones; cost via `MODEL_PRICES_JSON` | Cost attributed per user and request (course W3) | R4.4 |
+| 4 | Message size | 8,000 chars for everyone | per-role `max_message_chars` (≤ 8,000) → 422 | Cheapest token control | R4.3 |
+| 5 | Usage numbers | discarded | `usage` envelope; `usage_ledger` row per request incl. blocked ones; cost via `MODEL_PRICES_JSON` | Cost attributed per user and request | R4.4 |
 | 6 | Feedback to user | none | `quota {requests_left, tokens_left, warning}`; banner at ≥ 80% | Warn before the hard stop (AI-13) | R4.5 |
 | 7 | Visibility | none | `/api/me/usage`, `/api/admin/usage`; limit edits audited | Usage dashboard data (BE-05 §5.3) | R4.6 |
-| 8 | Tracing | none | LangSmith via env; metadata `request_id`, role, `user_hash`; no secrets | Trace each run without code changes (course W1.4) | R4.7 |
+| 8 | Tracing | none | LangSmith via env; metadata `request_id`, role, `user_hash`; no secrets | Trace each run without code changes | R4.7 |
 
 ### 2.1 Tables and default limits
 
@@ -146,9 +146,9 @@ Backend side:
 
 ### 2.5 LangSmith tracing (opt-in)
 
-- Enabled only when `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` are set (env-only, as taught). `LANGSMITH_PROJECT=ai-harness-dev` default in `.env.example` (commented).
+- Enabled only when `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` are set (env-only). `LANGSMITH_PROJECT=ai-harness-dev` default in `.env.example` (commented).
 - `operations/tracing.py::run_config(ctx, name)` returns a LangChain `RunnableConfig` with `run_name=name`, `tags=[f"role:{ctx.role}", "m2"]`, `metadata={"request_id", "user_hash": sha256(user_id)[:12], "session_id"}`; used by the judge (P3-05) and the agent (P6). The raw OpenAI SDK path in `ChatSession` is wrapped with `langsmith.wrappers.wrap_openai` only when tracing is enabled.
-- Never put API keys, the service token, document contents of other users or raw ledger rows in metadata. When LangSmith is unreachable the request continues; local `event=harness.step` logs remain the fallback (course W3: keep a safe local fallback).
+- Never put API keys, the service token, document contents of other users or raw ledger rows in metadata. When LangSmith is unreachable the request continues; local `event=harness.step` logs remain the fallback.
 
 ## 3. Data path
 
@@ -362,4 +362,4 @@ def run_config(ctx, name: str, session_id: str | None = None) -> dict:
 | Price table goes stale | Prices in env, shown in `/api/admin/usage` response for transparency |
 | Ledger grows | Index on `(user_id, day)`; retention job is M3 |
 
-Open questions: (1) default limits table (README Q4); (2) should hitting the token quota downgrade to a cheaper model instead of refusing (AI-13 option)? Proposed: refuse in M2 (only one chat model on the course gateway).
+Open questions: (1) default limits table (README Q4); (2) should hitting the token quota downgrade to a cheaper model instead of refusing (AI-13 option)? Proposed: refuse in M2 (only one chat model on the model gateway).

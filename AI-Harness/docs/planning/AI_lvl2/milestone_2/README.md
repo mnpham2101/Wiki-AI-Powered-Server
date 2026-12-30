@@ -2,7 +2,6 @@
 
 Requirements: [`requirements/5. requirements_M2_harness_improvements.md`](../../../requirements/5.%20requirements_M2_harness_improvements.md) (IDs `M2-R<goal>.<n>`)
 Base: the code in `AI-Harness/AI/` and `AI-Harness/backend/` built from the [Milestone 1 plans](../milestone_1/README.md) (P0, P1A, P1B and the P1B fix are implemented; P2–P6 are planned).
-Knowledge sources: the Level-2 course notes (`lvl2_course_materials/*.pdf`), the [Week 1 workshop](lvl2_course_materials/workshop_week1.html), the [program design principle](lvl2_course_materials/Flezi-E3_Program_design_principle.pdf) and [schedule](lvl2_course_materials/Flezi_E3_Level2_Schedule_V1.0.pdf).
 Planning style: the [Milestone 1](../milestone_1/README.md) plans (introduction, decisions, contracts, risks) and their task format (objective, files, steps, code, tests, verify, commit).
 
 Summary page (artifact): [`M2 harness improvement plan.html`](M2%20harness%20improvement%20plan.html)
@@ -13,17 +12,17 @@ The project aims to be one controlled, curated knowledge platform with an AI har
 
 ## The plan in one paragraph
 
-Milestone 2 makes six small improvements, in this order: (1) reorganise the AI service into the course's **5 harness layers** with no behaviour change; (2) a guardrail so **no user can query another user's workspace**; (3) a guardrail so the server **answers only the topics an admin switches on** (for example embedded engineering or AUTOSAR); (4) **per-user limits** with a usage ledger and tracing; (5) a **FastMCP server** on the backend with the **LangChain MCP adapter** in the AI service; (6) a **role-aware tool-calling assistant** with domain tools. Each goal needs no new infrastructure (SQLite, three processes and `X-User-Id` stay), each one plugs into a layer created in Goal 1, and each one is demoable on its own. 49 tasks in total.
+Milestone 2 makes six small improvements, in this order: (1) reorganise the AI service into **5 harness layers** with no behaviour change; (2) a guardrail so **no user can query another user's workspace**; (3) a guardrail so the server **answers only the topics an admin switches on** (for example embedded engineering or AUTOSAR); (4) **per-user limits** with a usage ledger and tracing; (5) a **FastMCP server** on the backend with the **LangChain MCP adapter** in the AI service; (6) a **role-aware tool-calling assistant** with domain tools. Each goal needs no new infrastructure (SQLite, three processes and `X-User-Id` stay), each one plugs into a layer created in Goal 1, and each one is demoable on its own. 49 tasks in total.
 
 ## The six goals
 
-| # | Goal | Plan | Main layer | Course topic | Tasks | Effort | Why it is easy to apply |
+| # | Goal | Plan | Main layer | Technique | Tasks | Effort | Why it is easy to apply |
 |---|---|---|---|---|---|---|---|
-| 1 | 5-layer refactor | [phase-1-five-layer-refactor.md](phase-1-five-layer-refactor.md) | all | W1 Harness Architecture | 8 | S | Moves existing code into packages; tests already cover the behaviour |
-| 2 | Workspace isolation guardrail | [phase-2-workspace-isolation-guardrail.md](phase-2-workspace-isolation-guardrail.md) | Verification, Context | W1 Harness (case B), W3 Governance | 8 | S | Regex guard + one header + one table; the backend already knows every user |
-| 3 | Topic guardrail, admin-switchable | [phase-3-topic-guardrail.md](phase-3-topic-guardrail.md) | Verification, Context | W3 Guardrails, W1 structured output | 9 | M | Keyword stage needs no model; the admin switch is one SQLite table and one cached GET |
-| 4 | User limits, usage and tracing | [phase-4-user-limits-and-usage.md](phase-4-user-limits-and-usage.md) | Operations, Verification | W1 Cost & ROI, W1 LangSmith, W3 Cost monitoring | 7 | S | In-memory limiter and SQLite ledger; usage numbers already come back in every OpenAI response |
-| 5 | MCP server + LangChain adapter | [phase-5-mcp-server-and-adapter.md](phase-5-mcp-server-and-adapter.md) | Tools | W2 MCP integration | 8 | M | Tools are thin wrappers over existing backend services; the course lab gives the exact pattern |
+| 1 | 5-layer refactor | [phase-1-five-layer-refactor.md](phase-1-five-layer-refactor.md) | all | Harness layers and import rules | 8 | S | Moves existing code into packages; tests already cover the behaviour |
+| 2 | Workspace isolation guardrail | [phase-2-workspace-isolation-guardrail.md](phase-2-workspace-isolation-guardrail.md) | Verification, Context | Identity from the session, input guard, audit | 8 | S | Regex guard + one header + one table; the backend already knows every user |
+| 3 | Topic guardrail, admin-switchable | [phase-3-topic-guardrail.md](phase-3-topic-guardrail.md) | Verification, Context | Deterministic guard, structured-output judge | 9 | M | Keyword stage needs no model; the admin switch is one SQLite table and one cached GET |
+| 4 | User limits, usage and tracing | [phase-4-user-limits-and-usage.md](phase-4-user-limits-and-usage.md) | Operations, Verification | Budgets, cost attribution, tracing | 7 | S | In-memory limiter and SQLite ledger; usage numbers already come back in every OpenAI response |
+| 5 | MCP server + LangChain adapter | [phase-5-mcp-server-and-adapter.md](phase-5-mcp-server-and-adapter.md) | Tools | MCP server and adapter | 8 | M | Tools are thin wrappers over existing backend services; the official SDK and adapter give the pattern |
 | 6 | Advanced tools agent | [phase-6-advanced-tools-agent.md](phase-6-advanced-tools-agent.md) | Tools, Orchestration, Verification | W1 LangChain agent + middleware, W3 Governance | 9 | M | `create_agent` and its built-in limit middleware are installed (LangChain 1.7); tools reuse Goal 5 |
 
 Effort: S ≈ 1–2 days, M ≈ 2–4 days for one developer.
@@ -64,8 +63,8 @@ P1 ──► P2 ──► P3 ─┐
 | D2 | SQLite stays. New tables: `audit_log`, `topic_profiles`, `usage_limits`, `user_limit_overrides`, `usage_ledger`, `tool_invocations`. Additive migrations in `backend/app/db.py::init_db`, same pattern as the existing `ALTER TABLE` checks. | Scope rule S1. |
 | D3 | `X-User-Id` stays as the user identity. M2 adds a shared `X-Service-Token` between backend and AI service (P2-02); external MCP clients use `MCP_TOKEN`. JWT is M3. | Closes the "anyone on port 8002 can be anyone" gap with one header. |
 | D4 | Every guard returns a `GuardVerdict`. A blocked chat returns **200** with a refusal reply and `guard.blocked=true` (the chat stays conversational). Limits return **429**, bad input **422**, missing service token **401**, wrong role **403**. | One envelope the UI can render; HTTP errors only for transport-level failures. |
-| D5 | Deterministic stage first, optional LLM stage second, switched by env. | Course W3 placement rule; W1 cost leverage. |
-| D6 | Libraries are the course's: `langchain>=1.0` (`create_agent`, middleware, `ToolRuntime`), `mcp>=1.0` (`mcp.server.fastmcp`), `langchain-mcp-adapters>=0.3`, `langsmith`. Installed today: langchain 1.7.0, langgraph 1.3.3, langsmith 0.17.0; `mcp` and `langchain-mcp-adapters` are added in P5-01. | Course "research-first" rule: record the versions used. |
+| D5 | Deterministic stage first, optional LLM stage second, switched by env. | A blocked request costs no model call; the cheap path runs first. |
+| D6 | Libraries: `langchain>=1.0` (`create_agent`, middleware, `ToolRuntime`), `mcp>=1.0` (`mcp.server.fastmcp`), `langchain-mcp-adapters>=0.3`, `langsmith`. Installed today: langchain 1.7.0, langgraph 1.3.3, langsmith 0.17.0; `mcp` and `langchain-mcp-adapters` are added in P5-01. | Record the versions used and check APIs against them. |
 | D7 | Offline tests with fakes; real-provider tests marked `@pytest.mark.live`. Frontend tasks are verified with `npm run build` plus manual steps (M1 X12). | Same as M1. |
 | D8 | The backend still imports no AI package (`backend/tests/test_isolation.py` keeps banning `ai_service`, `openai`, `langchain*`, `chromadb`). `mcp` is a protocol library and is allowed. | Keeps M1 isolation. |
 
@@ -168,20 +167,6 @@ Every task in the phase plans lists its `Traces:` requirement IDs, so the matrix
 | `backend/tests/` | `test_audit.py`, `test_topics_api.py`, `test_limits.py`, `test_mcp_server.py`, … | P2–P6 |
 | `Knowledge/Core-KB/glossary/` | `embedded_autosar_glossary.json` (curated seed data) | P6 |
 
-## Course coverage
-
-| Course item (schedule) | Where M2 applies it |
-|---|---|
-| W1 Harness Architecture: layers and components | P1 (packages, layer rules, request flow), every goal's layer table |
-| W1 LangChain chains, agents, tool calling, middleware | P3-05 (structured output), P6 (`create_agent`, `ToolRuntime`, limit and custom middleware) |
-| W1 Harness Operations with LangSmith | P1-05 (request id, runs), P4-07 (tracing) |
-| W1 Agent cost and ROI | P4 (ledger, cost per request, quotas), P3 keyword-before-LLM |
-| W1 workshop cases A/B/C (fat prompt, over-privileged tool, unbounded loop) | P1-04 (sectioned prompt), P2/P6-03 (identity from session, tool guard), P1-06/P6-04 (budgets) |
-| W2 MCP integration with LangChain adapter | P5 |
-| W2 LangGraph / memory (checkpointers) | P6-04 (checkpointer keyed by user and session); full LangGraph rewrite is M3 |
-| W3 Governance, guardrails, HITL | P2, P3, P6-03, P6-05; HITL for write tools is M3 |
-| W3 Cost monitoring and optimization | P4 (budgets, warnings, stop at 100%) |
-
 ## Open questions
 
 | # | Question | Proposed default | Plan |
@@ -189,6 +174,6 @@ Every task in the phase plans lists its `Traces:` requirement IDs, so the matrix
 | 1 | Should a cross-user attempt return 200 with a refusal (conversational) or 403? | 200 + refusal + audit row (D4) | P2 |
 | 2 | Topic judge failure: refuse (`closed`) or allow (`open`)? | `closed` | P3 |
 | 3 | Default active topic profile on a fresh install? | `embedded_engineering` | P3 |
-| 4 | Default per-role limits (see P4 §2.1) acceptable for the course gateway budget? | Viewer 10 req/min, 100/day; editor 20/min, 300/day | P4 |
+| 4 | Default per-role limits (see P4 §2.1) acceptable for the model gateway budget? | Viewer 10 req/min, 100/day; editor 20/min, 300/day | P4 |
 | 5 | Should `ask_wiki` be offered to the assistant agent? | No (it would nest a model call); MCP clients only | P5, P6 |
-| 6 | Is the course gateway able to pass `tools` for the chat key? | Verify in P6-09 before the demo; assistant mode reports "unsupported" otherwise | P6 |
+| 6 | Is the model gateway able to pass `tools` for the chat key? | Verify in P6-09 before the demo; assistant mode reports "unsupported" otherwise | P6 |

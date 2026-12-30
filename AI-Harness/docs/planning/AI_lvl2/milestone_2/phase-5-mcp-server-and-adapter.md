@@ -1,17 +1,17 @@
 # Phase 5 — MCP server (FastMCP) and the LangChain MCP adapter (Milestone 2)
 
-> Requirements: M2-R5.1 – M2-R5.8 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-5--mcp-server-fastmcp-and-the-langchain-mcp-adapter)) · Level-2: CORE-06, AI-10, AI-23.1, BE-05 §5.4 · Course: W2 *MCP Integration with LangChain Adapter* ([`01-mcp-langchain-adapter.pdf`](lvl2_course_materials/01-mcp-langchain-adapter.pdf): host/client/server roles; `mcp.server.fastmcp.FastMCP`; `@mcp.tool()` and `@mcp.resource()`; streamable HTTP; `MultiServerMCPClient` / `load_mcp_tools(server_name=…, tool_name_prefix=True)`; "the adapter is a translator, not a security firewall"; identity and authorisation at the server, deny by default; failures as explicit data) · Depends on: P1, P2-02, P4-02 · Effort: M
+> Requirements: M2-R5.1 – M2-R5.8 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-5--mcp-server-fastmcp-and-the-langchain-mcp-adapter)) · Level-2: CORE-06, AI-10, AI-23.1, BE-05 §5.4 · Design notes: host/client/server roles; `mcp.server.fastmcp.FastMCP`; `@mcp.tool()` and `@mcp.resource()`; streamable HTTP; `MultiServerMCPClient` / `load_mcp_tools(server_name=…, tool_name_prefix=True)`; the adapter translates and is not a security boundary; identity and authorisation at the server, deny by default; failures as explicit data · Depends on: P1, P2-02, P4-02 · Effort: M
 
 ## 1. Introduction
 
 ### What this phase changes and why
 
-The course's Week 2 project asks for *at least one MCP server with two or more tools*, connected to a LangChain agent through the adapter. For this project MCP gives two things:
+An MCP server with a few narrow tools, connected to a LangChain agent through the adapter, gives this project two things:
 
 1. **External clients** (MCP Inspector, Claude Desktop, IDE agents) can use the wiki through a standard protocol instead of private REST calls.
 2. **The AI service's own agent** (Phase 6) gets its data tools from the same server, so a tool is defined once and every caller goes through the same identity, limit and audit checks.
 
-Where it runs: **in the backend**, mounted at `/mcp`. The backend is the only public surface (D1), owns the users table (identity) and the services the tools wrap (files, chat proxy, later retrieval). The course's warning applies directly: the protocol does not authorise anyone, so each tool resolves the caller from the HTTP request headers, checks the role, and denies by default. No tool takes a `user_id` argument: an identity argument would let the model (or an external client) choose whose data a tool reads, which is exactly what the Knowledge Isolation Principle and the M1 per-user collections (`user_<id>`) exist to prevent.
+Where it runs: **in the backend**, mounted at `/mcp`. The backend is the only public surface (D1), owns the users table (identity) and the services the tools wrap (files, chat proxy, later retrieval). The protocol does not authorise anyone, so each tool resolves the caller from the HTTP request headers, checks the role, and denies by default. No tool takes a `user_id` argument: an identity argument would let the model (or an external client) choose whose data a tool reads, which is exactly what the Knowledge Isolation Principle and the M1 per-user collections (`user_<id>`) exist to prevent.
 
 The AI service is an MCP **client**: `langchain-mcp-adapters` loads the backend's tools per request with the end user's headers, keeps only allow-listed names, and turns an outage into a controlled `MCP_UNAVAILABLE` result.
 
@@ -40,14 +40,14 @@ The AI service is an MCP **client**: `langchain-mcp-adapters` loads the backend'
 
 | # | Item | M1 (from) | M2 (to) | Why it is better | Req |
 |---|---|---|---|---|---|
-| 1 | Tool surface | none | FastMCP server mounted in the backend at `/mcp`, `MCP_ENABLED` flag, loopback | Standard protocol, course library, one public surface | R5.1 |
-| 2 | Caller identity | n/a | `X-User-Id` + (`X-Service-Token` from the AI service, or `MCP_TOKEN` for external clients) read from the MCP HTTP request; user looked up in SQLite; role checked per tool | The server owns authorisation (course W2) | R5.2 |
+| 1 | Tool surface | none | FastMCP server mounted in the backend at `/mcp`, `MCP_ENABLED` flag, loopback | Standard protocol, official library, one public surface | R5.1 |
+| 2 | Caller identity | n/a | `X-User-Id` + (`X-Service-Token` from the AI service, or `MCP_TOKEN` for external clients) read from the MCP HTTP request; user looked up in SQLite; role checked per tool | The server owns authorisation | R5.2 |
 | 3 | Tool design | n/a | narrow, read-only, no identity args; another user's `doc_id` → "not found" | Least privilege; no existence leak | R5.3 |
 | 4 | Limits and guards | n/a | `ask_wiki` → `admit` + `AIClient.chat` (full guard pipeline) + ledger (`endpoint="mcp.ask_wiki"`) | MCP is not a side door around Goals 2–4 | R5.4 |
 | 5 | Audit | n/a | `tool_invocations` row per call, args as digest | Who ran what, without storing content | R5.5 |
 | 6 | LangChain side | n/a | `load_mcp_tools(None, connection=…, server_name="wiki", tool_name_prefix=True)`; allowlist; collision check; per-request headers | Same tools for MCP clients and the agent (CORE-06) | R5.6 |
-| 7 | Failure | n/a | tool wrapper returns `{"error": "MCP_UNAVAILABLE", "message", "hint"}` | Degrade, don't crash (course W2 step 10) | R5.7 |
-| 8 | Evidence | n/a | integration test with a live backend; Inspector walkthrough; tool catalogue | Course evidence: valid, invalid, unavailable calls | R5.8 |
+| 7 | Failure | n/a | tool wrapper returns `{"error": "MCP_UNAVAILABLE", "message", "hint"}` | Degrade, don't crash | R5.7 |
+| 8 | Evidence | n/a | integration test with a live backend; Inspector walkthrough; tool catalogue | Evidence: valid, invalid, unavailable calls | R5.8 |
 
 ### 2.1 Server, mounting and identity
 
@@ -96,7 +96,7 @@ def caller(ctx: Context, db, settings, min_role: str) -> dict:
     return user
 ```
 
-`ROLE_RANK` is the tool-gating order from contract C9. A `PermissionError` becomes an MCP tool error (`isError: true`) with that message. Research step (course rule): confirm `ctx.request_context.request`, `stateless_http` and `streamable_http_path` against the installed `mcp` version in P5-01 and record it.
+`ROLE_RANK` is the tool-gating order from contract C9. A `PermissionError` becomes an MCP tool error (`isError: true`) with that message. Research step: confirm `ctx.request_context.request`, `stateless_http` and `streamable_http_path` against the installed `mcp` version in P5-01 and record it.
 
 The DB connection and settings come from the FastAPI app state; the server module gets them through a small `bind(app)` call in `create_app` (no globals beyond the `mcp` instance).
 
@@ -163,7 +163,7 @@ async def load_wiki_tools(ctx, settings, loader=load_mcp_tools) -> list:
     return [safe(t) for t in tools if t.name in AGENT_ALLOWLIST]
 ```
 
-`safe(tool)` wraps `ainvoke` so an exception during a call returns `{"error": "MCP_UNAVAILABLE", "message": "<type>: <msg>", "hint": "Retry later or answer without this tool."}` (course step 10). The transport key (`"streamable_http"` vs the course sample's `"http"`) is verified against the installed adapter in P5-01. New settings: `BACKEND_MCP_URL=http://127.0.0.1:8001/mcp/`.
+`safe(tool)` wraps `ainvoke` so an exception during a call returns `{"error": "MCP_UNAVAILABLE", "message": "<type>: <msg>", "hint": "Retry later or answer without this tool."}`. The transport key (`"streamable_http"` vs `"http"`) is verified against the installed adapter in P5-01. New settings: `BACKEND_MCP_URL=http://127.0.0.1:8001/mcp/`.
 
 ### 2.5 Verification evidence
 

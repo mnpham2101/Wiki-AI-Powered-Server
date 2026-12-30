@@ -1,12 +1,12 @@
 # Phase 1 — Refactor the AI service into the 5 harness layers (Milestone 2)
 
-> Requirements: M2-R1.1 – M2-R1.9 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-1--refactor-the-ai-service-into-the-5-harness-layers)) · Course: W1 *Harness Architecture: layers and components* ([`02-harness-architecture.pdf`](lvl2_course_materials/02-harness-architecture.pdf)), [workshop week 1](lvl2_course_materials/workshop_week1.html) slides "Agent = Model + Harness", "5 thành phần", "Request flow", "3 lỗi thiết kế" · Base code: `AI/ai_service/` (M1 P0, P1B, P1B-fix) · Effort: S
+> Requirements: M2-R1.1 – M2-R1.9 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-1--refactor-the-ai-service-into-the-5-harness-layers)) · Base code: `AI/ai_service/` (M1 P0, P1B, P1B-fix) · Effort: S
 
 ## 1. Introduction
 
 ### What this phase changes and why
 
-The course teaches that an agent is **Model + Harness**, and that the harness has five responsibilities: **Context** (what the model sees, who is asking), **Tools** (what it may do), **Orchestration** (in what order, when to stop), **Verification** (is the proposal allowed, is the result right) and **Operations** (what happened, what it cost). The lesson's rule: *"a failure in one layer should be attributable without reading a giant prompt"*.
+An agent is **Model + Harness**, and the harness has five responsibilities: **Context** (what the model sees, who is asking), **Tools** (what it may do), **Orchestration** (in what order, when to stop), **Verification** (is the proposal allowed, is the result right) and **Operations** (what happened, what it cost). The rule: a failure in one layer should be attributable without reading a giant prompt.
 
 Today the AI service has two packages, `api/` and `llm/`. One route, `routes_chat.chat`, does identity, session lookup, the model call and error mapping. That works for one chat endpoint, but Goals 2–6 each add a guard, a limit or a tool, and without a home for them they would all be added to that route.
 
@@ -55,15 +55,15 @@ Plus a request id that links backend and AI log lines (Operations).
 
 | # | Item | M1 (from) | M2 (to) | Why it is better | Req |
 |---|---|---|---|---|---|
-| 1 | Package layout | `api/`, `llm/` | `api/` (routes only), `llm/` (model), `context/`, `tools/`, `orchestration/`, `verification/`, `operations/` | Each later change has an obvious home; a failure maps to a layer (course W1.1 evidence) | R1.1 |
+| 1 | Package layout | `api/`, `llm/` | `api/` (routes only), `llm/` (model), `context/`, `tools/`, `orchestration/`, `verification/`, `operations/` | Each later change has an obvious home; a failure maps to a layer | R1.1 |
 | 2 | Layer rules | none | `test_layers.py` parses imports with `ast` and fails on forbidden edges (table §2.1) | Keeps the structure from eroding; cheap to run | R1.2 |
-| 3 | Identity | `verified_user() -> str` | `verified_context() -> RequestContext(user_id, role, display_name, request_id)` | Role is available to guards and tools; identity is never a model or body input (course: "employee_id from SSO, the model cannot change it") | R1.3 |
+| 3 | Identity | `verified_user() -> str` | `verified_context() -> RequestContext(user_id, role, display_name, request_id)` | Role is available to guards and tools; identity is never a model or body input (it comes from the verified login; the model cannot change it) | R1.3 |
 | 4 | Sessions | `llm/chat.py`, `llm/sessions.py` | `context/history.py`, `context/sessions.py` | History is context, not model | R1.4 |
-| 5 | System prompt | constant `DEFAULT_SYSTEM_PROMPT` | `build_system_prompt(ctx, topic=None, tool_policy=None)`, sections in fixed order | Workshop case A "prompt carries everything" → split responsibilities; P2/P3 add one section each | R1.5 |
-| 6 | Request flow | route calls `store.get_or_create` + `session.ask` | `ChatPipeline.run(ctx, req)`: input guards → session → model → output guards → record; budget 1 model call per chat turn | Explicit order and stopping point (course "MAX_STEPS"); route only adapts HTTP | R1.7 |
-| 7 | Guard seam | none | `GuardVerdict` + chains that stop at the first block before the model runs | Course W3: "a blocked attack should not consume a model call" | R1.8 |
-| 8 | Correlation | none | backend sets `X-Request-Id` (uuid4 hex[:12]); AI reuses it; `event=harness.step layer= step= ms= outcome= request_id=` | Course W1 LangSmith: trace = whole request, run = one step; same idea in logs | R1.6 |
-| 9 | Docs | none | layer map table in `AI/README.md`, `docs/assets/m2-five-layers.svg` | Course evidence: "responsibility-to-function mapping table" | R1.9 |
+| 5 | System prompt | constant `DEFAULT_SYSTEM_PROMPT` | `build_system_prompt(ctx, topic=None, tool_policy=None)`, sections in fixed order | A prompt that carries everything is split by responsibility; P2/P3 add one section each | R1.5 |
+| 6 | Request flow | route calls `store.get_or_create` + `session.ask` | `ChatPipeline.run(ctx, req)`: input guards → session → model → output guards → record; budget 1 model call per chat turn | Explicit order and stopping point (a fixed step budget); route only adapts HTTP | R1.7 |
+| 7 | Guard seam | none | `GuardVerdict` + chains that stop at the first block before the model runs | A blocked attack should not consume a model call | R1.8 |
+| 8 | Correlation | none | backend sets `X-Request-Id` (uuid4 hex[:12]); AI reuses it; `event=harness.step layer= step= ms= outcome= request_id=` | Trace = whole request, run = one step; same idea in logs | R1.6 |
+| 9 | Docs | none | layer map table in `AI/README.md`, `docs/assets/m2-five-layers.svg` | A responsibility-to-function mapping table | R1.9 |
 
 ### 2.1 Packages and layer rules
 
@@ -499,7 +499,7 @@ def run_input_guards(ctx, text, guards) -> GuardVerdict | None:
 
 
 def run_output_guards(ctx, reply, guards) -> list[str]:
-    """Output guards report issues; they never rewrite the reply (course W3 step 4)."""
+    """Output guards report issues; they never rewrite the reply."""
     issues = [i for g in guards for i in g.check(ctx, reply)]
     if issues:
         log.warning("event=guard.output_issues issues=%s request_id=%s", ",".join(issues), ctx.request_id)
