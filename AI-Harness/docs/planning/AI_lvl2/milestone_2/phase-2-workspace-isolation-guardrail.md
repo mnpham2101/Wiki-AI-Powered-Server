@@ -34,8 +34,8 @@ Phase 2 closes them in four layers, so one bypass is not enough:
 
 | Output | Used by |
 |---|---|
-| `audit_log` table + `app/audit/repo.py::append`, `GET /api/admin/audit` | P3, P4, P5, P6 |
-| `AI_SERVICE_TOKEN` + `X-Service-Token` on both directions; `/api/internal/*` guard | P3-03, P5, P6 |
+| `audit_log` table + `app/audit/repo.py::append`, `GET /api/admin/audit` | P3, P4, P5, P6, P7 (`knowledge.agent_review_*`, visible to curators through the `knowledge.` prefix) |
+| `AI_SERVICE_TOKEN` + `X-Service-Token` on both directions; `/api/internal/*` guard | P3-03, P5, P6, P7 (`/ai/review`, and the AI service reading curation snapshots) |
 | `context/directory.py::UserDirectory` | P2-04 |
 | `verification/isolation.py::CrossUserGuard` | `ChatPipeline`, P6 assistant |
 | `context/scope.py::RetrievalScope` [gated] | M1 P5/P6 |

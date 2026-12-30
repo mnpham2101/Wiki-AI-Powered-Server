@@ -35,11 +35,11 @@ Plus a request id that links backend and AI log lines (Operations).
 | Output | Used by |
 |---|---|
 | Packages `context/`, `tools/`, `orchestration/`, `verification/`, `operations/` + `test_layers.py` | all later phases |
-| `context/identity.py::RequestContext`, `verified_context` | P2–P6 |
+| `context/identity.py::RequestContext`, `verified_context` | P2–P7 |
 | `context/prompts.py::build_system_prompt` | P2-06, P3-06, P6-04 |
 | `orchestration/chat_pipeline.py::ChatPipeline`, `ChatResult` | P2-05, P3-06, P4-04 |
 | `verification/guards.py::GuardVerdict`, `InputGuard`, `run_input_guards`, `run_output_guards` | P2-04, P3-04, P6-05 |
-| `operations/request_id.py`, `operations/events.py::step` | P4, P5, P6 |
+| `operations/request_id.py`, `operations/events.py::step` | P4, P5, P6, P7 |
 | Backend `AIClient` forwards `X-Request-Id` | P2-05, P4-04 |
 
 ### What stays unchanged
@@ -91,6 +91,8 @@ Allowed imports (anything else fails `test_layers.py`):
 | `llm` | `config` |
 
 Only `api` imports `fastapi`.
+
+Phases 6 and 7 add modules inside these packages and need no new import edge: `orchestration/assistant.py` and `orchestration/review/` import `context`, `tools`, `verification`, `operations` and `llm`; `verification/review_checks.py` imports `llm` for its judge model only. Phase 7 reads documents through `backend_client.py` and `parsers/registry.py` (added by the M1 document phases). Whatever layer this phase assigns to the M1 document modules (`parsers/`, `chunking/`, `vectorstore/`, `retrieval/`, `rag/`, `backend_client.py`), `context` must be allowed to import `parsers` and `backend_client`, because the review's document input lives in `context/review_documents.py`.
 
 ### 2.2 Context layer
 

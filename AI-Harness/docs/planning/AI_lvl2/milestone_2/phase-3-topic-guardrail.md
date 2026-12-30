@@ -1,6 +1,6 @@
 # Phase 3 — Guardrail: answer only the topics the server covers, switchable by admin (Milestone 2)
 
-> Requirements: M2-R3.1 – M2-R3.9 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-3--guardrail-answer-only-the-topics-the-server-covers-admin-switchable)) · Level-2: AI-11 (query guardrail, polite rejection), AI-23.1 (`configure_guardrails` → `system_admin`), BE-05 §5.4, AI-23.5 · Depends on: P1, P2-01 (audit), P2-02 (service token) · Effort: M
+> Requirements: M2-R3.1 – M2-R3.10 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-3--guardrail-answer-only-the-topics-the-server-covers-admin-switchable)) · Level-2: AI-11 (query guardrail, polite rejection), AI-23.1 (`configure_guardrails` → `system_admin`), BE-05 §5.4, AI-23.5 · Depends on: P1, P2-01 (audit), P2-02 (service token) · Effort: M
 
 ## 1. Introduction
 
@@ -34,8 +34,9 @@ The profile lives in the backend (SQLite), is edited by `system_admin`, audited,
 | Output | Used by |
 |---|---|
 | `topic_profiles` table + admin API `/api/admin/topics*` + `GET /api/internal/topic-policy` | AI service, frontend, P5 (`get_active_topics`) |
-| `context/topic_policy.py::TopicPolicyCache` | P3-04, P6 |
+| `context/topic_policy.py::TopicPolicyCache` | P3-04, P6, P7 (active profile for document topic fit) |
 | `verification/topic.py::TopicGuard` (keyword + judge) | `ChatPipeline`, P6 assistant |
+| `verification/topic.py::keyword_verdict(text, profile)` — pure, no session or request dependency | `TopicGuard`, P7 review (topic fit of a document, M2-R3.10) |
 | `AI/tests/test-assets/m2-guardrails/topic_cases_<profile>.json`, `AI/scripts/eval_topic_guard.py` | CI, demo |
 
 ## 2. Plan
@@ -79,7 +80,7 @@ Seeds (abridged; full lists in P3-01):
 | profile_id | restrict | allowed_topics | strong_terms (sample) | ambiguous_terms (sample) | acronyms |
 |---|---|---|---|---|---|
 | `open` | 0 | — | — | — | — |
-| `embedded_engineering` (active) | 1 | Embedded software, microcontrollers, RTOS, device drivers, automotive buses, functional safety, AUTOSAR, diagnostics | microcontroller, firmware, rtos, freertos, interrupt, isr, bootloader, watchdog, dma, register, iso 26262, misra, autosar, flexray, uds, embedded | bus, frame, task, stack, signal, port, flash, memory, timer, driver | CAN, LIN, SPI, I2C, UART, ECU, MCU, GPIO, ADC, PWM |
+| `embedded_engineering` (active) | 1 | Embedded software, microcontrollers, RTOS, device drivers, automotive buses, functional safety, AUTOSAR, diagnostics | microcontroller, firmware, rtos, freertos, interrupt, isr, bootloader, watchdog, dma, register, iso 26262, misra, autosar, flexray, uds, embedded, aspice, automotive spice, software requirements, system requirements, traceability | bus, frame, task, stack, signal, port, flash, memory, timer, driver | CAN, LIN, SPI, I2C, UART, ECU, MCU, GPIO, ADC, PWM |
 | `autosar` | 1 | AUTOSAR Classic and Adaptive: BSW, RTE, SWC, COM stack, diagnostics, memory stack, OS, ARXML | autosar, rte, bsw, mcal, swc, arxml, runnable, nvm, dem, dcm, pdur, comm, ecum, bswm, os-application, adaptive platform, ara::com | signal, port, module, event, config, service, mode | ECU, PDU, CAN, LIN, SWS |
 
 API (all `require_roles("system_admin")`, each change → `audit_repo.append(action="guardrail.topic_<created|updated|activated>", target_type="topic_profile", target_id=profile_id, details={before, after})`):
@@ -166,8 +167,8 @@ AI service: TopicPolicyCache ── every ≤30 s ── GET /api/internal/topic
 
 ### TASK-M2-P3-01 — Topic profiles table and seeds
 
-- **Traces:** M2-R3.1
-- **Objective:** `topic_profiles` with the one-active index and three seed profiles; `embedded_engineering` active on a fresh DB.
+- **Traces:** M2-R3.1, M2-R3.10
+- **Objective:** `topic_profiles` with the one-active index and three seed profiles; `embedded_engineering` active on a fresh DB. `embedded_engineering.strong_terms` includes `aspice`, `automotive spice`, `software requirements`, `system requirements`, `traceability`, so ASPICE work products reviewed in P7 are on topic.
 - **Files:** modify `backend/app/db.py`; create `backend/app/topics/__init__.py`, `backend/app/topics/repo.py`, `backend/app/topics/seed.py`, `backend/tests/test_topics_repo.py`; modify `backend/app/main.py` (call `seed_topic_profiles` after `seed_default_users`).
 - **Seed lists** (full): write them in `seed.py` as Python lists; `embedded_engineering.strong_terms` ≥ 40 terms, `autosar.strong_terms` ≥ 40 terms (all BSW module short names: `com, pdur, canif, cantp, cansm, comm, nm, dcm, dem, fim, nvm, memif, fee, ea, ecum, bswm, wdgm, os, rte, det, csm, secoc, …`). Seeding inserts only missing ids and never changes `is_active` of an existing DB.
 - **Tests:** three rows after start; exactly one active; inserting a second active row raises `sqlite3.IntegrityError`; seeding twice changes nothing; an existing DB keeps its active choice.
@@ -215,8 +216,8 @@ def activate(db, actor: dict, profile_id: str, request_id: str) -> dict:
 
 ### TASK-M2-P3-04 — Keyword stage of the topic guard
 
-- **Traces:** M2-R3.4
-- **Objective:** `keyword_verdict`, small-talk/meta allowlist and follow-up rule; `TopicGuard` in keyword mode.
+- **Traces:** M2-R3.4, M2-R3.10
+- **Objective:** `keyword_verdict`, small-talk/meta allowlist and follow-up rule; `TopicGuard` in keyword mode. `keyword_verdict` stays a pure function of `(text, profile)` so P7 can apply it to document text; the follow-up and small-talk rules live in `TopicGuard.check`.
 - **Files:** create `AI/ai_service/verification/topic.py`, `AI/tests/test-scripts/test_topic_guard.py`; modify `context/history.py` (`ChatSession.last_on_topic: bool = False`) and `verification/guards.py` (`InputGuard.check` gets an optional `session` argument; `run_input_guards` passes it).
 - **Changes (core):**
 
@@ -253,7 +254,7 @@ def keyword_verdict(text: str, profile) -> str:
 
 `TopicGuard.check(ctx, text, session=None)` follows §2.3; the pipeline sets `session.last_on_topic` after an allowed on-topic turn.
 
-- **Tests:** acronym case sensitivity (`CAN` on, "can you" not); `NvM_ReadAll` on (autosar); multi-word phrase; ambiguous only → inconclusive → blocked in keyword mode; follow-up "and what about its timing?" allowed after an on-topic turn, blocked as first message; small talk allowed; `open` profile allows "write a poem".
+- **Tests:** `keyword_verdict` called directly on a 3,000-character excerpt of a software requirements document → `on` for `embedded_engineering`; acronym case sensitivity (`CAN` on, "can you" not); `NvM_ReadAll` on (autosar); multi-word phrase; ambiguous only → inconclusive → blocked in keyword mode; follow-up "and what about its timing?" allowed after an on-topic turn, blocked as first message; small talk allowed; `open` profile allows "write a poem".
 - **Verify:** AI suite green.
 - **Commit:** `feat(guard): add keyword topic guard [TASK-M2-P3-04]`
 
