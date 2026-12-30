@@ -23,14 +23,14 @@ The AI service is an MCP **client**: `langchain-mcp-adapters` loads the backend'
 | `admit(db, user, kind, chars)`, `usage_repo.record` | P4-02, P4-04 |
 | `audit_repo.append`, service token | P2-01, P2-02 |
 | Active topic profile (`topics.repo.active`) | P3-01 |
-| `AIClient.retrieve` + `/ai/retrieve` [gated] | M1 P5 + P2-08 |
+| `/ai/retrieve` with the P2-08 identity rule | M1 P5, P2-08 |
 
 ### Outputs
 
 | Output | Used by |
 |---|---|
 | FastMCP server `ai-wiki` at `http://127.0.0.1:8001/mcp` (streamable HTTP) | MCP clients, P6 |
-| Tools `whoami`, `list_my_documents`, `get_my_document`, `ask_wiki`, `get_active_topics`, [gated] `search_knowledge`; resources `wiki://policy/topics`, `wiki://me/limits` | P6, external clients |
+| Tools `whoami`, `list_my_documents`, `get_my_document`, `ask_wiki`, `get_active_topics`, `search_knowledge`; resources `wiki://policy/topics`, `wiki://me/limits` | P6, external clients |
 | `tool_invocations` table | Operations, P6 |
 | `AI/ai_service/tools/mcp_client.py::load_wiki_tools(ctx)` | P6-04 |
 
@@ -109,7 +109,7 @@ The DB connection and settings come from the FastAPI app state; the server modul
 | `get_my_document` | viewer | `doc_id: str` | metadata, or `{"error": "NOT_FOUND"}` for missing **or** another user's id | `files.service.get_file` |
 | `ask_wiki` | viewer | `question: str` (≤ role max chars), `session_id: str \| None` | `{reply, session_id, guard}` | `admit` → `AIClient.chat` → `usage_repo.record` |
 | `get_active_topics` | viewer | — | `{profile_id, name, allowed_topics}` | topics repo |
-| `search_knowledge` [gated] | viewer | `query: str`, `k: int = 4` (1–8) | `[{label, source, owner_type, snippet}]` | `AIClient.retrieve` (scope from identity) |
+| `search_knowledge` | viewer | `query: str`, `k: int = 4` (1–8) | `[{label, source, owner_type, snippet}]` | `AIClient.retrieve` (scope from identity) |
 
 | Resource | Content |
 |---|---|
@@ -206,7 +206,7 @@ ask_wiki ── admit (P4) ── AIClient.chat ── AI pipeline (P2/P3 guards
 ### TASK-M2-P5-03 — Read-only tools and resources
 
 - **Traces:** M2-R5.2, M2-R5.3, M2-R5.4
-- **Objective:** the five ungated tools and two resources of §2.2.
+- **Objective:** the five tools other than `search_knowledge` and the two resources of §2.2.
 - **Files:** create `backend/app/mcp_server/tools.py`, `backend/app/mcp_server/resources.py`, `backend/tests/test_mcp_tools.py`.
 - **Changes (two examples):**
 
@@ -246,10 +246,10 @@ def ask_wiki(ctx: Context, question: str, session_id: str | None = None) -> dict
 - **Verify:** backend suite green.
 - **Commit:** `feat(mcp): audit every MCP tool invocation [TASK-M2-P5-04]`
 
-### TASK-M2-P5-05 — [gated M1 P5 + P2-08] `search_knowledge` tool
+### TASK-M2-P5-05 — `search_knowledge` tool
 
 - **Traces:** M2-R5.3
-- **Gate:** `/ai/retrieve` exists with the P2-08 identity rule.
+- **Depends on:** P2-08 (`/ai/retrieve` identity rule), P5-03.
 - **Objective:** evidence search tool over the caller's scope (own + core).
 - **Files:** modify `backend/app/ai_client.py` (`retrieve(user_id, query, k)` → `POST /ai/retrieve` with headers; reverses M1 X14), `backend/app/mcp_server/tools.py`; tests.
 - **Changes:** `k` clamped to 1–8; result items trimmed to `snippet` ≤ 500 chars; label `[D<n>]`/`[K<n>]` as in M1; admission `kind="chat"` (counts as one request, 0 tokens unless embeddings are metered later).

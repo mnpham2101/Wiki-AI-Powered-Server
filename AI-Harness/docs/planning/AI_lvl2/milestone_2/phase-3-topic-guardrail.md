@@ -53,7 +53,7 @@ The profile lives in the backend (SQLite), is edited by `system_admin`, audited,
 | 6 | Prompt | none | `topic` prompt section from the active profile | Defence in depth when a prompt passes as inconclusive-allowed | R3.6 |
 | 7 | UI | none | Config panel: list, activate (system_admin only) | The switch the user asked for | R3.7 |
 | 8 | Measurement | none | per-profile eval set + script; target ≥ 90% accuracy, ≤ 10% false refusal | Measure the baseline before tuning | R3.8 |
-| 9 | No evidence [gated] | M1 P6 replies "I don't know…" only when retrieval returns nothing | chunks under `RAG_MIN_SCORE` are dropped; none left → "No information found", no model call | Search usually returns something, even for an unrelated question | R3.9 |
+| 9 | No evidence | M1 P6 replies "I don't know…" only when retrieval returns nothing | chunks under `RAG_MIN_SCORE` are dropped; none left → "No information found", no model call | Search usually returns something, even for an unrelated question | R3.9 |
 
 ### 2.1 Data model and admin API
 
@@ -305,13 +305,13 @@ def topic_statement(profile) -> str | None:
 - **Verify:** AI suite green; record the script output (keyword, and keyword+llm if a key is available) in the phase's PR description as the baseline.
 - **Commit:** `test(guard): add topic guard eval set and script [TASK-M2-P3-08]`
 
-### TASK-M2-P3-09 — [gated M1 P6] No-evidence refusal on the RAG path
+### TASK-M2-P3-09 — No-evidence refusal on the RAG path
 
 - **Traces:** M2-R3.9
-- **Gate:** start when M1 P6 (`rag/chain.py`, `/ai/rag/query`) is merged and P2-08 has locked the retrieval scope.
+- **Depends on:** P2-08 (retrieval scope locked).
 - **Objective:** a question with no relevant evidence is refused before the model is called.
-- **Files:** create `AI/ai_service/verification/evidence.py`, `AI/tests/test-scripts/test_evidence.py`; modify M1 P6 `rag/chain.py` and its tests; add `RAG_MIN_SCORE` to `config.py` and `.env.example`.
-- **Steps:** check whether the M1 P5 score is a distance or a similarity → write `relevant(chunks, limit)` → call it between retrieval and the prompt → replace the `NOT_FOUND` text → calibrate the limit on a few covered and unrelated questions per topic profile, and record the value.
+- **Files:** create `AI/ai_service/verification/evidence.py`, `AI/tests/test-scripts/test_evidence.py`; modify `AI/ai_service/rag/chain.py` and its tests; add `RAG_MIN_SCORE` to `config.py` and `.env.example`.
+- **Steps:** check whether the retrieval score (`retrieval/dense.py`, `retrieval/sparse.py`) is a distance or a similarity → write `relevant(chunks, limit)` → call it between retrieval and the prompt → replace the `NOT_FOUND` text → calibrate the limit on a few covered and unrelated questions per topic profile, and record the value.
 - **Behaviour:** no chunk left → `answer` = "No information found in your documents or the knowledge base.", `sources=[]`, `guard={"blocked": true, "reason": "no_evidence"}`, 0 model calls. If the model itself replies with that text, set the same `guard.reason` and count the call. Replies are not rewritten after the model (P1-07 rule).
 - **Tests:** unrelated question with a non-empty store → refusal and no model call; covered question → answer with sources; empty store → refusal.
 - **Verify:** AI and backend suites green.
@@ -320,7 +320,7 @@ def topic_statement(profile) -> str | None:
 ## 5. Phase 3 done when
 
 - Both suites green; eval targets met in keyword mode.
-- P3-09 is gated: the phase can close without it, and it runs once M1 P6 is merged.
+- P3-09 merged (after P2-08).
 - Manual switch demo (P3-06 verify) works with both services running and no restart.
 
 ## 6. Risks and open questions

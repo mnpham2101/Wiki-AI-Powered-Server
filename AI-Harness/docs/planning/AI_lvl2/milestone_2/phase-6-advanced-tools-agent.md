@@ -108,7 +108,7 @@ SPECS: dict[str, ToolSpec] = {
     "wiki_list_my_documents": ToolSpec("wiki_list_my_documents", "editor"),
     "wiki_get_my_document":   ToolSpec("wiki_get_my_document", "editor"),
     "wiki_get_active_topics": ToolSpec("wiki_get_active_topics", "viewer"),
-    "wiki_search_knowledge":  ToolSpec("wiki_search_knowledge", "viewer"),     # gated, present only if loaded
+    "wiki_search_knowledge":  ToolSpec("wiki_search_knowledge", "viewer"),     # from MCP (P5-05), present only if loaded
 }
 
 

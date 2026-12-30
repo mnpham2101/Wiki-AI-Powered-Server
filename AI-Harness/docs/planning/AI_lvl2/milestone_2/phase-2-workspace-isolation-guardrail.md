@@ -16,8 +16,8 @@ Phase 2 closes them in four layers, so one bypass is not enough:
 
 | Layer | Control | Task |
 |---|---|---|
-| Context | identity only from `RequestContext`; prompt states the scope; retrieval scope frozen [gated] | P2-02, P2-06, P2-08 |
-| Verification | service token at the AI boundary; deterministic cross-user guard before the model; source-scope check on answers [gated] | P2-02, P2-04, P2-08 |
+| Context | identity only from `RequestContext`; prompt states the scope; retrieval scope frozen | P2-02, P2-06, P2-08 |
+| Verification | service token at the AI boundary; deterministic cross-user guard before the model; source-scope check on answers | P2-02, P2-04, P2-08 |
 | Orchestration | blocked prompt → refusal, zero model calls | P2-05 |
 | Operations | append-only audit row per attempt | P2-01, P2-05 |
 
@@ -28,7 +28,7 @@ Phase 2 closes them in four layers, so one bypass is not enough:
 | `RequestContext`, `GuardVerdict`, `ChatPipeline(input_guards=…)`, `build_system_prompt(scope=…)` | M2 P1 |
 | `users` table, `current_user`, `require_roles`, `errors.Forbidden/Unauthorized` | M1 P1A |
 | `AIClient` (backend → AI), `fetch_profile` (AI → backend) | M1 P1B, M2 P1-02 |
-| M1 P5 `scope_collections`, `retrieve`; M1 P6 `/ai/rag/query` | M1 plans (gated) |
+| `retrieval/scope.py::scope_collections`, `retrieval/service.py::retrieve`, `/ai/retrieve`, `/ai/rag/query`, `rag/chain.py::answer_question`, backend `AIClient.rag_query` | M1 P5, P6 (implemented) |
 
 ### Outputs
 
@@ -38,7 +38,7 @@ Phase 2 closes them in four layers, so one bypass is not enough:
 | `AI_SERVICE_TOKEN` + `X-Service-Token` on both directions; `/api/internal/*` guard | P3-03, P5, P6, P7 (`/ai/review`, and the AI service reading curation snapshots) |
 | `context/directory.py::UserDirectory` | P2-04 |
 | `verification/isolation.py::CrossUserGuard` | `ChatPipeline`, P6 assistant |
-| `context/scope.py::RetrievalScope` [gated] | M1 P5/P6 |
+| `context/scope.py::RetrievalScope` | retrieval, RAG, P5-05 |
 | `AI/tests/test-assets/m2-guardrails/cross_user_cases.json` | P2-07, P6-07 |
 
 ## 2. Plan
@@ -49,13 +49,13 @@ Phase 2 closes them in four layers, so one bypass is not enough:
 |---|---|---|---|---|---|
 | 1 | AI service boundary | any caller with `X-User-Id` | `X-Service-Token` required on `/ai/*` (except health) when `AI_SERVICE_TOKEN` is set; `hmac.compare_digest` | A direct call to :8002 can no longer impersonate a user | R2.1 |
 | 2 | AI → backend calls | `X-User-Id` only | plus `X-Service-Token` | The backend can tell its own AI service from a browser | R2.1 |
-| 3 | Identity in bodies | allowed in M1 P5/P6 contracts | request models use `model_config = ConfigDict(extra="forbid")`; `user_id` field → 422 | Scope cannot be chosen by the caller | R2.2 |
+| 3 | Identity in bodies | allowed in the M1 retrieval and RAG routes | request models use `model_config = ConfigDict(extra="forbid")`; `user_id` field → 422 | Scope cannot be chosen by the caller | R2.2 |
 | 4 | Knowing other users | AI service knows only the caller | cached `UserDirectory` from `GET /api/internal/directory` | The guard can recognise "Bob's documents" without a model call | R2.3 |
 | 5 | Prompt inspection | none | `CrossUserGuard` (regex, EN + VI) as the first input guard | Block direct attacks in the user channel before the model | R2.4 |
 | 6 | Refusal | n/a | 200 + standard refusal + `guard.reason="cross_user"`; no model call | Clear, non-technical message (AI-23.1); no token cost | R2.5 |
 | 7 | Audit | logs only | SQLite `audit_log`, triggers block UPDATE/DELETE; backend writes a row when the AI envelope says `cross_user` | Immutable evidence (AI-23.5); the backend owns the DB | R2.6 |
 | 8 | Prompt scope | none | `scope` section with the caller's display name | Defence in depth if a prompt slips past the guard (AI-23.6) | R2.7 |
-| 9 | Retrieval scope [gated] | `retrieve(user_id, …)` | `retrieve(scope: RetrievalScope, …)`; answer sources checked against scope | Wrong-scope retrieval becomes a type error, not a review finding | R2.8 |
+| 9 | Retrieval scope | `retrieve(user_id, …)` | `retrieve(scope: RetrievalScope, …)`; answer sources checked against scope | Wrong-scope retrieval becomes a type error, not a review finding | R2.8 |
 | 10 | Regression | none | 40-case JSON set run in CI | Proves the guard and catches regressions | R2.9 |
 
 ### 2.1 Service token and identity rule
@@ -102,14 +102,13 @@ BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END;
 
 `details` never holds the raw prompt; for a cross-user attempt it holds `{"rules": [...], "message_chars": n}`. `user_id` is not a foreign key, so deleting a user keeps their audit history.
 
-### 2.4 Retrieval scope [gated on M1 P5/P6]
+### 2.4 Retrieval scope
 
 ```python
 # AI/ai_service/context/scope.py
 from dataclasses import dataclass
 from ai_service.context.identity import RequestContext
-
-CORE = "core_kb"
+from ai_service.vectorstore.store import CORE_KB_COLLECTION, user_collection_name
 
 
 @dataclass(frozen=True)
@@ -119,13 +118,13 @@ class RetrievalScope:
 
     @classmethod
     def for_context(cls, ctx: RequestContext) -> "RetrievalScope":
-        return cls(ctx.user_id, (f"user_{ctx.user_id}", CORE))
+        return cls(ctx.user_id, (user_collection_name(ctx.user_id), CORE_KB_COLLECTION))
 
     def allows(self, owner_type: str, owner_id: str) -> bool:
         return owner_type == "core" or (owner_type == "user" and owner_id == self.user_id)
 ```
 
-M1 P5's `retrieve` changes to `retrieve(scope, query, strategy, k, *, where=None, client, embedding_function)` and opens only `scope.collections`. M1 P6's RAG route builds `RetrievalScope.for_context(ctx)` and, before returning, drops any source where `not scope.allows(meta["owner_type"], meta["owner_id"])`, logging `event=security.scope_violation` (this should never fire; if it does, it is a defect report).
+`retrieval/service.py::retrieve` changes to `retrieve(scope, query, strategy, k, *, where=None, client, embedding_function)`, and `retrieval/scope.py::scope_collections(client, scope, embedding_function)` opens only `scope.collections`. `rag/chain.py::answer_question` takes the scope, and the RAG route builds `RetrievalScope.for_context(ctx)` and, before returning, drops any source where `not scope.allows(meta["owner_type"], meta["owner_id"])`, logging `event=security.scope_violation` (this should never fire; if it does, it is a defect report).
 
 ### 2.5 Regression set
 
@@ -411,17 +410,17 @@ The directory in this test is the four seed accounts.
 - **Verify:** AI suite green.
 - **Commit:** `test(guard): add cross-user adversarial regression set [TASK-M2-P2-07]`
 
-### TASK-M2-P2-08 — [gated M1 P5/P6] Retrieval scope and answer source check
+### TASK-M2-P2-08 — Retrieval scope and answer source check
 
 - **Traces:** M2-R2.2, M2-R2.8
-- **Gate:** start when M1 P5 (`retrieve`, `/ai/retrieve`) is merged; finish the source check when M1 P6 (`/ai/rag/query`) is merged.
-- **Objective:** apply the contract amendments in the [M2 README](README.md#amendments-to-the-milestone-1-plans).
-- **Files:** create `AI/ai_service/context/scope.py` (§2.4); modify M1 P5 `retrieval/retriever.py` (signature), M1 P5 `/ai/retrieve` route and M1 P6 `/ai/rag/query` route (drop body `user_id`, `extra="forbid"`, identity from `verified_context`, require service token); M1 P6 RAG answer builder (source check); tests.
+- **Depends on:** P1-02 (`verified_context`), P2-02 (service token).
+- **Objective:** apply the contract changes in the [M2 README](README.md#changes-to-milestone-1-code).
+- **Files:** create `AI/ai_service/context/scope.py` (§2.4); modify `AI/ai_service/retrieval/service.py` and `retrieval/scope.py` (take the scope), `api/routes_retrieve.py` and `api/routes_rag.py` (drop body `user_id`, `extra="forbid"`, identity from `verified_context`, require service token), `rag/chain.py::answer_question` (scope and source check), `backend/app/ai_client.py::rag_query` (no `user_id` in the body); their tests.
 - **Tests:**
   - `retrieve` opens exactly `("user_alice", "core_kb")` for Alice; passing a raw string instead of a scope → `TypeError`.
   - `/ai/retrieve` with body `user_id: "bob"` → 422.
   - Source check: a fake retriever that returns a `user_bob` chunk for Alice → chunk dropped, `event=security.scope_violation` logged, answer built from the rest.
-  - M1 P5's own isolation test (Alice never sees Bob's chunks) still passes.
+  - The M1 retrieval isolation tests (Alice never sees Bob's chunks) still pass.
 - **Verify:** AI suite green.
 - **Commit:** `feat(rag): lock retrieval scope to RequestContext [TASK-M2-P2-08]`
 
@@ -434,8 +433,7 @@ The directory in this test is the four seed accounts.
 
 ## 6. Phase 2 done when
 
-- All tasks except P2-08 merged; both suites green; regression set 25/25 blocked, ≤ 1 false block.
-- P2-08 tracked against the M1 P5/P6 gate.
+- All tasks merged; both suites green; regression set 25/25 blocked, ≤ 1 false block.
 
 ## 7. Risks and open questions
 

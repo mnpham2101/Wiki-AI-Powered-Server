@@ -1,6 +1,6 @@
 # Phase 1 — Refactor the AI service into the 5 harness layers (Milestone 2)
 
-> Requirements: M2-R1.1 – M2-R1.9 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-1--refactor-the-ai-service-into-the-5-harness-layers)) · Base code: `AI/ai_service/` (M1 P0, P1B, P1B-fix) · Effort: S
+> Requirements: M2-R1.1 – M2-R1.9 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-1--refactor-the-ai-service-into-the-5-harness-layers)) · Base code: `AI/ai_service/` (Milestone 1 complete, P0–P6) · Effort: S
 
 ## 1. Introduction
 
@@ -19,7 +19,7 @@ Phase 1 moves the existing code into one package per layer and adds four small s
 
 Plus a request id that links backend and AI log lines (Operations).
 
-**No behaviour change.** All 64 AI tests and 97 backend tests must still pass, apart from import paths.
+**No behaviour change.** Every existing test must still pass, apart from import paths: at the end of Milestone 1 that is 290 offline AI tests (11 more are marked `live`) and 116 backend tests.
 
 ### Inputs
 
@@ -29,6 +29,7 @@ Plus a request id that links backend and AI log lines (Operations).
 | `llm/chat.py` (`ChatSession`, `trim_history`, `count_tokens`, `DEFAULT_SYSTEM_PROMPT`), `llm/sessions.py` (`SessionStore`, owner check) | M1 P1B |
 | `llm/client.py` (`get_openai_client`, `chat_completion`, `get_chat_model`), `llm/fakes.py` | M1 P1B |
 | `backend/app/ai_client.py::AIClient` | M1 P1B |
+| Document pipeline `parsers/`, `chunking/`, `vectorstore/`, `retrieval/`, `rag/`, `backend_client.py` and their routes `routes_parse.py`, `routes_chunk.py`, `routes_documents.py`, `routes_retrieve.py`, `routes_rag.py` | M1 P2–P6 |
 
 ### Outputs
 
@@ -55,7 +56,7 @@ Plus a request id that links backend and AI log lines (Operations).
 
 | # | Item | M1 (from) | M2 (to) | Why it is better | Req |
 |---|---|---|---|---|---|
-| 1 | Package layout | `api/`, `llm/` | `api/` (routes only), `llm/` (model), `context/`, `tools/`, `orchestration/`, `verification/`, `operations/` | Each later change has an obvious home; a failure maps to a layer | R1.1 |
+| 1 | Package layout | `api/`, `llm/`, the M1 document packages | `api/` (routes only), `llm/` (model), the M1 document packages unchanged, `context/`, `tools/`, `orchestration/`, `verification/`, `operations/` | Each later change has an obvious home; a failure maps to a layer | R1.1 |
 | 2 | Layer rules | none | `test_layers.py` parses imports with `ast` and fails on forbidden edges (table §2.1) | Keeps the structure from eroding; cheap to run | R1.2 |
 | 3 | Identity | `verified_user() -> str` | `verified_context() -> RequestContext(user_id, role, display_name, request_id)` | Role is available to guards and tools; identity is never a model or body input (it comes from the verified login; the model cannot change it) | R1.3 |
 | 4 | Sessions | `llm/chat.py`, `llm/sessions.py` | `context/history.py`, `context/sessions.py` | History is context, not model | R1.4 |
@@ -69,30 +70,34 @@ Plus a request id that links backend and AI log lines (Operations).
 
 ```
 AI/ai_service/
-  api/            app.py, routes_chat.py             (HTTP only)
+  api/            app.py, deps.py, routes_chat.py, routes_parse.py, routes_chunk.py,
+                  routes_documents.py, routes_retrieve.py, routes_rag.py      (HTTP only)
   llm/            client.py, fakes.py                (the model)
   context/        identity.py, sessions.py, history.py, prompts.py
   tools/          __init__.py                        (filled by P5, P6)
   orchestration/  chat_pipeline.py
   verification/   guards.py
   operations/     request_id.py, events.py
+  parsers/ chunking/ vectorstore/ retrieval/ rag/ backend_client.py
+                  M1 document pipeline: knowledge packages, not layers; not moved in M2
 ```
 
-Allowed imports (anything else fails `test_layers.py`):
+Allowed imports (anything else fails `test_layers.py`). `knowledge` stands for the six M1 document packages; `config` and `logging_setup` may be imported by every package:
 
 | Package | May import |
 |---|---|
-| `api` | `orchestration`, `context`, `operations`, `config` |
-| `orchestration` | `context`, `tools`, `verification`, `operations`, `llm`, `config` |
+| `api` | `orchestration`, `context`, `operations`, `llm`, knowledge, `config` |
+| `orchestration` | `context`, `tools`, `verification`, `operations`, `llm`, knowledge, `config` |
 | `verification` | `context`, `operations`, `llm` (judge models only), `config` |
 | `tools` | `context`, `operations`, `config` |
-| `context` | `operations`, `llm` (token counting, client), `config` |
+| `context` | `operations`, `llm` (token counting, client), `parsers`, `vectorstore` (collection names), `backend_client`, `config` |
 | `operations` | `config` |
 | `llm` | `config` |
+| knowledge packages | each other, `llm`, `config`; `retrieval` and `rag` also `context` (for `RetrievalScope`, P2-08) |
 
-Only `api` imports `fastapi`.
+Only `api` imports `fastapi`. The M1 document routes in `api/` call the knowledge packages directly today; moving them behind `orchestration` is not part of M2.
 
-Phases 6 and 7 add modules inside these packages and need no new import edge: `orchestration/assistant.py` and `orchestration/review/` import `context`, `tools`, `verification`, `operations` and `llm`; `verification/review_checks.py` imports `llm` for its judge model only. Phase 7 reads documents through `backend_client.py` and `parsers/registry.py` (added by the M1 document phases). Whatever layer this phase assigns to the M1 document modules (`parsers/`, `chunking/`, `vectorstore/`, `retrieval/`, `rag/`, `backend_client.py`), `context` must be allowed to import `parsers` and `backend_client`, because the review's document input lives in `context/review_documents.py`.
+Phases 6 and 7 add modules inside these packages and need no further import edge: `orchestration/assistant.py` and `orchestration/review/` import `context`, `tools`, `verification`, `operations` and `llm`; `verification/review_checks.py` imports `llm` for its judge model only; `context/review_documents.py` reads documents through `backend_client.py` and `parsers/registry.py`.
 
 ### 2.2 Context layer
 
@@ -153,15 +158,25 @@ import ast
 from pathlib import Path
 
 PKG = Path(__file__).resolve().parents[2] / "ai_service"
+KNOWLEDGE = {"parsers", "chunking", "vectorstore", "retrieval", "rag", "backend_client"}
+BASE = {"config", "logging_setup"}                # shared by every package
 ALLOWED = {
-    "api": {"orchestration", "context", "operations", "config"},
-    "orchestration": {"context", "tools", "verification", "operations", "llm", "config"},
+    "api": {"orchestration", "context", "operations", "llm", "config"} | KNOWLEDGE,
+    "orchestration": {"context", "tools", "verification", "operations", "llm", "config"} | KNOWLEDGE,
     "verification": {"context", "operations", "llm", "config"},
     "tools": {"context", "operations", "config"},
-    "context": {"operations", "llm", "config"},
+    "context": {"operations", "llm", "parsers", "vectorstore", "backend_client", "config"},
     "operations": {"config"},
     "llm": {"config"},
+    **{k: (KNOWLEDGE | {"llm", "config"}) for k in KNOWLEDGE},
 }
+ALLOWED["retrieval"] |= {"context"}
+ALLOWED["rag"] |= {"context"}
+
+
+def _files(name: str):
+    single = PKG / f"{name}.py"                   # backend_client is a module, not a package
+    return [single] if single.exists() else list((PKG / name).rglob("*.py"))
 
 
 def _internal_imports(path: Path) -> set[str]:
@@ -179,8 +194,8 @@ def _internal_imports(path: Path) -> set[str]:
 def test_layers_import_only_what_they_may():
     bad = []
     for layer, allowed in ALLOWED.items():
-        for f in (PKG / layer).rglob("*.py"):
-            for target in _internal_imports(f) - allowed - {layer}:
+        for f in _files(layer):
+            for target in _internal_imports(f) - allowed - BASE - {layer}:
                 bad.append(f"{f.relative_to(PKG)} imports {target}")
     assert not bad, "\n".join(bad)
 
@@ -191,7 +206,7 @@ def test_only_api_imports_fastapi():
             assert "fastapi" not in f.read_text(encoding="utf-8"), f
 ```
 
-- **Verify:** `pytest -q` → 64 + 2 passed. (Note: `api/auth.py` imports fastapi and stays in `api/` until P1-02.)
+- **Verify:** `pytest -q` → all existing tests + 2 passed (290 + 2 offline at the end of Milestone 1); the new test passes on the M1 code as it is. (Note: `api/auth.py` imports fastapi and stays in `api/` until P1-02.)
 - **Commit:** `refactor(ai): add 5 harness layer packages and rules [TASK-M2-P1-01]`
 
 ### TASK-M2-P1-02 — `RequestContext` from the verified identity
@@ -523,7 +538,7 @@ def run_output_guards(ctx, reply, guards) -> list[str]:
 
 ## 5. Phase 1 done when
 
-- Both suites pass (AI 64 + new tests; backend 97 + new tests).
+- Both suites pass (all Milestone 1 tests + new tests).
 - `test_layers.py` passes and `routes_chat.chat` is ≤ 15 lines.
 - One manual chat through the frontend shows matching `request_id=` in the backend and AI terminals and five `event=harness.step` lines.
 

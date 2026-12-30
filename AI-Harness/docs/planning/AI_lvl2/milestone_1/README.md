@@ -9,14 +9,16 @@ Shared contracts (normative): [Phase 0 §3](phase-0-architecture-environment.md#
 
 | Phase | Plan | Scope | Depends on | Runs in parallel with | Status |
 |---|---|---|---|---|---|
-| 0 | [phase-0-architecture-environment.md](phase-0-architecture-environment.md) | Architecture, env, SQLite, keys, logging, health apps | — | — | — |
-| 1A | [phase-1a-backend-controller-ui.md](phase-1a-backend-controller-ui.md) | Users, files (upload/view/replace), curation, CRUD APIs, frontend wiring — **no AI** | P0 | P1B, P2, P3 | — |
-| 1B | [phase-1b-ai-connection-chat.md](phase-1b-ai-connection-chat.md) | LLM client, single + multi-turn chat, shared fakes | P0 | P1A | — |
-| 2 | [phase-2-document-parsers.md](phase-2-document-parsers.md) | Markdown (images, SVG), SVG, PDF, HTML, website fetch | P0, P1B (fakes) | P1A, P3 | — |
-| 3 | [phase-3-chunking-strategies.md](phase-3-chunking-strategies.md) | Recursive, text/image, table/text, token, code, semantic | P0, P1B (fakes) | P1A, P2 | — |
+| 0 | [phase-0-architecture-environment.md](phase-0-architecture-environment.md) | Architecture, env, SQLite, keys, logging, health apps | — | — | ✅ COMPLETE |
+| 1A | [phase-1a-backend-controller-ui.md](phase-1a-backend-controller-ui.md) | Users, files (upload/view/replace), curation, CRUD APIs, frontend wiring — **no AI** | P0 | P1B, P2, P3 | ✅ COMPLETE |
+| 1B | [phase-1b-ai-connection-chat.md](phase-1b-ai-connection-chat.md) | LLM client, single + multi-turn chat, shared fakes | P0 | P1A | ✅ COMPLETE |
+| 2 | [phase-2-document-parsers.md](phase-2-document-parsers.md) | Markdown (images, SVG), SVG, PDF, HTML, website fetch | P0, P1B (fakes) | P1A, P3 | ✅ COMPLETE |
+| 3 | [phase-3-chunking-strategies.md](phase-3-chunking-strategies.md) | Recursive, text/image, table/text, token, code, semantic | P0, P1B (fakes) | P1A, P2 | ✅ COMPLETE |
 | 4 | [phase-4-chroma-vector-store.md](phase-4-chroma-vector-store.md) | Chroma step by step, per-user + core collections, UC-1/UC-2 embedding | P1A, P1B, P2, P3 | — | ✅ COMPLETE |
 | 5 | [phase-5-retrieval-dense-sparse.md](phase-5-retrieval-dense-sparse.md) | Dense (vector) and sparse (BM25) retrieval | P4 | P6 frontend tasks | ✅ COMPLETE |
-| 6 | [phase-6-integration-use-cases.md](phase-6-integration-use-cases.md) | RAG answer, UC-1 and UC-2 end to end | all | — | — |
+| 6 | [phase-6-integration-use-cases.md](phase-6-integration-use-cases.md) | RAG answer, UC-1 and UC-2 end to end | all | — | ✅ COMPLETE |
+
+**Milestone 1 is complete.** Results, test counts and known limits are in the [Milestone 1 report](../../../reports/Milestone1-report.md). Milestone 2 builds on this code: [Milestone 2 plans](../milestone_2/README.md).
 
 Task counts: P0 8 · P1A 15 · P1B 10 · P2 9 · P3 12 · P4 20 · P5 8 · P6 17 (P6-02 withdrawn) — **99 tasks, 98 active**.
 
@@ -54,9 +56,3 @@ Critical path: **P0 → P1B → (P2 ∥ P3) → P4 → P5 → P6**. P1A runs bes
 | `AI-Harness/AI/tests/test-scripts/` | AI tests `test_*.py`; mock source code in `samples/` | — |
 | `Knowledge/User-Workspace/test-docs/` [`test-assets/`] | Per-user integration docs [diagrams] | `p1a/`, `usecase/` |
 | `Knowledge/Core-KB/tests-docs/` [`test-assets/`] | Core-KB integration docs [diagrams] | — |
-
-## Open items
-
-1. ~~LLM gateway URL~~ **Resolved 2026-12-11.** Course gateway `https://aiportalapi.stu-platform.live/jpe` verified with both keys (`LLM_API_KEY` → `gpt-4o-mini`, `EMBEDDING_API_KEY` → `text-embedding-3-small`). Keys are model-scoped. See [P0-07](phase-0-architecture-environment.md#task-m1-p0-07--llm-key-smoke-test).
-2. **M1 follows the course materials** (Phase 0 §2). Where the Level-2 requirements docs ask for more, M1 uses what the course teaches: SQLite via `sqlite3` (the course's only SQL code) instead of PostgreSQL; Chroma with one collection per user plus `core_kb` instead of a single Qdrant collection; an `X-User-Id` header instead of JWT; replaced documents' old chunks are removed from the index (files are archived). Confirmed with the user on 2026-12-11.
-3. **Cross-phase decisions** that settle the phase plans' open questions are in [Phase 0 §3.9](phase-0-architecture-environment.md#39-cross-phase-decisions-resolving-the-phase-plans-open-questions).

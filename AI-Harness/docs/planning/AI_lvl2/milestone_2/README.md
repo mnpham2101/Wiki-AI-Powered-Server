@@ -1,7 +1,7 @@
 # Milestone 2 — Harness Improvements (AI Harness Level 2)
 
 Requirements: [`requirements/5. requirements_M2_harness_improvements.md`](../../../requirements/5.%20requirements_M2_harness_improvements.md) (IDs `M2-R<goal>.<n>`)
-Base: the code in `AI-Harness/AI/` and `AI-Harness/backend/` built from the [Milestone 1 plans](../milestone_1/README.md) (P0, P1A, P1B and the P1B fix are implemented; P2–P6 are planned).
+Base: the code in `AI-Harness/AI/` and `AI-Harness/backend/` built from the [Milestone 1 plans](../milestone_1/README.md) (all phases P0–P6 are complete; see the [Milestone 1 report](../../../reports/Milestone1-report.md)).
 Planning style: the [Milestone 1](../milestone_1/README.md) plans (introduction, decisions, contracts, risks) and their task format (objective, files, steps, code, tests, verify, commit).
 
 Summary page (artifact): [`M2 harness improvement plan.html`](M2%20harness%20improvement%20plan.html)
@@ -34,13 +34,13 @@ Effort: S ≈ 1–2 days, M ≈ 2–4 days, L ≈ 5–8 days for one developer.
 
 | Layer | AI service package (after P1) | Backend part | Goals that thicken it |
 |---|---|---|---|
-| **Context** — what the model sees, who asks | `ai_service/context/` — `identity.py` (`RequestContext`), `sessions.py`, `history.py`, `prompts.py`, `topic_policy.py`, `directory.py`, `scope.py` [gated], `review_documents.py` (numbered paragraphs), `checklists/aspice_swe1.json` | `users` table (source of identity), `topic_profiles`, `review_sets` | 1, 2, 3, 7 |
+| **Context** — what the model sees, who asks | `ai_service/context/` — `identity.py` (`RequestContext`), `sessions.py`, `history.py`, `prompts.py`, `topic_policy.py`, `directory.py`, `scope.py`, `review_documents.py` (numbered paragraphs), `checklists/aspice_swe1.json` | `users` table (source of identity), `topic_profiles`, `review_sets` | 1, 2, 3, 7 |
 | **Tools** — what the model may do | `ai_service/tools/` — `registry.py`, `local_tools.py`, `mcp_client.py`, `draft.py` | `app/mcp_server/` (FastMCP) | 5, 6 |
 | **Orchestration** — order and stopping | `ai_service/orchestration/` — `chat_pipeline.py`, `assistant.py`, `review/` (state, planner, graph, workflows) | proxy routes call one AI endpoint each; the review runs as a backend background task | 1, 6, 7 |
 | **Verification** — allowed? right? | `ai_service/verification/` — `guards.py`, `isolation.py`, `topic.py`, `tool_guard.py`, `output_numbers.py`, `drafts.py`, `untrusted.py`, `review_checks.py` | `app/limits/` (admission: rate, quota, length), role checks in `deps.py`, the draft-save origin rule | 2, 3, 4, 6, 7 |
 | **Operations** — what happened, what it cost | `ai_service/operations/` — `request_id.py`, `events.py`, `usage.py`, `tracing.py` | `audit_log`, `usage_ledger`, `tool_invocations`, `agent_reviews` tables and their APIs | 1, 2, 4, 5, 7 |
 
-`ai_service/llm/` is the model adapter (not a layer). `ai_service/api/` holds HTTP routes only.
+`ai_service/llm/` is the model adapter (not a layer). The Milestone 1 document pipeline (`parsers/`, `chunking/`, `vectorstore/`, `retrieval/`, `rag/`, `backend_client.py`) stays where it is as knowledge packages, not layers; P1 §2.1 sets which layers may import them. `ai_service/api/` holds HTTP routes only.
 
 ## Execution order
 
@@ -56,7 +56,7 @@ P1 ──► P2 ──► P3 ─┐
 - P5 needs P4-02 (`admit`) so MCP calls are limited like REST calls.
 - P6 needs P5-06 (MCP tools in the AI service) and P2/P3 guards.
 - P7 needs P3 (topic profile cache and the pure keyword stage) and P4 (admission kind `review`, ledger). It does not use P5 or P6, so it can run in parallel with them. Recommended order for one developer: P5 → P6 → P7.
-- Gated tasks (`P2-08`, `P3-09`, `P5-05`) wait for M1 P5/P6 and do not block the rest.
+- `P2-08`, `P3-09` and `P5-05` change Milestone 1 retrieval and RAG code (see [Changes to Milestone 1 code](#changes-to-milestone-1-code)); P3-09 runs after P2-08, and P5-05 after P2-08 and P5-03.
 
 ## Shared decisions (apply to every phase)
 
@@ -84,19 +84,19 @@ P1 ──► P2 ──► P3 ─┐
 | C7 | Ledger write | P4 → P5, P6, P7 | `usage_repo.record(db, user, request_id, endpoint, envelope)` after every AI reply, including blocked ones; endpoints include `review` (one row per review, all model calls summed); outcomes include `partial`. |
 | C8 | Audit write | P2 → P3–P7 | `audit_repo.append(db, user_id, role, action, target_type, target_id, details: dict, request_id)`. |
 | C9 | `ToolSpec` | P6 → P5 | `ToolSpec(name, min_role, read_only, expose_to_llm, roles, max_arg_chars)`; `roles` (exact list) replaces `min_role` when set, used by `draft_artifact` (`editor`, `knowledge_curator`); role order `viewer < editor < workspace_admin < knowledge_curator < system_admin` for tool gating only. |
-| C10 | `RetrievalScope` [gated] | P2 → M1 P5/P6 | `RetrievalScope(user_id, collections=("user_<id>", "core_kb"))`, created only by `RetrievalScope.for_context(ctx)`. |
+| C10 | `RetrievalScope` | P2 → retrieval, RAG, P5-05 | `RetrievalScope(user_id, collections=("user_<id>", "core_kb"))`, created only by `RetrievalScope.for_context(ctx)`. |
 | C11 | Review report | P7 → backend, frontend | JSON per [P7 §2.6](phase-7-document-review-orchestration.md#26-verdicts-and-report): `{review_id, workflow, checklist_version, standard, label, partial, documents[{doc_id, filename, title, topic, processes, verdict, reasons, checks, flags}], not_run[], usage}`; no capability level or rating field. |
 | C12 | Review progress event | P7 → backend, frontend | `{type: "progress", seq, stage, done, total, status}` per [P7 §2.7](phase-7-document-review-orchestration.md#27-progress-streaming-and-operations); allowlisted fields only, never document text, quotes, prompts or model output. |
 
-## Amendments to the Milestone 1 plans
+## Changes to Milestone 1 code
 
-M2 changes three M1 contracts. When M1 P5/P6 are implemented after M2 P2, they follow these amendments.
+Milestone 1 is complete ([report](../../../reports/Milestone1-report.md)). M2 changes five of its contracts in the existing code.
 
-| M1 item | M1 contract | Amended by | New contract |
+| M1 item (code) | M1 contract | Changed by | New contract |
 |---|---|---|---|
-| [P0 §3.4](../milestone_1/phase-0-architecture-environment.md#34-ai-service-http-api-ai-port-8002) `POST /ai/retrieve` | body `{user_id, query, strategy, k}` | P2-08 | body `{query, strategy, k}`; identity from `X-User-Id` + `X-Service-Token`; `user_id` in body → 422 |
-| P0 §3.4 `POST /ai/rag/query` | body `{user_id, question, strategy, k}` | P2-08 | body `{question, strategy, k, session_id?}`; same identity rule; reply gets the C3 envelope |
-| [P5](../milestone_1/phase-5-retrieval-dense-sparse.md) `retrieve(user_id, query, …)` | takes a raw `user_id` | P2-08 | `retrieve(scope: RetrievalScope, query, …)`; `scope_collections` is called only from `RetrievalScope` |
+| [P0 §3.4](../milestone_1/phase-0-architecture-environment.md#34-ai-service-http-api-ai-port-8002) `POST /ai/retrieve` (`AI/ai_service/api/routes_retrieve.py`) | body `{user_id, query, strategy, k, where?}` | P2-08 | body `{query, strategy, k, where?}`; identity from `X-User-Id` + `X-Service-Token`; `user_id` in body → 422 |
+| P0 §3.4 `POST /ai/rag/query` (`api/routes_rag.py`, `rag/chain.py::answer_question`; caller `backend/app/ai_client.py::rag_query`) | body `{user_id, question, strategy, k}` | P2-08 | body `{question, strategy, k, session_id?}`; same identity rule; reply gets the C3 envelope |
+| [P5](../milestone_1/phase-5-retrieval-dense-sparse.md) `retrieval/service.py::retrieve(user_id, query, …)` | takes a raw `user_id` | P2-08 | `retrieve(scope: RetrievalScope, query, …)`; `retrieval/scope.py::scope_collections` takes the scope |
 | P0 §3.9 X11 | AI → backend uses the owner's `X-User-Id` only | P2-02 | also sends `X-Service-Token` |
 | P0 §3.9 X14 | no backend `ai_client.retrieve` | P5-05 | added for the MCP `search_knowledge` tool |
 
@@ -120,7 +120,7 @@ M2 changes three M1 contracts. When M1 P5/P6 are implemented after M2 P2, they f
 | M2-R2.5 Refusal without model call | P2 §2.2 | P2-05 |
 | M2-R2.6 Append-only audit log | P2 §2.3 | P2-01, P2-05 |
 | M2-R2.7 Scope statement in prompt | P2 §2.2 | P2-06 |
-| M2-R2.8 Retrieval scope + output scope check [gated] | P2 §2.4 | P2-08 |
+| M2-R2.8 Retrieval scope + output scope check | P2 §2.4 | P2-08 |
 | M2-R2.9 Adversarial regression set | P2 §2.5 | P2-07 |
 | M2-R3.1 Topic profiles table | P3 §2.1 | P3-01 |
 | M2-R3.2 Admin API (system_admin, audited) | P3 §2.1 | P3-02 |
@@ -130,7 +130,7 @@ M2 changes three M1 contracts. When M1 P5/P6 are implemented after M2 P2, they f
 | M2-R3.6 Refusal + topic line in prompt | P3 §2.3 | P3-06 |
 | M2-R3.7 Admin UI selector | P3 §2.4 | P3-07 |
 | M2-R3.8 Topic eval set | P3 §2.5 | P3-08 |
-| M2-R3.9 No-evidence refusal [gated] | P3 §4 | P3-09 |
+| M2-R3.9 No-evidence refusal | P3 §4 | P3-09 |
 | M2-R4.1 Role limits + overrides | P4 §2.1 | P4-01 |
 | M2-R4.2 Rate limiter | P4 §2.2 | P4-02 |
 | M2-R4.3 Daily quotas + message length | P4 §2.2 | P4-03 |
