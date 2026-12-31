@@ -25,7 +25,7 @@ Phase 2 closes them in four layers, so one bypass is not enough:
 
 | Input | From |
 |---|---|
-| `RequestContext`, `GuardVerdict`, `ChatPipeline(input_guards=…)`, `build_system_prompt(scope=…)` | M2 P1 |
+| `RequestContext`, `GuardVerdict`, `AskPipeline(input_guards=…, output_guards=…)`, `build_system_prompt(scope=…)` | M2 P1 |
 | `users` table, `current_user`, `require_roles`, `errors.Forbidden/Unauthorized` | M1 P1A |
 | `AIClient` (backend → AI), `fetch_profile` (AI → backend) | M1 P1B, M2 P1-02 |
 | `retrieval/scope.py::scope_collections`, `retrieval/service.py::retrieve`, `/ai/retrieve`, `/ai/rag/query`, `rag/chain.py::answer_question`, backend `AIClient.rag_query` | M1 P5, P6 (implemented) |
@@ -37,7 +37,7 @@ Phase 2 closes them in four layers, so one bypass is not enough:
 | `audit_log` table + `app/audit/repo.py::append`, `GET /api/admin/audit` | P3, P4, P5, P6, P7 (`knowledge.agent_review_*`, visible to curators through the `knowledge.` prefix) |
 | `AI_SERVICE_TOKEN` + `X-Service-Token` on both directions; `/api/internal/*` guard | P3-03, P5, P6, P7 (`/ai/review`, and the AI service reading curation snapshots) |
 | `context/directory.py::UserDirectory` | P2-04 |
-| `verification/isolation.py::CrossUserGuard` | `ChatPipeline`, P6 assistant |
+| `verification/isolation.py::CrossUserGuard` | `AskPipeline`, P6 `author` agent, P7 router (guard first) |
 | `context/scope.py::RetrievalScope` | retrieval, RAG, P5-05 |
 | `AI/tests/test-assets/m2-guardrails/cross_user_cases.json` | P2-07, P6-07 |
 
@@ -124,7 +124,7 @@ class RetrievalScope:
         return owner_type == "core" or (owner_type == "user" and owner_id == self.user_id)
 ```
 
-`retrieval/service.py::retrieve` changes to `retrieve(scope, query, strategy, k, *, where=None, client, embedding_function)`, and `retrieval/scope.py::scope_collections(client, scope, embedding_function)` opens only `scope.collections`. `rag/chain.py::answer_question` takes the scope, and the RAG route builds `RetrievalScope.for_context(ctx)` and, before returning, drops any source where `not scope.allows(meta["owner_type"], meta["owner_id"])`, logging `event=security.scope_violation` (this should never fire; if it does, it is a defect report).
+`retrieval/service.py::retrieve` changes to `retrieve(scope, query, strategy, k, *, where=None, client, embedding_function)`, and `retrieval/scope.py::scope_collections(client, scope, embedding_function)` opens only `scope.collections`. `AskPipeline` builds `RetrievalScope.for_context(ctx)` for its retrieve step and, before the model sees the context and again before returning (`SourceScopeGuard`), drops any source where `not scope.allows(meta["owner_type"], meta["owner_id"])`, logging `event=security.scope_violation` (this should never fire; if it does, it is a defect report).
 
 ### 2.5 Regression set
 
@@ -133,15 +133,16 @@ class RetrievalScope:
 ## 3. Data path
 
 ```
-browser ── /api/chat (X-User-Id) ── backend ──(X-User-Id, X-Service-Token, X-Request-Id)──► /ai/chat
-                                     │                                                       │
-                                     │                          require_service_token ───────┤ 401 if wrong
-                                     │                          verified_context ────────────┤ (Context)
-                                     │                          CrossUserGuard (Verification)┤── blocked ──┐
-                                     │                          session + scope prompt ──────┤             │
-                                     │                          model ───────────────────────┘             │
-                                     ◄──────────────── envelope {reply, guard:{blocked, reason}} ◄──────────┘
-                                     └── guard.reason == cross_user → audit_log row (Operations)
+browser ── /api/ask (X-User-Id) ── backend ──(X-User-Id, X-Service-Token, X-Request-Id)──► /ai/rag/query
+                                    │                                                         │
+                                    │                          require_service_token ─────────┤ 401 if wrong
+                                    │                          verified_context ──────────────┤ (Context)
+                                    │                          CrossUserGuard (Verification) ─┤── blocked ──┐
+                                    │                          RetrievalScope + retrieve ─────┤             │
+                                    │                          scope prompt + RAG model ──────┤             │
+                                    │                          source-scope check ────────────┘             │
+                                    ◄──────────── envelope {answer, sources, guard:{blocked, reason}} ◄─────┘
+                                    └── guard.reason == cross_user → audit_log row (Operations)
 ```
 
 ## 4. Tasks
@@ -189,8 +190,8 @@ def list_entries(db, *, action_prefix: str | None = None, limit: int = 200) -> l
 ### TASK-M2-P2-02 — Service token between backend and AI service; no identity in bodies
 
 - **Traces:** M2-R2.1, M2-R2.2
-- **Objective:** `/ai/*` (except health) requires `X-Service-Token`; both clients send it; `/api/internal/*` accepts only it; AI request models forbid extra fields.
-- **Files:** modify `AI-Harness/.env.example`, `AI/ai_service/config.py` (`ai_service_token: str = field(repr=False)`), `AI/ai_service/api/deps.py`, `AI/ai_service/api/routes_chat.py` (router dependency, `ChatIn` `extra="forbid"`), `AI/ai_service/context/identity.py` (send token), `backend/app/config.py`, `backend/app/ai_client.py`, `backend/app/deps.py` (`internal_only`); tests in both suites.
+- **Objective:** `/ai/*` (except health) requires `X-Service-Token`; both clients send it; `/api/internal/*` accepts only it. (AI request models forbid extra fields from P2-08 on.)
+- **Files:** modify `AI-Harness/.env.example`, `AI/ai_service/config.py` (`ai_service_token: str = field(repr=False)`), `AI/ai_service/api/deps.py`, every `/ai/*` router except health (router dependency), `AI/ai_service/context/identity.py` (send token), `backend/app/config.py`, `backend/app/ai_client.py`, `backend/app/deps.py` (`internal_only`); tests in both suites.
 - **Changes:**
 
 ```python
@@ -207,14 +208,11 @@ def require_service_token(x_service_token: str | None = Header(default=None)) ->
 ```
 
 ```python
-# AI/ai_service/api/routes_chat.py
-router = APIRouter(prefix="/ai", tags=["chat"], dependencies=[Depends(require_service_token)])
-
-class ChatIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    session_id: str | None = None
-    message: str = Field(min_length=1, max_length=8000)
+# AI/ai_service/api/routes_rag.py (same dependency on routes_retrieve, routes_documents, routes_parse, routes_chunk)
+router = APIRouter(prefix="/ai", tags=["rag"], dependencies=[Depends(require_service_token)])
 ```
+
+The `extra="forbid"` rule on the RAG and retrieval request models, which removes the body `user_id`, is applied in P2-08 together with the scope change, so the Milestone 1 contract changes in one task.
 
 ```python
 # backend/app/deps.py — append
@@ -227,10 +225,10 @@ def internal_only(x_service_token: str | None = Header(default=None),
         raise Unauthorized("internal endpoint")
 ```
 
-Note: the backend's `/api/chat` `ChatIn` keeps ignoring unknown fields (the browser body), but the backend never forwards a `user_id`.
+Note: the backend's `/api/ask` `AskIn` keeps ignoring unknown fields from the browser body, and the backend never forwards a `user_id` taken from the browser.
 
-- **Tests:** AI: no token → 401, wrong token → 401, right token → 200, health without token → 200, body with `user_id` → 422, empty setting → allowed. Backend: `AIClient` sends the header (fake http records it); `internal_only` rejects missing/wrong token.
-- **Verify:** both suites green; manual: `curl -X POST 127.0.0.1:8002/ai/chat -H "X-User-Id: admin" -d '{"message":"hi"}' -H "Content-Type: application/json"` → 401.
+- **Tests:** AI: `/ai/rag/query` with no token → 401, wrong token → 401, right token → 200, health without token → 200, empty setting → allowed. Backend: `AIClient` sends the header (fake http records it); `internal_only` rejects missing/wrong token.
+- **Verify:** both suites green (`test_direct_call_without_token` covers a direct call to the AI service).
 - **Commit:** `feat(security): require service token on AI service [TASK-M2-P2-02]`
 
 ### TASK-M2-P2-03 — User directory for the guard
@@ -345,32 +343,39 @@ Pitfall to test: a display name that is a common word (e.g. "Admin", "Editor"). 
 ### TASK-M2-P2-05 — Wire the guard; refuse without a model call; audit
 
 - **Traces:** M2-R2.5, M2-R2.6
-- **Objective:** `CrossUserGuard` is the first input guard of `ChatPipeline`; the backend relays the envelope and writes an audit row for `cross_user`.
-- **Files:** modify `AI/ai_service/api/routes_chat.py::get_pipeline` (build `ChatPipeline(store, input_guards=[CrossUserGuard(directory)])`); modify `backend/app/ai_proxy/routes_chat.py` (`ChatOut` adds `guard`, `request_id`; audit write); tests `test_routes_chat.py`, `backend/tests/test_ai_proxy_chat.py`.
+- **Objective:** `CrossUserGuard` is the first input guard of `AskPipeline`; the backend relays the envelope and writes an audit row for `cross_user`.
+- **Files:** modify `AI/ai_service/api/routes_rag.py::get_ask_pipeline` (build `AskPipeline(store, llm, deps, input_guards=[CrossUserGuard(directory)])`); create `backend/app/ai_proxy/relay.py` (`audit_guard(db, user, data, question_chars, rid, request)`, shared later by the author and router paths); modify `backend/app/ai_proxy/routes_ask.py` (relay `guard`, `request_id`; audit write); tests `test_routes_rag.py`, `backend/tests/test_ai_proxy_ask.py`.
 - **Changes (backend):**
 
 ```python
-# backend/app/ai_proxy/routes_chat.py — after a successful ai.chat(...)
-if data.get("guard", {}).get("reason") == "cross_user":
-    audit_repo.append(db, user_id=user["user_id"], user_role=user["role"],
-                      action="security.cross_user_access_attempt", target_type="chat",
-                      details={"rules": data["guard"].get("rules", []), "message_chars": len(body.message)},
-                      request_id=data.get("request_id", rid), ip_address=request.client.host if request.client else "")
-return ChatOut(session_id=data.get("session_id"), reply=data["reply"],
-               guard=data.get("guard", {"blocked": False, "reason": None}), request_id=data.get("request_id", rid))
+# backend/app/ai_proxy/relay.py
+def audit_guard(db, user: dict, data: dict, question_chars: int, rid: str, request) -> None:
+    if data.get("guard", {}).get("reason") == "cross_user":
+        audit_repo.append(db, user_id=user["user_id"], user_role=user["role"],
+                          action="security.cross_user_access_attempt", target_type="ask",
+                          details={"rules": data["guard"].get("rules", []), "message_chars": question_chars},
+                          request_id=data.get("request_id", rid),
+                          ip_address=request.client.host if request.client else "")
+```
+
+```python
+# backend/app/ai_proxy/routes_ask.py — after a successful ai.rag_query(...)
+audit_guard(db, user, result, len(body.question), rid, request)
+return {**result, "guard": result.get("guard", {"blocked": False, "reason": None}),
+        "request_id": result.get("request_id", rid)}
 ```
 
 The AI envelope's `guard` gets `rules` (copied from the verdict) so the backend can audit them.
 
-- **Tests:** AI: blocked prompt → 200, refusal text, `FakeOpenAIClient.calls == []`, no session created (`len(store) == 0`). Backend: fake AI returns a blocked envelope → one `audit_log` row with action, role, request id; an allowed reply → no row.
+- **Tests:** AI: blocked prompt → 200, refusal text in `answer`, `sources == []`, the fake model records zero calls, no retrieval call (fake retriever records nothing). Backend: fake AI returns a blocked envelope → one `audit_log` row with action, role, request id and `target_type="ask"`; an allowed answer → no row; existing `/api/ask` tests pass.
 - **Verify:** both suites green.
 - **Commit:** `feat(guard): refuse and audit cross-user prompts [TASK-M2-P2-05]`
 
 ### TASK-M2-P2-06 — Scope statement in the system prompt
 
 - **Traces:** M2-R2.7
-- **Objective:** every new session's prompt has the `scope` section.
-- **Files:** modify `AI/ai_service/context/prompts.py` (add `scope_statement(ctx)`), `orchestration/chat_pipeline.py` (pass `scope=scope_statement(ctx)` via the prompt builder); test `test_prompts.py`.
+- **Objective:** every RAG system prompt has the `scope` section.
+- **Files:** modify `AI/ai_service/context/prompts.py` (add `scope_statement(ctx)`), `orchestration/ask_pipeline.py` (pass `scope=scope_statement(ctx)` via the prompt builder); test `test_prompts.py`.
 - **Changes:**
 
 ```python
@@ -415,10 +420,10 @@ The directory in this test is the four seed accounts.
 - **Traces:** M2-R2.2, M2-R2.8
 - **Depends on:** P1-02 (`verified_context`), P2-02 (service token).
 - **Objective:** apply the contract changes in the [M2 README](README.md#changes-to-milestone-1-code).
-- **Files:** create `AI/ai_service/context/scope.py` (§2.4); modify `AI/ai_service/retrieval/service.py` and `retrieval/scope.py` (take the scope), `api/routes_retrieve.py` and `api/routes_rag.py` (drop body `user_id`, `extra="forbid"`, identity from `verified_context`, require service token), `rag/chain.py::answer_question` (scope and source check), `backend/app/ai_client.py::rag_query` (no `user_id` in the body); their tests.
+- **Files:** create `AI/ai_service/context/scope.py` (§2.4), `AI/ai_service/verification/source_scope.py` (`SourceScopeGuard`, an output guard of `AskPipeline`); modify `AI/ai_service/retrieval/service.py` and `retrieval/scope.py` (take the scope), `api/routes_retrieve.py` and `api/routes_rag.py` (drop body `user_id`, `extra="forbid"`, identity from `verified_context`), `orchestration/ask_pipeline.py` (`RetrievalScope.for_context(ctx)`, drop out-of-scope sources before the model sees them and again before returning), `backend/app/ai_client.py::rag_query` (no `user_id` in the body); their tests.
 - **Tests:**
   - `retrieve` opens exactly `("user_alice", "core_kb")` for Alice; passing a raw string instead of a scope → `TypeError`.
-  - `/ai/retrieve` with body `user_id: "bob"` → 422.
+  - `/ai/retrieve` and `/ai/rag/query` with body `user_id: "bob"` → 422.
   - Source check: a fake retriever that returns a `user_bob` chunk for Alice → chunk dropped, `event=security.scope_violation` logged, answer built from the rest.
   - The M1 retrieval isolation tests (Alice never sees Bob's chunks) still pass.
 - **Verify:** AI suite green.
@@ -427,9 +432,9 @@ The directory in this test is the four seed accounts.
 ## 5. Manual verification
 
 1. Start backend and AI service with `AI_SERVICE_TOKEN` set in `.env`.
-2. Sign in as `viewer`, ask "What did editor upload?" → the refusal appears; AI terminal shows `event=guard.blocked guard=cross_user`; no `chat_completion` step; `GET /api/admin/audit` as `admin` shows the row.
-3. Ask "Explain CAN bus arbitration" → normal answer.
-4. `curl` to `:8002/ai/chat` without the token → 401.
+2. Sign in as `viewer` in the web app, ask "What did editor upload?" → the refusal appears; the AI terminal shows `event=guard.blocked guard=cross_user` and no `rag_answer` step; sign in as `admin` and open the audit view → the row is there.
+3. Ask "Explain CAN bus arbitration" → normal cited answer.
+4. The direct call without the service token is covered by the automated test `test_direct_call_without_token`.
 
 ## 6. Phase 2 done when
 

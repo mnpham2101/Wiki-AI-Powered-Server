@@ -23,10 +23,10 @@ The profile lives in the backend (SQLite), is edited by `system_admin`, audited,
 
 | Input | From |
 |---|---|
-| `ChatPipeline(input_guards=…)`, `GuardVerdict`, `build_system_prompt(topic=…)`, `RequestContext` | P1 |
+| `AskPipeline(input_guards=…)`, `GuardVerdict`, `build_system_prompt(topic=…)`, `RequestContext` | P1 |
 | `audit_repo.append`, `internal_only`, service token | P2-01, P2-02 |
 | `get_chat_model(override, settings)` (LangChain `ChatOpenAI` on the model gateway) | M1 P1B (`llm/client.py`) |
-| Session history (`ChatSession.messages`) | P1-03 |
+| Ask session turns (`AskSessionStore`, `AskTurn.topic`) | P1-03 |
 | Admin UI `frontend/lvl2/src/components/admin/ConfigPanel.tsx` | M1 P1A frontend |
 
 ### Outputs
@@ -35,7 +35,7 @@ The profile lives in the backend (SQLite), is edited by `system_admin`, audited,
 |---|---|
 | `topic_profiles` table + admin API `/api/admin/topics*` + `GET /api/internal/topic-policy` | AI service, frontend, P5 (`get_active_topics`) |
 | `context/topic_policy.py::TopicPolicyCache` | P3-04, P6, P7 (active profile for document topic fit) |
-| `verification/topic.py::TopicGuard` (keyword + judge) | `ChatPipeline`, P6 assistant |
+| `verification/topic.py::TopicGuard` (keyword + judge) | `AskPipeline`, P6 `author` agent |
 | `verification/topic.py::keyword_verdict(text, profile)` — pure, no session or request dependency | `TopicGuard`, P7 review (topic fit of a document, M2-R3.10) |
 | `AI/tests/test-assets/m2-guardrails/topic_cases_<profile>.json`, `AI/scripts/eval_topic_guard.py` | CI, demo |
 
@@ -119,7 +119,7 @@ Keyword matching details (each one has a test):
 - Normalise NFKC, lower-case for terms; acronyms matched on the original text with word boundaries, so "can you help" does not match `CAN`.
 - Split identifiers on `_` and camel case before matching, so `NvM_ReadAll` contains `nvm`, `Dem_SetEventStatus` contains `dem`.
 - Multi-word terms (`iso 26262`, `adaptive platform`) match as phrases.
-- The previous-turn rule reads the last user message from the session (`ChatSession.messages`) and a per-session flag `last_on_topic` set by the pipeline.
+- The previous-turn rule reads the last `AskTurn` of the session (P1-03): its `topic` is `on` when the pipeline allowed it as on topic.
 
 Judge (structured output):
 
@@ -158,9 +158,9 @@ system_admin ── POST /api/admin/topics/autosar/activate ── backend: topi
                                                                      ▲
 AI service: TopicPolicyCache ── every ≤30 s ── GET /api/internal/topic-policy (service token)
             │
-/ai/chat ── CrossUserGuard ── TopicGuard ──┬ on → session (prompt has topic line) → model
-                                           ├ off → refusal (0 model calls)
-                                           └ inconclusive → [judge] → on/off
+/ai/rag/query ── CrossUserGuard ── TopicGuard ──┬ on → retrieve → evidence (P3-09) → RAG model (prompt has topic line)
+                                                ├ off → refusal (0 model calls)
+                                                └ inconclusive → [judge] → on/off
 ```
 
 ## 4. Tasks
@@ -218,7 +218,7 @@ def activate(db, actor: dict, profile_id: str, request_id: str) -> dict:
 
 - **Traces:** M2-R3.4, M2-R3.10
 - **Objective:** `keyword_verdict`, small-talk/meta allowlist and follow-up rule; `TopicGuard` in keyword mode. `keyword_verdict` stays a pure function of `(text, profile)` so P7 can apply it to document text; the follow-up and small-talk rules live in `TopicGuard.check`.
-- **Files:** create `AI/ai_service/verification/topic.py`, `AI/tests/test-scripts/test_topic_guard.py`; modify `context/history.py` (`ChatSession.last_on_topic: bool = False`) and `verification/guards.py` (`InputGuard.check` gets an optional `session` argument; `run_input_guards` passes it).
+- **Files:** create `AI/ai_service/verification/topic.py`, `AI/tests/test-scripts/test_topic_guard.py`; modify `context/history.py` (`AskTurn.topic`: `on` \| `off` \| `blocked` \| `None`; `AskSession.last_turn()`) and `verification/guards.py` (`InputGuard.check` gets an optional `session` argument; `run_input_guards` passes it).
 - **Changes (core):**
 
 ```python
@@ -252,7 +252,7 @@ def keyword_verdict(text: str, profile) -> str:
     return "off"
 ```
 
-`TopicGuard.check(ctx, text, session=None)` follows §2.3; the pipeline sets `session.last_on_topic` after an allowed on-topic turn.
+`TopicGuard.check(ctx, text, session=None)` follows §2.3; the pipeline records `topic="on"` in the turn after an allowed on-topic turn.
 
 - **Tests:** `keyword_verdict` called directly on a 3,000-character excerpt of a software requirements document → `on` for `embedded_engineering`; acronym case sensitivity (`CAN` on, "can you" not); `NvM_ReadAll` on (autosar); multi-word phrase; ambiguous only → inconclusive → blocked in keyword mode; follow-up "and what about its timing?" allowed after an on-topic turn, blocked as first message; small talk allowed; `open` profile allows "write a poem".
 - **Verify:** AI suite green.
@@ -272,7 +272,7 @@ def keyword_verdict(text: str, profile) -> str:
 
 - **Traces:** M2-R3.6
 - **Objective:** `TopicGuard` runs after `CrossUserGuard`; refusal per profile; `topic` prompt section.
-- **Files:** modify `AI/ai_service/api/routes_chat.py::get_pipeline`, `AI/ai_service/context/prompts.py` (`topic_statement(profile)`), `orchestration/chat_pipeline.py` (pass topic section; set `last_on_topic`); backend `ai_proxy/routes_chat.py` relays `guard.reason="off_topic"` (no audit row: off-topic is not a security event; it is counted in the usage ledger by P4).
+- **Files:** modify `AI/ai_service/api/routes_rag.py::get_ask_pipeline`, `AI/ai_service/context/prompts.py` (`topic_statement(profile)`), `orchestration/ask_pipeline.py` (pass topic section; record the turn's topic); backend `ai_proxy/routes_ask.py` relays `guard.reason="off_topic"` (no audit row: off-topic is not a security event; it is counted in the usage ledger by P4).
 - **Changes:**
 
 ```python
@@ -285,7 +285,7 @@ def topic_statement(profile) -> str | None:
 
 - **Tests:** off-topic → 200, profile refusal listing allowed topics, `guard.reason == "off_topic"`, zero answer-model calls; cross-user prompt that is also off-topic → reason `cross_user` (order); prompt snapshot has the topic line for `autosar` and none for `open`.
 - **Verify:** both suites green; manual: activate `autosar` as admin, wait 30 s, ask "How do I configure a FreeRTOS tick?" → refused; activate `embedded_engineering`, wait 30 s → answered.
-- **Commit:** `feat(guard): enforce active topic profile in chat [TASK-M2-P3-06]`
+- **Commit:** `feat(guard): enforce active topic profile on questions [TASK-M2-P3-06]`
 
 ### TASK-M2-P3-07 — Admin UI: topic scope selector
 
@@ -310,8 +310,8 @@ def topic_statement(profile) -> str | None:
 - **Traces:** M2-R3.9
 - **Depends on:** P2-08 (retrieval scope locked).
 - **Objective:** a question with no relevant evidence is refused before the model is called.
-- **Files:** create `AI/ai_service/verification/evidence.py`, `AI/tests/test-scripts/test_evidence.py`; modify `AI/ai_service/rag/chain.py` and its tests; add `RAG_MIN_SCORE` to `config.py` and `.env.example`.
-- **Steps:** check whether the retrieval score (`retrieval/dense.py`, `retrieval/sparse.py`) is a distance or a similarity → write `relevant(chunks, limit)` → call it between retrieval and the prompt → replace the `NOT_FOUND` text → calibrate the limit on a few covered and unrelated questions per topic profile, and record the value.
+- **Files:** create `AI/ai_service/verification/evidence.py`, `AI/tests/test-scripts/test_evidence.py`; modify `AI/ai_service/orchestration/ask_pipeline.py` (evidence step) and its tests; add `RAG_MIN_SCORE` to `config.py` and `.env.example`.
+- **Steps:** check whether the retrieval score (`retrieval/dense.py`, `retrieval/sparse.py`) is a distance or a similarity → write `relevant(chunks, limit)` → call it in the pipeline's evidence step, between retrieval and the prompt → replace the `NOT_FOUND` text → calibrate the limit on a few covered and unrelated questions per topic profile, and record the value.
 - **Behaviour:** no chunk left → `answer` = "No information found in your documents or the knowledge base.", `sources=[]`, `guard={"blocked": true, "reason": "no_evidence"}`, 0 model calls. If the model itself replies with that text, set the same `guard.reason` and count the call. Replies are not rewritten after the model (P1-07 rule).
 - **Tests:** unrelated question with a non-empty store → refusal and no model call; covered question → answer with sources; empty store → refusal.
 - **Verify:** AI and backend suites green.

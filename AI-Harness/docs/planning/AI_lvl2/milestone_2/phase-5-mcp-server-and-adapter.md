@@ -1,6 +1,6 @@
 # Phase 5 — MCP server (FastMCP) and the LangChain MCP adapter (Milestone 2)
 
-> Requirements: M2-R5.1 – M2-R5.8 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-5--mcp-server-fastmcp-and-the-langchain-mcp-adapter)) · Level-2: CORE-06, AI-10, AI-23.1, BE-05 §5.4 · Design notes: host/client/server roles; `mcp.server.fastmcp.FastMCP`; `@mcp.tool()` and `@mcp.resource()`; streamable HTTP; `MultiServerMCPClient` / `load_mcp_tools(server_name=…, tool_name_prefix=True)`; the adapter translates and is not a security boundary; identity and authorisation at the server, deny by default; failures as explicit data · Depends on: P1, P2-02, P4-02 · Effort: M
+> Requirements: M2-R5.1 – M2-R5.8 ([requirements](../../../requirements/5.%20requirements_M2_harness_improvements.md#goal-5--mcp-server-fastmcp-and-the-langchain-mcp-adapter)) · Level-2: CORE-06, AI-10, AI-23.1, BE-05 §5.4 · Design notes: host/client/server roles; `mcp.server.fastmcp.FastMCP`; `@mcp.tool()` and `@mcp.resource()`; streamable HTTP; `MultiServerMCPClient` / `load_mcp_tools(server_name=…, tool_name_prefix=True)`; the adapter translates and is not a security boundary; identity and authorisation at the server, deny by default; failures as explicit data · Depends on: P1, P2-02, P2-05, P4-02 · Effort: M
 
 ## 1. Introduction
 
@@ -11,7 +11,7 @@ An MCP server with a few narrow tools, connected to a LangChain agent through th
 1. **External clients** (MCP Inspector, Claude Desktop, IDE agents) can use the wiki through a standard protocol instead of private REST calls.
 2. **The AI service's own agent** (Phase 6) gets its data tools from the same server, so a tool is defined once and every caller goes through the same identity, limit and audit checks.
 
-Where it runs: **in the backend**, mounted at `/mcp`. The backend is the only public surface (D1), owns the users table (identity) and the services the tools wrap (files, chat proxy, later retrieval). The protocol does not authorise anyone, so each tool resolves the caller from the HTTP request headers, checks the role, and denies by default. No tool takes a `user_id` argument: an identity argument would let the model (or an external client) choose whose data a tool reads, which is exactly what the Knowledge Isolation Principle and the M1 per-user collections (`user_<id>`) exist to prevent.
+Where it runs: **in the backend**, mounted at `/mcp`. The backend is the only public surface (D1), owns the users table (identity) and the services the tools wrap (files, the ask proxy, later retrieval). The protocol does not authorise anyone, so each tool resolves the caller from the HTTP request headers, checks the role, and denies by default. No tool takes a `user_id` argument: an identity argument would let the model (or an external client) choose whose data a tool reads, which is exactly what the Knowledge Isolation Principle and the M1 per-user collections (`user_<id>`) exist to prevent.
 
 The AI service is an MCP **client**: `langchain-mcp-adapters` loads the backend's tools per request with the end user's headers, keeps only allow-listed names, and turns an outage into a controlled `MCP_UNAVAILABLE` result.
 
@@ -19,7 +19,8 @@ The AI service is an MCP **client**: `langchain-mcp-adapters` loads the backend'
 
 | Input | From |
 |---|---|
-| `users` table, `files` service (`list`, `get` with owner check), `AIClient.chat` | M1 P1A, P1B |
+| `users` table, `files` service (`list`, `get` with owner check), `AIClient.rag_query` (with `session_id` from P1-03) | M1 P1A, P1B, P1-03 |
+| `backend/app/ai_proxy/relay.py::audit_guard` (shared audit of a guarded reply) | P2-05 |
 | `admit(db, user, kind, chars)`, `usage_repo.record` | P4-02, P4-04 |
 | `audit_repo.append`, service token | P2-01, P2-02 |
 | Active topic profile (`topics.repo.active`) | P3-01 |
@@ -43,7 +44,7 @@ The AI service is an MCP **client**: `langchain-mcp-adapters` loads the backend'
 | 1 | Tool surface | none | FastMCP server mounted in the backend at `/mcp`, `MCP_ENABLED` flag, loopback | Standard protocol, official library, one public surface | R5.1 |
 | 2 | Caller identity | n/a | `X-User-Id` + (`X-Service-Token` from the AI service, or `MCP_TOKEN` for external clients) read from the MCP HTTP request; user looked up in SQLite; role checked per tool | The server owns authorisation | R5.2 |
 | 3 | Tool design | n/a | narrow, read-only, no identity args; another user's `doc_id` → "not found" | Least privilege; no existence leak | R5.3 |
-| 4 | Limits and guards | n/a | `ask_wiki` → `admit` + `AIClient.chat` (full guard pipeline) + ledger (`endpoint="mcp.ask_wiki"`) | MCP is not a side door around Goals 2–4 | R5.4 |
+| 4 | Limits and guards | n/a | `ask_wiki` → `admit(kind="ask")` + `AIClient.rag_query` (the same AskPipeline as `/api/ask`, all guards) + ledger (`endpoint="mcp.ask_wiki"`) | MCP is not a side door around Goals 2–4; one question path (S5) | R5.4 |
 | 5 | Audit | n/a | `tool_invocations` row per call, args as digest | Who ran what, without storing content | R5.5 |
 | 6 | LangChain side | n/a | `load_mcp_tools(None, connection=…, server_name="wiki", tool_name_prefix=True)`; allowlist; collision check; per-request headers | Same tools for MCP clients and the agent (CORE-06) | R5.6 |
 | 7 | Failure | n/a | tool wrapper returns `{"error": "MCP_UNAVAILABLE", "message", "hint"}` | Degrade, don't crash | R5.7 |
@@ -96,7 +97,7 @@ def caller(ctx: Context, db, settings, min_role: str) -> dict:
     return user
 ```
 
-`ROLE_RANK` is the tool-gating order from contract C9. A `PermissionError` becomes an MCP tool error (`isError: true`) with that message. Research step: confirm `ctx.request_context.request`, `stateless_http` and `streamable_http_path` against the installed `mcp` version in P5-01 and record it.
+`ROLE_RANK = {"viewer": 0, "editor": 1, "workspace_admin": 2, "knowledge_curator": 3, "system_admin": 4}` is defined in `identity.py` (the role names of `deps.py::ROLES`). It only gates MCP tools; agent tools are gated by the agent profiles (contract C9, P6-01). Every M2 tool has `min_role="viewer"`, so the rank exists for later write tools. A `PermissionError` becomes an MCP tool error (`isError: true`) with that message. Research step: confirm `ctx.request_context.request`, `stateless_http` and `streamable_http_path` against the installed `mcp` version in P5-01 and record it.
 
 The DB connection and settings come from the FastAPI app state; the server module gets them through a small `bind(app)` call in `create_app` (no globals beyond the `mcp` instance).
 
@@ -107,7 +108,7 @@ The DB connection and settings come from the FastAPI app state; the server modul
 | `whoami` | viewer | — | `{user_id, display_name, role, topic_profile}` | users repo, topics repo |
 | `list_my_documents` | viewer | `status: str \| None` | `[{doc_id, filename, version, status, updated_at}]` (own only) | `files.service.list_files(db, user)` |
 | `get_my_document` | viewer | `doc_id: str` | metadata, or `{"error": "NOT_FOUND"}` for missing **or** another user's id | `files.service.get_file` |
-| `ask_wiki` | viewer | `question: str` (≤ role max chars), `session_id: str \| None` | `{reply, session_id, guard}` | `admit` → `AIClient.chat` → `usage_repo.record` |
+| `ask_wiki` | viewer | `question: str` (≤ role max chars), `session_id: str \| None` | `{answer, sources, session_id, guard}` | `admit(kind="ask")` → `AIClient.rag_query` → `audit_guard` → `usage_repo.record` |
 | `get_active_topics` | viewer | — | `{profile_id, name, allowed_topics}` | topics repo |
 | `search_knowledge` | viewer | `query: str`, `k: int = 4` (1–8) | `[{label, source, owner_type, snippet}]` | `AIClient.retrieve` (scope from identity) |
 
@@ -116,7 +117,7 @@ The DB connection and settings come from the FastAPI app state; the server modul
 | `wiki://policy/topics` | active profile name and allowed topics (read-only text) |
 | `wiki://me/limits` | caller's effective limits and today's quota status |
 
-`ask_wiki` is for external MCP clients. It is **not** offered to the Phase 6 agent, because it would nest a full chat turn inside an agent turn (README open question 5).
+`ask_wiki` is for external MCP clients. It is **not** offered to the Phase 6 agent, because it would nest a full knowledge turn (retrieval, model call, guards) inside an agent turn (README open question 5).
 
 ### 2.3 Tool audit
 
@@ -180,7 +181,7 @@ AI service agent (P6) ──(X-User-Id, X-Service-Token, X-Request-Id)──┤
 backend /mcp  FastMCP "ai-wiki" ── caller(): token ✔, user ✔, role ✔ ── tool body ── existing services
                                       │ denied → tool error + audit_log            │
                                       └──────────── tool_invocations row ◄──────────┘
-ask_wiki ── admit (P4) ── AIClient.chat ── AI pipeline (P2/P3 guards) ── usage_ledger
+ask_wiki ── admit(kind="ask") (P4) ── AIClient.rag_query ── AskPipeline (P2/P3 guards) ── usage_ledger
 ```
 
 ## 4. Tasks
@@ -222,17 +223,19 @@ def list_my_documents(ctx: Context, status: str | None = None) -> list[dict]:
 
 @mcp.tool()
 def ask_wiki(ctx: Context, question: str, session_id: str | None = None) -> dict:
-    """Ask the wiki assistant a question as the calling user. Topic and isolation guardrails apply."""
+    """Ask the wiki a question as the calling user. Topic and isolation guardrails apply."""
     user = caller(ctx, *deps(), min_role="viewer")
-    admit(db(), user, "chat", len(question))
-    data = ai_client().chat(user["user_id"], question, session_id=session_id)
+    admit(db(), user, "ask", len(question))
+    data = ai_client().rag_query(user["user_id"], question, session_id=session_id)
+    audit_guard(db(), user, data)
     usage_repo.record(db(), user, data.get("request_id", ""), "mcp.ask_wiki", outcome_of(data), data.get("usage", {}))
-    return {"reply": data["reply"], "session_id": data.get("session_id"), "guard": data.get("guard")}
+    return {"answer": data["answer"], "sources": data.get("sources", []),
+            "session_id": data.get("session_id"), "guard": data.get("guard")}
 ```
 
 `TooManyRequests`/`BadRequest` from `admit` become tool errors with the same message as REST.
 
-- **Tests:** `list_my_documents` as editor returns only editor's docs (seed one doc for editor and one for viewer); `get_my_document` with viewer's doc id as editor → `NOT_FOUND` (same as a random id); `ask_wiki` with a fake AI client: normal reply, blocked cross-user reply passes `guard` through and the audit row is written by the shared proxy helper (factor the audit/ledger code from `ai_proxy/routes_chat.py` into `app/ai_proxy/relay.py` and reuse it here); rate limit hit → tool error; `whoami` and resources return the caller's data only; tool list snapshot (names and input schemas contain no `user_id`).
+- **Tests:** `list_my_documents` as editor returns only editor's docs (seed one doc for editor and one for viewer); `get_my_document` with viewer's doc id as editor → `NOT_FOUND` (same as a random id); `ask_wiki` with a fake AI client: normal reply, blocked cross-user reply passes `guard` through and the audit row is written by the shared helper `app/ai_proxy/relay.py::audit_guard` (P2-05, also used by `routes_ask.py`); the fake receives `rag_query` with the caller's id and `session_id`; ledger row has `endpoint="mcp.ask_wiki"` and the admission kind is `ask`; rate limit hit → tool error; `whoami` and resources return the caller's data only; tool list snapshot (names and input schemas contain no `user_id`).
 - **Verify:** backend suite green.
 - **Commit:** `feat(mcp): add read-only wiki tools and resources [TASK-M2-P5-03]`
 
@@ -252,7 +255,7 @@ def ask_wiki(ctx: Context, question: str, session_id: str | None = None) -> dict
 - **Depends on:** P2-08 (`/ai/retrieve` identity rule), P5-03.
 - **Objective:** evidence search tool over the caller's scope (own + core).
 - **Files:** modify `backend/app/ai_client.py` (`retrieve(user_id, query, k)` → `POST /ai/retrieve` with headers; reverses M1 X14), `backend/app/mcp_server/tools.py`; tests.
-- **Changes:** `k` clamped to 1–8; result items trimmed to `snippet` ≤ 500 chars; label `[D<n>]`/`[K<n>]` as in M1; admission `kind="chat"` (counts as one request, 0 tokens unless embeddings are metered later).
+- **Changes:** `k` clamped to 1–8; result items trimmed to `snippet` ≤ 500 chars; label `[D<n>]`/`[K<n>]` as in M1; admission `kind="ask"` (counts as one request, 0 tokens unless embeddings are metered later).
 - **Tests:** fake AI client receives no `user_id` in the body and the caller's `X-User-Id` header; results tagged `owner_type`; `k=50` → 8.
 - **Verify:** backend suite green.
 - **Commit:** `feat(mcp): add scoped search_knowledge tool [TASK-M2-P5-05]`
@@ -287,7 +290,7 @@ def ask_wiki(ctx: Context, question: str, session_id: str | None = None) -> dict
 ## 5. Phase 5 done when
 
 - Both suites and the integration test green; Inspector walkthrough done.
-- A blocked prompt sent through `wiki_ask_wiki` gives the same refusal, audit row and ledger row as through `/api/chat`.
+- A blocked prompt sent through `wiki_ask_wiki` gives the same refusal, audit row and ledger row as through `/api/ask`.
 
 ## 6. Risks and open questions
 
@@ -296,6 +299,6 @@ def ask_wiki(ctx: Context, question: str, session_id: str | None = None) -> dict
 | FastMCP mounting/lifespan details differ by `mcp` version | P5-01 research note; integration test catches it |
 | `MCP_TOKEN` shared by all external clients | Loopback only in M2; per-client tokens / OAuth (MCP authorization spec) in M3 |
 | Tool descriptions are prompt-injection surface for agents | Descriptions are static strings in our code; tool outputs are data and pass through P6 verification |
-| Agent → MCP → AI chat recursion | `ask_wiki` excluded from the agent allowlist |
+| Agent → MCP → AI ask recursion | `ask_wiki` excluded from the agent allowlist |
 
 Open questions: (1) stdio bridge for desktop clients now or M3 (proposed M3); (2) should resources expose the caller's recent sessions (proposed no: sessions are in-memory in the AI service until M3 memory work).
