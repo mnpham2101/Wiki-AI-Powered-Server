@@ -13,6 +13,22 @@ A local AI harness that answers questions from uploaded documents and a curated 
 
 One controlled, curated knowledge platform with an AI harness that can be shipped on its own.
 
+## Domain
+
+### Enterprise Knowledge
+- Multiple users with role-based access; separation of user workspace from shared core knowledge base. Core knowledge curated via human approval gate.
+- Grounded answers drawn from retrieved passages with mandatory citations to source documents and ground verification against sources.
+- Query and document guards: users cannot upload off-topic documents and system blocks unrelated questions via topic classification.
+- Permission-aware retrieval with audit logging and governance dashboards; LangSmith observability and access controls to prevent cross-user leakage.
+- **Technology**: LangGraph RAG with tool-calling agent for retrieval and validation; LangChain + Chroma vector store; incremental indexing for Drive/OneDrive/S3.
+
+### Document Assessment
+- AI agents assess documents against compliance rubrics (ASPICE in this Milestone) with structured numeric scores and paragraph-level evidence.
+- Trainer approval gate: human-in-the-loop validation of assessment results before sign-off.
+- Score consistency tracking across runs; bias and groundedness checks on assessments.
+- **Technology**: LangGraph document parser with rubric compiler; MCP for document store; verification loop validates findings before release.
+    
+
 ## Pain Points and Similar Products
 
 ![h:540 ](assets/overview-pain-points.svg)
@@ -43,7 +59,7 @@ Three services with clear boundaries, and a five-layer harness inside the AI ser
 
 ## Milestone 1: AI Features and Tools
 
-- **Single agent** Single-prompt and multi-turn chat, without the five-layer structure.
+- **Simple chain-based QA** LangChain `prompt | model | parser` chain (no agents); stateless single-turn answers via `/api/ask` with grounding and citations.
 - **Parsing** LangChain `PyPDFLoader` and `UnstructuredHTMLLoader`; Python standard library for Markdown and SVG.
 - **Chunking** `RecursiveCharacterTextSplitter`, `TokenTextSplitter` and `SemanticChunker`.
 - **Embedding** `OpenAIEmbeddings` with `text-embedding-3-small`, stored in Chroma.
@@ -52,11 +68,14 @@ Three services with clear boundaries, and a five-layer harness inside the AI ser
 
 ## Milestone 2: AI Features and Tools
 
-- **Advanced tools agent** LangChain `create_agent` with middleware and `ToolRuntime`; LangGraph `InMemorySaver` checkpointer per user and session.
-- **MCP** FastMCP server `ai-wiki` mounted in the backend at `/mcp`; `langchain-mcp-adapters` `load_mcp_tools` in the AI service.
-- **Guardrails** Workspace isolation with an append-only SQLite `audit_log`; admin-switchable `topic_profiles` table.
-- **Limits and usage** In-memory rate limiter; SQLite `usage_ledger` with cost from a price table; `UsageMetadataCallbackHandler`.
-- **Tracing** LangSmith, opt-in by environment variable; `wrap_openai` and `run_config` add `request_id` metadata.
+**Core compliance drivers:**
+- **Citation verification** LangGraph answer-validation agent; ground-check tool verifies claims against retrieved chunks; `[source]` badges link to cited passages with paragraph IDs.
+- **Query & document guardrails** Semantic topic classifier blocks off-topic questions; document classifier enforces upload-time topic screening via `topic_profiles` admin gate.
+- **ACL-trimmed retrieval** Service token auth on AI routes; per-user retrieval scope enforced via `user_context` in Chroma filters; cross-user leak tests in CI.
+- **Governance & observability** LangSmith traces per step with `request_id`; persistent SQLite `audit_log` (append-only) for all decisions; cost ledger with token counts.
+- **Document assessment** LangGraph rubric-evaluation agent; document parser outputs paragraph IDs; `trainer_approval` gate for assessment sign-off; MCP document-store for batch operations.
+- **Incremental indexing** MCP connectors to Drive/OneDrive/S3 via `langchain-mcp-adapters`; re-embed on document replace; scheduler for background sync.
+- **Verification loops** Answer validator checks grounding before release; assessment verifier re-runs checks on final scoring; both log to audit trail.
 
 
 # Thank you!
