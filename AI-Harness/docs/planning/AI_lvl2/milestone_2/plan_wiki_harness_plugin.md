@@ -29,15 +29,15 @@ A **skill** is a markdown file of instructions that Claude follows. A **script**
 
 ## 2. Decisions
 
-All five were taken as recommended.
+All five were approved as recommended on 2027-01-02.
 
-| # | Question | My recommendation | Why |
-|---|---|---|---|
-| Q1 | Where do the constitution and rules live? | In the repo: `CLAUDE.md` and `.claude/rules/`. Agents, skills and hooks go in the plugin | A plugin cannot load them. In git they reach everyone who clones |
-| Q2 | Which server do teammates install from? | `fsoft` (GitLab) | The teammates' branches are there |
-| Q3 | Block code commits on `main`? | Yes for code, no for documents | You want a branch per implementation, but planning and report commits go straight to `main` today |
-| Q4 | May dev-agents work in parallel? | Not in version 1 | Two agents in one folder would see each other's half-finished code |
-| Q5 | Main project topic? | Enterprise Knowledge first, Document Assessment second | Your compliance assessment reached the same conclusion |
+| # | Question | Decision (as recommended) | Why | Status |
+|---|---|---|---|---|
+| Q1 | Where do the constitution and rules live? | In the repo: `CLAUDE.md` and `.claude/rules/`. Agents, skills and hooks go in the plugin | A plugin cannot load them. In git they reach everyone who clones | Approved |
+| Q2 | Which server do teammates install from? | `fsoft` (GitLab) | The teammates' branches are there | Approved |
+| Q3 | Block code commits on `main`? | Yes for code, no for documents | You want a branch per implementation, but planning and report commits go straight to `main` today | Approved |
+| Q4 | May dev-agents work in parallel? | Not in version 1 | Two agents in one folder would see each other's half-finished code | Approved |
+| Q5 | Main project topic? | Enterprise Knowledge first, Document Assessment second | Your compliance assessment reached the same conclusion | Approved |
 
 ## 3. What exists today
 
