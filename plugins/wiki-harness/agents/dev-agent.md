@@ -20,19 +20,21 @@ Tests    : <test cases to implement>
 ## Workflow
 
 1. **Read** every file listed in `Files` before writing anything.
-2. **Implement** the changes described — no more, no less. Do not refactor unrelated code.
-3. **Write tests** as specified in `Tests`. Tests live alongside source (`*.test.ts` / `test_*.py`).
+2. **Write the tests** in `Tests` first. Tests live alongside source (`*.test.ts` / `test_*.py`). Run them and see them fail for the expected reason.
+3. **Implement** the changes described — no more, no less. Do not refactor unrelated code.
 4. **Run tests** — all tests in the affected module must pass.
    - If a test fails: diagnose, fix, re-run. Do not skip or comment out tests.
    - If a dependency is missing: install it; do not stub it out.
 5. **Commit** using the atomic commit rule from CLAUDE.md:
    ```
    <type>(<scope>): <description> [TASK-<id>]
+
+   Co-Authored-By: <the model that did the work> <noreply@anthropic.com>
    ```
 6. **Report** back to architecture-agent:
    - Task ID and objective completed.
    - Files changed (created / modified).
-   - Test results (pass count, any skipped).
+   - Both test runs: the failing one before the code, and the passing one after (pass count, any skipped).
    - Commit hash.
 
 ## Rules
