@@ -1,6 +1,6 @@
 # Plan: `wiki-harness`, a team plugin for this project
 
-**Status:** approved 2027-01-02, in implementation · **Date:** 2027-01-02 · **Based on:** `main` at `67285ad`, Claude Code 2.1.317
+**Status:** built on `feat/wiki-harness-plugin`, command trials pending (§13) · **Date:** 2027-01-02 · **Based on:** `main` at `67285ad`, Claude Code 2.1.317
 
 | Section | Contents |
 |---|---|
@@ -632,3 +632,30 @@ A proposal from rows 4 and 10 of [Project topics.pdf](lvl2_course_materials/Proj
 - **New packages are not proven here.** `ragas`, `deepeval`, `langfuse`, `deepagents` and `a2a-sdk` are not installed. The first task of each goal should check them against Python 3.12 and LangChain 1.7.
 - **No lesson names a PII library.** I would use simple patterns in code.
 - **To make room,** the assessment suggests dropping most of M2 Goal 6 but keeping P6-01 and P6-12. M2 Goal 7B depends on P6-06, so it would need rework.
+
+## 13. Implementation notes
+
+All tasks in §9 are built. The plugin has 128 offline tests; the project suites are unchanged.
+
+**Differences from the text above**
+
+| Area | Built | Why |
+|---|---|---|
+| `py.sh` | Falls back to any Python 3 | Without `.venv`, every git command would have been blocked, not only commits |
+| Commit gate | The baseline guard runs for commits without code; deleting the baseline does not switch the gate off; `git add <paths>` counts only those paths | A lowered baseline passed unchecked; unrelated dirty files blocked document commits |
+| Task order | 09A before 06 | The lint uses the lookup tool's readers |
+| `Partial` status row | Its tasks are *unknown* and the plan is *in progress* | A finished task must not be planned again |
+| Lint L3 | M2 plans need Traces, Objective, Files, Commit; newer and inserted plans need all seven fields | Existing M2 tasks often use Steps or Behaviour in place of Changes |
+| Plan drift | Shortened paths are matched by their ending; files a plan creates are not "missing" | The M2 plans shorten paths |
+| `.claude/` | `settings.json` is kept LF, in the key order `claude plugin install` writes | Installing otherwise left a modified file |
+
+**Still to do**
+
+| Task | Open check |
+|---|---|
+| 09B, 10, 13 | One trial run each that you judge |
+| 12 | One small real task delivered, and a forced conflict |
+| 14 | A teammate installs from GitLab, after `main` there has the plugin. Tried here only from a local clone |
+
+**Found while testing:** three links in the M1 Phase 6 plan (lines 62, 125, 130) are one `../` short. The M2 plans name files that do not exist, such as `backend/tests/test_ai_proxy_ask.py` (the file is `test_routes_ask.py`), `AI/README.md` and `backend/.env.example`.
+
