@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -199,3 +200,56 @@ def test_unexpected_error_blocks(repo):
     done = subprocess.run([sys.executable, str(PLUGIN / "scripts/commit_gate.py"), "--hook"],
                           input="not json", capture_output=True, text=True)
     assert done.returncode == 2
+
+
+def frontend(repo, script):
+    repo.write("AI-Harness/frontend/lvl2/package.json",
+               json.dumps({"name": "f", "version": "1.0.0", "scripts": {"build": script}}))
+    repo.write("AI-Harness/frontend/lvl2/src/app.ts", "export const a = 1;\n")
+    repo.git("add", "-A")
+
+
+@pytest.mark.skipif(not shutil.which("npm"), reason="npm is not installed")
+def test_broken_frontend_build_is_denied(repo):
+    frontend(repo, "node -e \"process.exit(1)\"")
+    decision, reason = run(repo, 'git commit -m "chore(frontend): x [TASK-1]"')
+    assert decision == "deny" and "npm run build" in reason
+
+
+@pytest.mark.skipif(not shutil.which("npm"), reason="npm is not installed")
+def test_working_frontend_build_is_allowed(repo):
+    frontend(repo, "node -e \"process.exit(0)\"")
+    assert run(repo, 'git commit -m "chore(frontend): x [TASK-1]"') is None
+
+
+@pytest.mark.parametrize("kind", ["feat", "fix"])
+def test_source_without_a_test_asks(repo, kind):
+    change_code(repo, test=False)
+    decision, reason = run(repo, f'git commit -m "{kind}(ai): x [TASK-1]"')
+    assert decision == "ask" and "test" in reason
+
+
+def test_refactor_without_a_test_is_allowed(repo):
+    change_code(repo, test=False)
+    assert run(repo, 'git commit -m "refactor(ai): x [TASK-1]"') is None
+
+
+@pytest.mark.parametrize("text", ['{"backend": 1, "AI": 2, "integration_tests": 2}',
+                                  '{"AI": 2, "integration_tests": 2}'])
+def test_lowering_the_baseline_asks(repo, text):
+    repo.write(".claude/test-baseline.json", text)
+    repo.git("add", "-A")
+    decision, reason = run(repo, 'git commit -m "chore: x [TASK-1]"')
+    assert decision == "ask" and "backend" in reason
+
+
+def test_deleting_the_baseline_asks(repo):
+    repo.git("rm", "-q", ".claude/test-baseline.json")
+    assert run(repo, 'git commit -m "chore: x [TASK-1]"')[0] == "ask"
+
+
+def test_raising_the_baseline_is_allowed(repo):
+    repo.write(".claude/test-baseline.json",
+               '{"backend": 3, "AI": 2, "integration_tests": 2}')
+    repo.git("add", "-A")
+    assert run(repo, 'git commit -m "chore: x [TASK-1]"') is None

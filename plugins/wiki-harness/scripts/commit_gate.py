@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -24,6 +25,8 @@ HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2[ \t]*(?=\
 HERESTRING = re.compile(r"@(['\"])\r?\n(.*?)\r?\n\1@", re.S)
 PLACEHOLDER = re.compile("\x00(\\d+)\x00")
 SUITE_TIMEOUT_S = 250
+BUILD_TIMEOUT_S = 200
+FRONTEND = "AI-Harness/frontend/lvl2"
 
 
 # --- reading the command ----------------------------------------------------
@@ -333,6 +336,61 @@ def check_suites(root, plugin_changed):
     return problems, flaky
 
 
+# --- other checks -----------------------------------------------------------
+
+def build_frontend(root):
+    npm = shutil.which("npm")
+    if not npm:
+        return "npm is not installed, so the frontend build cannot run."
+    try:
+        done = subprocess.run([npm, "run", "build"], cwd=root / FRONTEND, capture_output=True,
+                              text=True, encoding="utf-8", errors="replace",
+                              timeout=BUILD_TIMEOUT_S, env=clean_env())
+    except subprocess.TimeoutExpired:
+        return f"npm run build did not finish in {BUILD_TIMEOUT_S} s."
+    if done.returncode == 0:
+        return None
+    tail = " | ".join((done.stdout + done.stderr).strip().splitlines()[-5:])
+    return f"npm run build failed: {tail}"
+
+
+def is_test(path):
+    name = path.rsplit("/", 1)[-1]
+    return ((name.startswith("test_") and name.endswith(".py")) or name == "conftest.py"
+            or bool(re.search(r"\.test\.tsx?$", name)) or "/tests/" in path)
+
+
+def untested_source(subject, code):
+    if not re.match(r"(feat|fix)\b", subject):
+        return False
+    return (any(f.endswith(".py") and not is_test(f) for f in code)
+            and not any(is_test(f) for f in code))
+
+
+def lowered_baseline(root, files):
+    """Names the counts this commit lowers or removes."""
+    if BASELINE not in files:
+        return []
+    try:
+        old = read_baseline(git("show", f"HEAD:{BASELINE}", cwd=root))
+    except GitError:
+        return []
+    new = baseline_now(root)
+    return [f"{name} {count} -> {new.get(name, 'removed')}" for name, count in old.items()
+            if new.get(name, -1) < count]
+
+
+def is_gated(root):
+    """Only this project is gated: other repositories have no baseline file."""
+    if (root / BASELINE).is_file():
+        return True
+    try:
+        git("cat-file", "-e", f"HEAD:{BASELINE}", cwd=root)
+    except GitError:
+        return False
+    return True
+
+
 # --- decision ---------------------------------------------------------------
 
 def decide(payload):
@@ -348,8 +406,7 @@ def decide(payload):
         root = repo_root(commit["cwd"])
     except (GitError, OSError):
         return None
-    # Only this project is gated: other repositories have no baseline file.
-    if not (root / BASELINE).is_file() and not names(root, "ls-files", BASELINE):
+    if not is_gated(root):
         return None
 
     merging = (root / git("rev-parse", "--git-dir", cwd=root) / "MERGE_HEAD").is_file()
@@ -373,10 +430,18 @@ def decide(payload):
             return "deny", ("Code is not committed on main. Create a branch first: "
                             f"git checkout -b feat/<name>. Code files: {', '.join(code[:5])}")
         problems, flaky = check_suites(root, any(f.startswith("plugins/") for f in code))
+        if any(f.startswith("AI-Harness/frontend/") for f in code):
+            problems += filter(None, [build_frontend(root)])
         if problems:
             return "deny", " ".join(problems)
         if flaky:
             notes.append(f"Flaky tests passed on retry: {', '.join(flaky)}")
+        if untested_source(subject, code):
+            questions.append("This feat or fix changes Python source but no test file.")
+
+    lowered = lowered_baseline(root, files)
+    if lowered:
+        questions.append(f"This commit lowers the test baseline: {', '.join(lowered)}.")
 
     if questions:
         return "ask", " ".join(questions)
