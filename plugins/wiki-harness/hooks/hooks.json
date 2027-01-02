@@ -20,6 +20,18 @@
           }
         ]
       }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^(wiki-harness:)?dev-agent$",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 60,
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/py.sh\" task_gate.py"
+          }
+        ]
+      }
     ]
   }
 }
