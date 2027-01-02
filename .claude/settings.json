@@ -1,4 +1,7 @@
 {
+  "enabledPlugins": {
+    "wiki-harness@wiki-ai-team": true
+  },
   "extraKnownMarketplaces": {
     "wiki-ai-team": {
       "source": {
@@ -6,8 +9,5 @@
         "url": "https://git.fsoft-academy.edu.vn/ai-program/ai-application-engineer/workshop-hackathon-2.0/e3l2_kis_aiwikipage.git"
       }
     }
-  },
-  "enabledPlugins": {
-    "wiki-harness@wiki-ai-team": true
   }
 }
