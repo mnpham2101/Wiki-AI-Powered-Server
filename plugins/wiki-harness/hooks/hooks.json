@@ -32,6 +32,18 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 60,
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/py.sh\" doc_lint.py --hook"
+          }
+        ]
+      }
     ]
   }
 }
