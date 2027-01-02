@@ -1,6 +1,6 @@
 # Milestone 2 — Migration Plans: Milestone 1 → capstone parity (AI Harness Level 2)
 
-Source prompt: [`.claude/prompts/milestone-2-planning.md`](../../../../../.claude/prompts/milestone-2-planning.md)
+Source prompt: `.claude/prompts/milestone-2-planning.md` (since removed; see the git history)
 Migrates from: [Milestone 1 plans](../milestone_1/README.md), the course-only design.
 Migrates to: the capstone described in [*Curriculum vs Capstone — Gap Analysis*](Curriculum%20vs%20Capstone%20—%20Gap%20Analysis.html). Its code is archived in [`backend-backup/`](../../../../backend-backup/).
 

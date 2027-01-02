@@ -1,6 +1,6 @@
 # Milestone 1 — Implementation Plans (AI Harness Level 2)
 
-Source prompt: [`.claude/prompts/milestone-1-planning.md`](../../../../../.claude/prompts/milestone-1-planning.md)
+Source prompt: `.claude/prompts/milestone-1-planning.md` (since removed; see the git history)
 Shared contracts (normative): [Phase 0 §3](phase-0-architecture-environment.md#3-shared-contracts-normative-for-phases-1a6)
 
 ![Milestone 1 roadmap](../../../assets/m1-roadmap.svg)
