@@ -1,0 +1,11 @@
+{
+  "name": "wiki-ai-team",
+  "owner": {"name": "Wiki AI team"},
+  "plugins": [
+    {
+      "name": "wiki-harness",
+      "source": "./plugins/wiki-harness",
+      "description": "Team commands, agents and test gates"
+    }
+  ]
+}
